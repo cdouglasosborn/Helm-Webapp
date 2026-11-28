@@ -1,0 +1,19 @@
+# Docker build context ignore rules
+node_modules/
+.git/
+.gitignore
+.gcloudignore
+.dockerignore
+cloudbuild.yaml
+dist/
+build/
+.next/
+coverage/
+data/
+docs/
+scripts/
+README.md
+*.log
+.DS_Store
+.env
+.env.*

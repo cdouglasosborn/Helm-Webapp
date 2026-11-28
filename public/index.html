@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>helm — Close your laptop at 5pm with your real work done</title>
+  <meta name="description"
+    content="Helm turns scattered tabs and endless to-dos into one calm daily plan — with Captain Pip keeping you gently on track. Run locally or sync across computers with Cloud Sync." />
+  <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261130" />
+</head>
+
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-lockup" aria-label="helm home">
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <span class="brand-wordmark-text">helm</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle"
+          aria-controls="site-menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#meet-pip">Meet Pip</a></li>
+          <li><a href="#benefits">Why Helm</a></li>
+          <li class="nav-dropdown">
+            <button class="dropdown-trigger" type="button" aria-expanded="false" aria-controls="integrations-submenu"
+              popovertarget="integrations-submenu">
+              <span>Integrations</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <ul id="integrations-submenu" class="dropdown-list">
+              <li><a href="/integrations/google-calendar"><span>Google Calendar</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/linear"><span>Linear</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/slack"><span>Slack</span><span class="nav-pill">Focus Sync</span></a></li>
+              <li><a href="/integrations/notion"><span>Notion</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/todoist"><span>Todoist</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/gmail"><span>Gmail</span><span class="nav-pill">Inbox</span></a></li>
+              <li><a href="/integrations/jira"><span>Jira</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/zapier"><span>Zapier</span><span class="nav-pill">Webhooks</span></a></li>
+              <li class="dropdown-divider"><a href="/integrations" class="dropdown-all">Browse all 37 integrations &rarr;</a></li>
+            </ul>
+          </li>
+          <li><a href="/pricing">Pricing</a></li>
+          <li class="nav-cta-item"><a href="#download" id="nav-download-btn" class="btn btn-primary btn-sm" data-mobile-email-cta>Download Free</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero: Clear Outcome + Captain Pip + Ungated Interactive Workspace -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <div>
+            <div class="hero-kicker">
+              Calm daily time-blocking &middot; Mac, Windows &amp; Linux
+            </div>
+            <h1>Close your laptop at 5pm with your real work done.</h1>
+            <p class="hero-sub">
+              One calm daily plan for your tasks and calendar — with <strong>Captain Pip</strong> gently keeping you on track. Keep your data private on your computer, or turn on <strong>Cloud Sync</strong> across devices.
+            </p>
+            <div class="hero-actions">
+              <a href="#download" id="hero-download-btn" class="btn btn-primary" data-mobile-email-cta>Download Helm Free</a>
+              <a href="/pricing" class="hero-secondary-link">Or try Pro free for 30 days &rarr;</a>
+            </div>
+            <div class="hero-proof-strip" aria-label="Key assurances">
+              <span><span class="proof-check" aria-hidden="true">✓</span> Free forever plan</span>
+              <span><span class="proof-check" aria-hidden="true">✓</span> No card required</span>
+              <span><span class="proof-check" aria-hidden="true">✓</span> Local or Cloud Sync</span>
+              <span><span class="proof-check" aria-hidden="true">✓</span> Works offline</span>
+            </div>
+          </div>
+
+          <aside class="hero-pip-card" aria-label="Captain Pip greeting">
+            <div class="pip-speech-bubble" id="hero-pip-speech" aria-live="polite">
+              “Ahoy! Click <strong>2m Start</strong> or type a task below — no signup needed.”
+            </div>
+            <button type="button" class="pip-avatar-btn" id="hero-pip-trigger" aria-label="Pet Captain Pip">
+              <span data-pip-slot="hero" data-pip-mood="happy" data-pip-size="112"></span>
+            </button>
+            <div class="pip-caption">
+              <span><strong>Captain Pip</strong> &middot; your focus co-pilot</span>
+              <span class="pip-mood-pill" id="hero-pip-mood-label">Tap to say hi</span>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Ungated Interactive Workspace Demo -->
+        <div class="live-workspace" aria-label="Interactive Helm workspace preview">
+          <div class="live-topbar">
+            <div class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="live-search-pill">
+              <kbd>Ctrl+Space</kbd>
+              <span>Search tasks, apps, tabs &amp; 37 tools</span>
+            </div>
+            <div class="live-roi-group">
+              <span class="streak-badge" id="demo-streak-badge">🔥 6-day streak</span>
+              <span class="roi-pill" id="demo-roi-pill">Time Saved: 1h 45m</span>
+            </div>
+          </div>
+
+          <div class="workspace-body">
+            <div class="workspace-rail" aria-hidden="true">
+              <span class="rail-btn is-active" title="Task Planning">✓<span class="rail-badge" id="demo-task-count">3</span></span>
+              <span class="rail-btn" title="Unified Search">⌕</span>
+              <span class="rail-btn" title="Universal Inbox">📥<span class="rail-badge">4</span></span>
+              <span class="rail-btn" title="Daily Hacks">⚡</span>
+              <span class="rail-btn" title="Daily Rituals">☀</span>
+              <span class="rail-btn" title="I don't know what to do">🧭</span>
+            </div>
+
+            <!-- Left Pane: Interactive Task Planner -->
+            <div class="workspace-pane planner-pane">
+              <div class="pane-head">
+                <span class="pane-title">Today &middot; Try it live</span>
+                <span class="capacity-pill" id="demo-capacity-pill">3.0h / 6h load</span>
+              </div>
+
+              <form class="demo-rapid-form" id="demo-rapid-form">
+                <label for="demo-rapid-input" class="sr-only">Add a sample task with optional duration and app tag</label>
+                <input
+                  id="demo-rapid-input"
+                  class="demo-rapid-input"
+                  type="text"
+                  value="Prep Q4 roadmap notes ~30m #Notion ^launch"
+                  placeholder="Try: Write update ~25m #Slack ^launch"
+                  autocomplete="off"
+                />
+                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+              </form>
+
+              <div class="parsed-tokens" id="demo-parsed-tokens" aria-live="polite"></div>
+
+              <div class="demo-task-list" id="demo-task-list">
+                <div class="demo-task-card" data-task-id="t1" data-mins="45" data-app="#Figma">
+                  <div class="demo-task-main">
+                    <button type="button" class="demo-check-btn" aria-label="Mark task done">✓</button>
+                    <div>
+                      <div class="demo-task-title">Polish onboarding flow copy</div>
+                      <div class="demo-task-meta">
+                        <span class="token-chip violet">45m</span>
+                        <span class="token-chip">Linear</span>
+                        <span class="token-chip gold">^launch</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-task-actions">
+                    <button type="button" class="mini-action-btn" data-action="schedule">Schedule</button>
+                    <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
+                  </div>
+                </div>
+
+                <div class="demo-task-card" data-task-id="t2" data-mins="30" data-app="#Chrome">
+                  <div class="demo-task-main">
+                    <button type="button" class="demo-check-btn" aria-label="Mark task done">✓</button>
+                    <div>
+                      <div class="demo-task-title">Reply to Sarah’s customer thread</div>
+                      <div class="demo-task-meta">
+                        <span class="token-chip violet">30m</span>
+                        <span class="token-chip">Gmail</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-task-actions">
+                    <button type="button" class="mini-action-btn" data-action="schedule">Schedule</button>
+                    <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
+                  </div>
+                </div>
+
+                <div class="demo-task-card" data-task-id="t3" data-mins="15" data-app="#Slack">
+                  <div class="demo-task-main">
+                    <button type="button" class="demo-check-btn" aria-label="Mark task done">✓</button>
+                    <div>
+                      <div class="demo-task-title">Share Friday demo clip with team</div>
+                      <div class="demo-task-meta">
+                        <span class="token-chip violet">15m</span>
+                        <span class="token-chip emerald">Quick win</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="demo-task-actions">
+                    <button type="button" class="mini-action-btn" data-action="schedule">Schedule</button>
+                    <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="demo-quick-bar">
+                <button type="button" class="mini-action-btn gold" id="demo-surprise-btn">🧭 Surprise me (2m win)</button>
+                <button type="button" class="mini-action-btn" id="demo-drift-btn">Test distraction</button>
+              </div>
+            </div>
+
+            <!-- Right Pane: Time-Blocking Grid + Live Mini HUD -->
+            <div class="workspace-pane">
+              <div class="pane-head">
+                <span class="pane-title">Today’s Time-Blocks</span>
+                <span class="capacity-pill">Auto Add + Undo</span>
+              </div>
+
+              <div class="demo-timeline" id="demo-timeline">
+                <div class="timeline-slot">
+                  <span class="slot-hour">09:00</span>
+                  <div class="cal-block is-done">
+                    <div class="cal-block-title">Daily Plan &amp; Begin Again</div>
+                    <div class="cal-block-sub">Done &middot; 15m</div>
+                  </div>
+                </div>
+                <div class="timeline-slot">
+                  <span class="slot-hour">09:30</span>
+                  <div class="cal-block is-focus">
+                    <div class="cal-block-title">Deep Work: Ship checkout updates</div>
+                    <div class="cal-block-sub">Peak Focus &middot; Slack set to “In a Focus Block”</div>
+                  </div>
+                </div>
+                <div class="timeline-slot">
+                  <span class="slot-hour">11:00</span>
+                  <div class="cal-block is-meeting">
+                    <div class="cal-block-title">Product Design Sync</div>
+                    <div class="cal-block-sub">Google Calendar &middot; Auto Add routes around it</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="demo-mini-hud" id="demo-mini-hud">
+                <div class="demo-mini-left">
+                  <span data-pip-slot="hud" data-pip-mood="focus" data-pip-size="38"></span>
+                  <div>
+                    <div class="demo-mini-title" id="demo-hud-title">Ready for a 2-minute warm-up</div>
+                    <div class="demo-mini-sub" id="demo-hud-sub">Mini floats on top &middot; Soft Rain audio ready</div>
+                  </div>
+                </div>
+                <div class="demo-mini-right">
+                  <span class="combo-pill" id="demo-combo-pill">1.5× Flow</span>
+                  <span class="hud-timer" id="demo-hud-timer">02:00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Meet Captain Pip (Interactive Friendly Playground) -->
+    <section id="meet-pip" class="section">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">Meet Captain Pip</span>
+          <h2>A friendly co-pilot, not a stern spreadsheet.</h2>
+          <p>Tap a moment to see how Pip keeps your day light and focused.</p>
+        </div>
+
+        <div class="pip-playground">
+          <div class="pip-stage">
+            <div class="pip-stage-bubble" id="playground-bubble" aria-live="polite">
+              “Staring at a huge list? Let’s just do 2 minutes on one small thing.”
+            </div>
+            <div id="playground-pip-wrap" data-pip-slot="playground" data-pip-mood="curious" data-pip-size="140"></div>
+            <div class="pip-stage-note" id="playground-note">
+              Pip tilts his head when picking your next win.
+            </div>
+          </div>
+
+          <div class="pip-scenarios" role="group" aria-label="Try Captain Pip's moments">
+            <button type="button" class="pip-scenario-btn" data-pip-scene="stuck" aria-pressed="true">
+              <strong>1. Stuck at 9am</strong>
+              <span>Picks a 2-minute win so you actually get started.</span>
+            </button>
+            <button type="button" class="pip-scenario-btn" data-pip-scene="drift" aria-pressed="false">
+              <strong>2. Drifted to YouTube or Slack</strong>
+              <span>Sad Pip nudges you back gently — no harsh site locks.</span>
+            </button>
+            <button type="button" class="pip-scenario-btn" data-pip-scene="streak" aria-pressed="false">
+              <strong>3. Hit a 15-minute streak</strong>
+              <span>Celebrates your Flow Chain combo up to 2.0×.</span>
+            </button>
+            <button type="button" class="pip-scenario-btn" data-pip-scene="wrapup" aria-pressed="false">
+              <strong>4. 4:55 PM wrap-up</strong>
+              <span>Parks leftovers for tomorrow with zero guilt.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Why Helm (Short, Punchy, Scannable) -->
+    <section id="benefits" class="section section-alt">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">Why Helm</span>
+          <h2>Less planning friction. More finished work.</h2>
+        </div>
+
+        <div class="story-stack">
+          <!-- Benefit 1 -->
+          <div class="story-row">
+            <div class="story-copy">
+              <span class="section-eyebrow">Start faster</span>
+              <h3>Beat procrastination in 2 minutes.</h3>
+              <p>Staring at a big list kills momentum. Tap once to start small.</p>
+              <ul class="benefit-list">
+                <li><strong>2-Minute Start:</strong> Try any task for 2 minutes, then keep rolling.</li>
+                <li><strong>“I don’t know what to do”:</strong> Pip picks your best next win.</li>
+                <li><strong>Daily load guardrail:</strong> Warns you before you overbook your day.</li>
+              </ul>
+            </div>
+
+            <div class="story-visual" aria-label="I don't know what to do picker preview">
+              <div class="vignette-head">
+                <span>🧭 I don’t know what to do</span>
+                <kbd>⌘ 6</kbd>
+              </div>
+              <div class="compass-hero-btn">
+                <span>Surprise me with a 2m win</span>
+                <span class="token-chip gold">Start 02:00 &rarr;</span>
+              </div>
+              <div class="vignette-card-stack">
+                <div class="vignette-item">
+                  <div>
+                    <strong>Finish Q4 launch checklist</strong>
+                    <span>Fits your 45m gap before 11:00</span>
+                  </div>
+                  <span class="token-chip violet">2m Start</span>
+                </div>
+                <div class="vignette-item">
+                  <div>
+                    <strong>Review mobile layout</strong>
+                    <span>From Linear Inbox</span>
+                  </div>
+                  <span class="token-chip">Pull to Today</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Benefit 2 -->
+          <div class="story-row is-reversed">
+            <div class="story-copy">
+              <span class="section-eyebrow">Stay in flow</span>
+              <h3>Stop losing hours to “quick checks.”</h3>
+              <p>A tiny floating timer and gentle nudges keep you on what matters.</p>
+              <ul class="benefit-list">
+                <li><strong>Sad Pip nudges:</strong> Catches distractions in Chrome and desktop apps.</li>
+                <li><strong>Auto Slack status:</strong> Sets “In a Focus Block” and clears it when done.</li>
+                <li><strong>Focus audio built in:</strong> Soft Rain and Brown Noise inside the timer.</li>
+              </ul>
+            </div>
+
+            <div class="story-visual" aria-label="Shield Mode and Sad Pip distraction nudge preview">
+              <div class="vignette-head">
+                <span>Shield Mode &amp; Chrome Companion</span>
+                <span class="token-chip">Active on #Figma</span>
+              </div>
+              <div class="chrome-nudge-card">
+                <span data-pip-slot="sad-vignette" data-pip-mood="sad" data-pip-size="60"></span>
+                <div class="chrome-nudge-copy">
+                  <strong>Pip spotted a detour on YouTube (18s)</strong>
+                  <p>“Ready to jump back to <em>Polish onboarding copy</em>?”</p>
+                </div>
+              </div>
+              <div class="slack-sync-row">
+                <span><strong>Slack:</strong> “In a Focus Block until 11:00”</span>
+                <span class="token-chip emerald">Auto-clears</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Benefit 3 -->
+          <div class="story-row">
+            <div class="story-copy">
+              <span class="section-eyebrow">Keep momentum</span>
+              <h3>Build streaks without burnout.</h3>
+              <p>Helm rewards showing up — and lets you log off cleanly at 5pm.</p>
+              <ul class="benefit-list">
+                <li><strong>Flow Chain combos:</strong> Streaks boost your Focus ROI up to 2.0×.</li>
+                <li><strong>Peak Focus protection:</strong> Auto Add saves your best hours for deep work.</li>
+                <li><strong>Local or Cloud Sync:</strong> Keep data on your device, or sync across computers.</li>
+              </ul>
+            </div>
+
+            <div class="story-visual" aria-label="Circle Calendar and Ghost Best preview">
+              <div class="vignette-head">
+                <span>Focus Score &amp; Personal Best</span>
+                <span class="token-chip gold">Best: 94</span>
+              </div>
+              <div class="circle-strip" aria-label="Recent daily focus scores">
+                <div class="day-ring"><span>Mon</span><strong>82</strong></div>
+                <div class="day-ring"><span>Tue</span><strong>89</strong></div>
+                <div class="day-ring"><span>Wed</span><strong>76</strong></div>
+                <div class="day-ring"><span>Thu</span><strong>91</strong></div>
+                <div class="day-ring is-best"><span>Fri ★</span><strong>94</strong></div>
+                <div class="day-ring"><span>Sat</span><strong>68</strong></div>
+                <div class="day-ring is-today"><span>Today</span><strong>92</strong></div>
+              </div>
+              <div class="vignette-card-stack">
+                <div class="vignette-item">
+                  <div>
+                    <strong>Peak Focus: 9:30 – 11:30 AM</strong>
+                    <span>Protected automatically by Auto Add</span>
+                  </div>
+                  <span class="token-chip gold">Protected</span>
+                </div>
+                <div class="vignette-item">
+                  <div>
+                    <strong>2 Streak Freezes banked</strong>
+                    <span>Earned every 5 focus days</span>
+                  </div>
+                  <span class="token-chip emerald">Active</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Role Switcher -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">Built for your day</span>
+          <h2>How people use Helm.</h2>
+        </div>
+
+        <div class="role-tabs" role="tablist" aria-label="Select your role">
+          <button type="button" role="tab" class="role-tab" data-role="founders" aria-selected="true">Founders &amp; Makers</button>
+          <button type="button" role="tab" class="role-tab" data-role="makers" aria-selected="false">Engineers &amp; Designers</button>
+          <button type="button" role="tab" class="role-tab" data-role="leads" aria-selected="false">Managers &amp; Leads</button>
+        </div>
+
+        <div class="role-card" id="role-content" aria-live="polite">
+          <article class="role-pillar">
+            <span class="role-pillar-time">Morning</span>
+            <h3>Protect your 3 big goals</h3>
+            <p>Tag tasks with <code>^launch</code> so busywork doesn’t swallow your biggest priorities.</p>
+          </article>
+          <article class="role-pillar">
+            <span class="role-pillar-time">Midday</span>
+            <h3>Gmail, Linear &amp; Notion in one view</h3>
+            <p>Drag work from all your tools onto one timeline with 2-way sync.</p>
+          </article>
+          <article class="role-pillar">
+            <span class="role-pillar-time">5:00 PM</span>
+            <h3>Close your laptop cleanly</h3>
+            <p>See hours invested per goal and roll leftovers over without guilt.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Interactive Savings & Time Reclaimed Calculator -->
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">Fewer subscriptions</span>
+          <h2>Replace four apps with one.</h2>
+          <p>Helm Free is free forever. Helm Pro is <strong>$12/mo</strong> billed annually.</p>
+        </div>
+
+        <div class="calc-grid">
+          <div class="calc-tools" role="group" aria-label="Select tools you currently pay for">
+            <label class="calc-option">
+              <input type="checkbox" class="calc-check" data-cost="24" data-hours="2.5" checked />
+              <div>
+                <strong>Daily planner</strong>
+                <span>Sunsama / Akiflow (~$24/mo)</span>
+              </div>
+            </label>
+            <label class="calc-option">
+              <input type="checkbox" class="calc-check" data-cost="9" data-hours="2.0" checked />
+              <div>
+                <strong>Distraction blocker</strong>
+                <span>Freedom / RescueTime (~$9/mo)</span>
+              </div>
+            </label>
+            <label class="calc-option">
+              <input type="checkbox" class="calc-check" data-cost="6" data-hours="0.5" />
+              <div>
+                <strong>Habit tracker</strong>
+                <span>Daily streaks (~$6/mo)</span>
+              </div>
+            </label>
+            <label class="calc-option">
+              <input type="checkbox" class="calc-check" data-cost="8" data-hours="1.0" />
+              <div>
+                <strong>Focus audio app</strong>
+                <span>Brown noise &amp; rain (~$8/mo)</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="calc-summary">
+            <div>
+              <div class="calc-metric-label">Annual savings vs. Helm Pro</div>
+              <div class="calc-big-number" id="calc-savings">$252 / yr</div>
+              <p class="calc-sub" id="calc-breakdown">$33/mo across 2 tools vs. $12/mo for Helm Pro (or $0 on Free).</p>
+            </div>
+            <hr class="calc-divider" />
+            <div>
+              <div class="calc-metric-label">Focus time reclaimed</div>
+              <div class="calc-big-number" id="calc-hours">4.5 hrs / wk</div>
+              <p class="calc-sub">Fewer context switches and faster recovery when you drift.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: 37 Integrations -->
+    <section id="integrations" class="section">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">37 Integrations</span>
+          <h2>Works with the tools you already use.</h2>
+          <p>Free includes up to <strong>3 connected apps with 2-way sync</strong>. Pro unlocks all 37.</p>
+        </div>
+
+        <div class="int-grid">
+          <a href="/integrations/google-calendar" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#2563eb">GC</span>
+              <span class="int-slash">/gcal</span>
+            </div>
+            <h3>Google Calendar</h3>
+            <p>Two-way timeblocking, Meet links, and automatic conflict avoidance.</p>
+            <div class="int-tags"><span class="int-tag">2-Way Sync</span><span class="int-tag">Calendar</span></div>
+          </a>
+          <a href="/integrations/linear" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#4f46e5">LN</span>
+              <span class="int-slash">/linear</span>
+            </div>
+            <h3>Linear</h3>
+            <p>Drag issues onto your timeline and sync completions both ways.</p>
+            <div class="int-tags"><span class="int-tag">2-Way Sync</span><span class="int-tag">+ Issue</span></div>
+          </a>
+          <a href="/integrations/slack" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#be185d">SL</span>
+              <span class="int-slash">/slack</span>
+            </div>
+            <h3>Slack</h3>
+            <p>Auto-sync “In a Focus Block” status and turn starred messages into tasks.</p>
+            <div class="int-tags"><span class="int-tag">Focus Status</span><span class="int-tag">Inbox</span></div>
+          </a>
+          <a href="/integrations/notion" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#1c1917">NT</span>
+              <span class="int-slash">/notion</span>
+            </div>
+            <h3>Notion</h3>
+            <p>Pull Notion databases onto your calendar and create pages inline.</p>
+            <div class="int-tags"><span class="int-tag">2-Way Sync</span><span class="int-tag">+ Page</span></div>
+          </a>
+          <a href="/integrations/gmail" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#dc2626">GM</span>
+              <span class="int-slash">/gmail</span>
+            </div>
+            <h3>Gmail</h3>
+            <p>Time-block important threads so your inbox stops running your morning.</p>
+            <div class="int-tags"><span class="int-tag">Inbox</span><span class="int-tag">+ Draft</span></div>
+          </a>
+          <a href="/integrations/todoist" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#dc2626">TD</span>
+              <span class="int-slash">/todoist</span>
+            </div>
+            <h3>Todoist</h3>
+            <p>Sync dated Todoist tasks directly onto your time-blocking grid.</p>
+            <div class="int-tags"><span class="int-tag">2-Way Sync</span><span class="int-tag">Calendar</span></div>
+          </a>
+          <a href="/integrations/jira" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#0052cc">JR</span>
+              <span class="int-slash">/jira</span>
+            </div>
+            <h3>Jira</h3>
+            <p>Focus on sprint tickets and sync completions back automatically.</p>
+            <div class="int-tags"><span class="int-tag">2-Way Sync</span><span class="int-tag">+ Issue</span></div>
+          </a>
+          <a href="/integrations/zapier" class="int-card">
+            <div class="int-card-top">
+              <span class="int-monogram" style="--int-accent:#ea580c">ZP</span>
+              <span class="int-slash">/zapier</span>
+            </div>
+            <h3>Zapier</h3>
+            <p>Connect 7,000+ apps with automatic triggers and inbox actions.</p>
+            <div class="int-tags"><span class="int-tag">Automation</span></div>
+          </a>
+        </div>
+
+        <div style="text-align:center;margin-block-start:1.75rem">
+          <a href="/integrations" class="btn btn-secondary">Browse all 37 integrations &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 7: FAQ Accordion -->
+    <section class="section section-alt" aria-labelledby="home-faq-heading">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">Quick answers</span>
+          <h2 id="home-faq-heading">Common questions.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details>
+            <summary>Can I run Helm locally or sync between computers?</summary>
+            <p>
+              Both! By default, your data stays private on your own computer and works offline. Want to switch between work and home computers? Sign in and turn on encrypted <strong>Cloud Sync</strong> anytime.
+            </p>
+          </details>
+          <details>
+            <summary>What’s included in Free vs. the 30-day Pro trial?</summary>
+            <p>
+              Helm Free is free forever — including task planning, 1 &amp; 3-Day calendar, Mini timer with Captain Pip, 2-Minute Starts, ambient audio, and up to 3 connected integrations with 2-way sync. You can try Pro (all 37 apps, 5 &amp; 7-Day calendar, Auto Add, Shield Mode, AI Agents, Weekly Patterns) free for 30 days.
+            </p>
+          </details>
+          <details>
+            <summary>Do I have to use AI — and can I hide Captain Pip?</summary>
+            <p>
+              AI is 100% optional. Helm works great out of the box, or you can connect Gemini, ChatGPT, or Claude in Settings. You can also set Pip to <strong>Full</strong>, <strong>Minimal</strong>, or <strong>Quiet (Off)</strong> anytime.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 8: Focused Final CTA -->
+    <section id="download" class="section">
+      <div class="container">
+        <div class="cta-box">
+          <span data-pip-slot="cta" data-pip-mood="celebrate" data-pip-size="108"></span>
+          <div>
+            <h2>Ready for a calmer workday?</h2>
+            <p>
+              Start free in 30 seconds — no card required. Pro is <strong id="home-pro-price">$12/mo</strong> billed annually after a 30-day free trial.
+            </p>
+            <div class="hero-actions">
+              <a id="download-primary-btn" href="/downloads/latest/mac" class="btn btn-primary" data-mobile-email-cta>Download Helm for macOS</a>
+              <a href="/pricing" class="btn btn-secondary">Compare Free vs. Pro</a>
+            </div>
+            <p class="os-alt-links" id="download-release-meta">
+              Also for
+              <a id="download-mac-btn" href="/downloads/latest/mac" data-platform="mac">macOS</a> &middot;
+              <a id="download-win-btn" href="/downloads/latest/win" data-platform="win">Windows</a> &middot;
+              <a id="download-linux-btn" href="/downloads/latest/linux" data-platform="linux">Linux</a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Modal Dialog for Mobile "Email me a link" (modern-web-guidance: dialog + validate-input-after-interaction) -->
+  <dialog id="email-link-dialog" class="email-link-dialog" closedby="any" aria-labelledby="email-link-title">
+    <div class="dialog-header">
+      <div class="dialog-brand-row">
+        <span data-pip-slot="email-dialog" data-pip-mood="wink" data-pip-size="48"></span>
+        <div>
+          <h1 id="email-link-title">Email yourself a download link</h1>
+          <p class="dialog-subtitle">Helm is a desktop app for Mac, Windows &amp; Linux. Open this link when you’re back at your computer.</p>
+        </div>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="dialog-close-btn" aria-label="Close">&times;</button>
+      </form>
+    </div>
+
+    <form id="email-link-form" class="dialog-form" novalidate>
+      <div class="dialog-field">
+        <label for="email-link-input">Your email address</label>
+        <span id="email-link-hint" class="field-hint">We’ll send one email with Mac, Windows &amp; Linux links. No spam.</span>
+        <input
+          id="email-link-input"
+          name="email"
+          type="email"
+          required
+          autofocus
+          autocomplete="email"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="send"
+          placeholder="you@example.com"
+          aria-describedby="email-link-hint"
+          aria-invalid="false"
+          data-error="email-link-error"
+        />
+        <div id="email-link-error" class="field-error">
+          Please enter a valid email address (for example, you@example.com).
+        </div>
+      </div>
+
+      <button type="submit" id="email-link-submit" class="btn btn-primary" style="inline-size:100%">
+        Send me the link
+      </button>
+
+      <p id="email-link-status" class="dialog-status" role="status" aria-live="polite"></p>
+      <div id="email-link-fallback-actions" class="dialog-fallback-actions" hidden>
+        <a id="email-link-mailto" href="#" class="btn btn-secondary btn-sm">Open in Mail app</a>
+        <button type="button" id="email-link-copy" class="btn btn-secondary btn-sm">Copy link</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Floating Interactive Captain Pip Corner Widget -->
+  <aside class="pip-corner-widget" aria-label="Ask Captain Pip">
+    <div class="pip-corner-panel" id="pip-corner-panel" hidden>
+      <div class="pip-panel-head">
+        <div class="pip-panel-head-left">
+          <span data-pip-slot="corner-head" data-pip-mood="happy" data-pip-size="34"></span>
+          <div>
+            <strong>Captain Pip</strong>
+            <span>Friendly Helm guide</span>
+          </div>
+        </div>
+        <button type="button" class="pip-panel-close" id="pip-corner-close" aria-label="Close Captain Pip helper">&times;</button>
+      </div>
+      <div class="pip-panel-body">
+        <div class="pip-reply-bubble" id="pip-corner-reply" aria-live="polite">
+          Woof! I’m Pip. Got a quick question before you try Helm?
+        </div>
+        <div class="pip-quick-questions">
+          <button type="button" class="pip-q-btn" data-pip-q="free">What’s in Free?</button>
+          <button type="button" class="pip-q-btn" data-pip-q="sync">Local or Cloud Sync?</button>
+          <button type="button" class="pip-q-btn" data-pip-q="chrome">How does Sad Pip work?</button>
+          <button type="button" class="pip-q-btn" data-pip-q="price">Why only $12/mo?</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="pip-corner-trigger" id="pip-corner-trigger" aria-expanded="false" aria-controls="pip-corner-panel">
+      <span data-pip-slot="corner-fab" data-pip-mood="wink" data-pip-size="34"></span>
+      <span>Ask Pip</span>
+    </button>
+  </aside>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand-lockup sm" aria-label="helm home">
+          <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
+          <span class="brand-wordmark-text">helm</span>
+        </a>
+        <p class="footer-tagline">
+          Calm daily time-blocking for Mac, Windows, and Linux — private on your device or synced across computers.
+        </p>
+      </div>
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="#meet-pip">Meet Captain Pip</a></li>
+          <li><a href="#benefits">Why Helm</a></li>
+          <li><a href="/pricing">Pricing &amp; 30-Day Trial</a></li>
+          <li><a href="#download" data-mobile-email-cta>Download Desktop App</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Top Integrations</h3>
+        <ul>
+          <li><a href="/integrations/google-calendar">Google Calendar</a></li>
+          <li><a href="/integrations/linear">Linear</a></li>
+          <li><a href="/integrations/slack">Slack</a></li>
+          <li><a href="/integrations/notion">Notion</a></li>
+          <li><a href="/integrations">All 37 Integrations</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Legal &amp; Trust</h3>
+        <ul>
+          <li><a href="/privacy.html">Privacy Policy</a></li>
+          <li><a href="/terms.html">Terms of Service</a></li>
+          <li><a href="mailto:support@helm.app">support@helm.app</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 Helm Productivity. Private on your device &middot; Optional Cloud Sync.</span>
+      <span>Built for calm, finished workdays.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js?v=20261130"></script>
+</body>
+
+</html>

@@ -1,0 +1,42 @@
+# Cloud Build configuration for focus-web
+# Uses regional e2-highcpu-8 workers + Docker BuildKit layer caching in Artifact Registry.
+# Invoked by scripts/deploy.mjs with _IMAGE and _TAG substitutions.
+
+substitutions:
+  _IMAGE: europe-west1-docker.pkg.dev/helm-planner/cloud-run-source-deploy/focus-web
+  _TAG: latest
+
+steps:
+  - id: build-and-cache
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        docker pull "${_IMAGE}:builder-cache" || true
+        docker pull "${_IMAGE}:latest" || true
+
+        DOCKER_BUILDKIT=1 docker build \
+          --target builder \
+          --cache-from "${_IMAGE}:builder-cache" \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          -t "${_IMAGE}:builder-cache" \
+          .
+
+        DOCKER_BUILDKIT=1 docker build \
+          --cache-from "${_IMAGE}:builder-cache" \
+          --cache-from "${_IMAGE}:latest" \
+          --build-arg BUILDKIT_INLINE_CACHE=1 \
+          -t "${_IMAGE}:${_TAG}" \
+          -t "${_IMAGE}:latest" \
+          .
+
+images:
+  - '${_IMAGE}:builder-cache'
+  - '${_IMAGE}:${_TAG}'
+  - '${_IMAGE}:latest'
+
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY

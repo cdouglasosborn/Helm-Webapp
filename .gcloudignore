@@ -1,0 +1,20 @@
+# Cloud Build / gcloud source upload ignore rules
+# Keeps source tarball minimal while retaining public/releases (served at runtime).
+# Note: scripts/deploy.mjs reads .env.production locally and passes vars via --set-env-vars.
+
+node_modules/
+.git/
+.gitignore
+.dockerignore
+dist/
+build/
+.next/
+coverage/
+data/
+docs/
+scripts/
+README.md
+*.log
+.DS_Store
+.env
+.env.*

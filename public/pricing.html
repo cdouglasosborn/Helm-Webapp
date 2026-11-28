@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Pricing — helm Free Forever vs. Helm Pro (30-Day Trial)</title>
+  <meta
+    name="description"
+    content="Simple, transparent pricing for Helm. Start free forever (including 3 integrations with 2-way sync), or unlock all 37 integrations, Shield Mode, and AI Agents with Helm Pro ($12/mo annual, 30-day free trial)."
+  />
+  <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261130" />
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-lockup" aria-label="helm home">
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <span class="brand-wordmark-text">helm</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="/#meet-pip">Meet Pip</a></li>
+          <li><a href="/#benefits">Why Helm</a></li>
+          <li class="nav-dropdown">
+            <button
+              class="dropdown-trigger"
+              type="button"
+              aria-expanded="false"
+              aria-controls="integrations-submenu"
+              popovertarget="integrations-submenu"
+            >
+              <span>Integrations</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <ul id="integrations-submenu" class="dropdown-list">
+              <li><a href="/integrations/google-calendar"><span>Google Calendar</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/linear"><span>Linear</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/slack"><span>Slack</span><span class="nav-pill">Focus Sync</span></a></li>
+              <li><a href="/integrations/notion"><span>Notion</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/todoist"><span>Todoist</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/gmail"><span>Gmail</span><span class="nav-pill">Inbox</span></a></li>
+              <li><a href="/integrations/jira"><span>Jira</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/zapier"><span>Zapier</span><span class="nav-pill">Webhooks</span></a></li>
+              <li class="dropdown-divider"><a href="/integrations" class="dropdown-all">Browse all 37 integrations &rarr;</a></li>
+            </ul>
+          </li>
+          <li><a href="/pricing" aria-current="page">Pricing</a></li>
+          <li class="nav-cta-item"><a href="#plans" class="btn btn-primary btn-sm">Start 30-Day Trial</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="sub-hero">
+      <div class="container">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          30-Day Free Trial &middot; Secured by Stripe &middot; Up to 3 Devices
+        </div>
+        <h1>Simple pricing for calmer workdays.</h1>
+        <p class="hero-sub">
+          Start free forever — no card required. Run privately on your computer or turn on Cloud Sync across devices. Upgrade to Pro anytime for less than half the price of Sunsama or Akiflow.
+        </p>
+
+        <div class="pricing-controls">
+          <div class="billing-toggle" role="group" aria-label="Billing interval">
+            <button type="button" data-billing-interval="annual" aria-pressed="true">
+              Annual <span class="save-badge" id="annual-save-badge">Save 20%</span>
+            </button>
+            <button type="button" data-billing-interval="monthly" aria-pressed="false">
+              Monthly
+            </button>
+          </div>
+
+          <div class="currency-switcher">
+            <span class="currency-label" id="currency-label">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              Currency
+            </span>
+            <div class="currency-toggle" role="group" aria-labelledby="currency-label">
+              <button type="button" data-currency="USD" aria-pressed="true" aria-label="US Dollars (USD)">
+                <span class="currency-symbol" aria-hidden="true">$</span><span>USD</span>
+              </button>
+              <button type="button" data-currency="GBP" aria-pressed="false" aria-label="British Pounds (GBP)">
+                <span class="currency-symbol" aria-hidden="true">&pound;</span><span>GBP</span>
+              </button>
+              <button type="button" data-currency="EUR" aria-pressed="false" aria-label="Euros (EUR)">
+                <span class="currency-symbol" aria-hidden="true">&euro;</span><span>EUR</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="plans" class="section" style="padding-block-start:1rem">
+      <div class="container">
+        <div class="pricing-grid">
+          <!-- Free Plan -->
+          <article class="plan-card scroll-reveal">
+            <div>
+              <h2 style="margin:0 0 0.35rem">Helm Free</h2>
+              <p style="margin:0;color:var(--muted);font-size:0.92rem">Everything you need for calm, local-first daily time-blocking.</p>
+            </div>
+            <div class="plan-price">
+              <span class="plan-amount" id="free-price-amount">$0</span>
+              <span class="plan-period">forever</span>
+            </div>
+            <p class="plan-note" style="color:var(--muted)">No account or credit card required</p>
+            <ul class="plan-list">
+              <li><span>Task Planner (Today, Tomorrow, Backlog, Done) &amp; rapid-add tokens</span></li>
+              <li><span>1-Day &amp; 3-Day Time-Blocking Calendar with drag-and-drop &amp; resize</span></li>
+              <li><span>Mini Timer with PIP Companion, 2-Minute Start &amp; ambient audio</span></li>
+              <li><span>Daily Plan, Wrap Up Day &amp; Begin Again carry-over reset</span></li>
+              <li><span>Daily Hacks &amp; micro-habit streaks + 13-day Circle Calendar</span></li>
+              <li><span>1 read-only <code>.ics</code> feed + up to <strong>3 connected integrations with 2-way sync</strong></span></li>
+              <li><span>Keep data private on your computer or turn on encrypted <strong>Cloud Sync</strong></span></li>
+            </ul>
+            <a href="/#download" class="btn btn-secondary">Download Helm Free</a>
+          </article>
+
+          <!-- Pro Plan -->
+          <article class="plan-card pro scroll-reveal">
+            <span class="plan-badge">30-Day Free Trial</span>
+            <div>
+              <h2 style="margin:0 0 0.35rem">Helm Pro</h2>
+              <p style="margin:0;color:var(--muted);font-size:0.92rem">Full Focus OS power across all 37 tools, AI coaching, and drift protection.</p>
+            </div>
+            <div class="plan-price">
+              <s class="plan-amount-original" id="pro-price-original" hidden></s>
+              <span class="plan-amount" id="pro-price-amount">$12</span>
+              <span class="plan-period" id="pro-price-period">/ month</span>
+            </div>
+            <p class="plan-note" id="pro-price-note">Billed $144/year &middot; Save 20% &middot; 30-day free trial included</p>
+            <ul class="plan-list">
+              <li><span><strong>Everything in Helm Free</strong>, plus:</span></li>
+              <li><span><strong>All 37 Integrations</strong> with <strong>2-Way Sync</strong> &amp; inline <strong>+ Create</strong></span></li>
+              <li><span><strong>5-Day &amp; 7-Day Calendar</strong> + one-click <strong>Auto Add with Undo</strong></span></li>
+              <li><span><strong>Shield Mode</strong> (macOS active app-drift nudges) &amp; <strong>Slack Focus Status Sync</strong></span></li>
+              <li><span><strong>AI Agents</strong> (Gemini, ChatGPT, Claude) for 🤷 Next-Step Picker &amp; subtasks</span></li>
+              <li><span><strong>Pattern Coach</strong> Weekly Review &amp; Peak Focus Window protection</span></li>
+              <li><span><strong>Voice-to-Task Dictation</strong> (<code>⌘ ⇧ V</code>) &amp; <strong>Quarterly Seasons</strong> goal ROI</span></li>
+              <li><span><strong>Zapier Automation</strong> (outgoing triggers + local webhook ingest) &amp; monetary ROI</span></li>
+              <li><span>Active on up to <strong>3 computers</strong> with offline support &amp; Cloud Sync</span></li>
+            </ul>
+
+            <!-- Promo Code Box -->
+            <div class="promo-box">
+              <form id="promo-apply-form" class="promo-form" aria-label="Apply promo code">
+                <label for="promo-code-input" class="promo-label">Have a promo code?</label>
+                <div class="promo-input-row">
+                  <input
+                    id="promo-code-input"
+                    name="code"
+                    type="text"
+                    maxlength="40"
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    placeholder="Enter code (e.g. LAUNCH50)"
+                    aria-describedby="promo-status"
+                  />
+                  <button type="submit" id="apply-promo-btn" class="btn btn-secondary btn-sm">Apply</button>
+                </div>
+              </form>
+
+              <div id="promo-applied-banner" class="promo-applied-banner" hidden>
+                <div class="promo-applied-info">
+                  <span class="promo-code-pill" id="promo-applied-code"></span>
+                  <span class="promo-applied-summary" id="promo-applied-summary"></span>
+                </div>
+                <button type="button" id="remove-promo-btn" class="promo-remove-btn">Remove</button>
+              </div>
+
+              <p id="promo-status" class="promo-status" role="status" aria-live="polite"></p>
+            </div>
+
+            <!-- No-Card Free Pro Redemption Form (shown only when a free_pro promo is applied) -->
+            <form id="free-promo-redeem-form" class="free-promo-form" aria-label="Claim free Helm Pro license" hidden>
+              <div class="free-promo-field">
+                <label for="promo-email-input">Email for your free Helm Pro license <span aria-hidden="true">*</span></label>
+                <input
+                  id="promo-email-input"
+                  name="email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  placeholder="you@example.com"
+                  data-error="promo-email-error"
+                  aria-invalid="false"
+                />
+                <div id="promo-email-error" class="promo-field-error">
+                  Enter an email address in the format you@example.com.
+                </div>
+              </div>
+              <button type="submit" id="redeem-free-promo-btn" class="btn btn-gold">
+                Claim Free Helm Pro (No Card Required)
+              </button>
+            </form>
+
+            <!-- Instant License Key Result (shown after redeeming a no-card free_pro promo) -->
+            <div id="promo-license-result" class="promo-license-result" role="status" aria-live="polite" hidden>
+              <div class="promo-license-heading">Your Helm Pro License Key</div>
+              <div class="promo-license-key-row">
+                <code id="promo-license-key-text"></code>
+                <button type="button" id="copy-promo-license-btn" class="btn btn-gold btn-sm">Copy Key</button>
+              </div>
+              <p id="promo-license-meta" class="promo-license-meta"></p>
+              <p class="promo-license-hint">
+                Paste this key into <strong>Helm Desktop &rarr; Settings &rarr; Billing &amp; License</strong> to unlock Pro immediately.
+              </p>
+            </div>
+
+            <button type="button" id="start-stripe-checkout" class="btn btn-gold">
+              Start 30-Day Free Trial via Stripe
+            </button>
+            <p id="checkout-feedback" class="checkout-feedback" role="alert" aria-live="polite"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full Comparison Table (modern-web-guidance: responsive-table) -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header scroll-reveal">
+          <h2>Compare Helm Free vs. Helm Pro</h2>
+          <p>Every feature verified against the live Helm desktop app.</p>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper scroll-reveal">
+          <table class="compare-table">
+            <caption id="compare-caption">Feature breakdown by tier</caption>
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col" id="compare-free-heading">Helm Free ($0)</th>
+                <th scope="col" id="compare-pro-heading">Helm Pro ($12/mo)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Local storage, offline mode &amp; optional Cloud Sync</th>
+                <td class="yes">Included</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Natural-language capture &amp; rapid-add tokens</th>
+                <td class="yes">Included</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Calendar views</th>
+                <td>1-Day &amp; 3-Day</td>
+                <td class="pro-yes">1-, 3-, 5- &amp; 7-Day</td>
+              </tr>
+              <tr>
+                <th scope="row">One-click Auto Add with Undo &amp; Peak Focus protection</th>
+                <td class="no">—</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Connected App Integrations</th>
+                <td>Up to 3 apps (2-way sync)</td>
+                <td class="pro-yes">All 37 apps unlimited</td>
+              </tr>
+              <tr>
+                <th scope="row">Inline + Create &amp; Multi-App Sync</th>
+                <td>Up to 3 connected apps</td>
+                <td class="pro-yes">Unlimited across 37 apps</td>
+              </tr>
+              <tr>
+                <th scope="row">Mini Timer + PIP + 2-Minute Start + Ambient Audio</th>
+                <td class="yes">Included</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Shield Mode (macOS app-drift detection &amp; nudges)</th>
+                <td class="no">—</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Slack Focus Status Sync</th>
+                <td class="no">—</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">AI Agents (Gemini, ChatGPT, Claude) &amp; Next-Step Picker</th>
+                <td>Built-in smart planner</td>
+                <td class="pro-yes">Full AI Agents</td>
+              </tr>
+              <tr>
+                <th scope="row">Pattern Coach Weekly Review</th>
+                <td class="no">—</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Voice-to-Task Dictation (<code>⌘ ⇧ V</code>)</th>
+                <td class="no">—</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Quarterly “Seasons” (3 Big Goals) &amp; Monetary ROI</th>
+                <td>Time Saved only</td>
+                <td class="pro-yes">Seasons + Multi-Currency ROI</td>
+              </tr>
+              <tr>
+                <th scope="row">Zapier Webhooks &amp; Local Ingest</th>
+                <td class="no">—</td>
+                <td class="pro-yes">Included</td>
+              </tr>
+              <tr>
+                <th scope="row">Device Activations</th>
+                <td>Unlimited local</td>
+                <td class="pro-yes">Up to 3 devices</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Security & Fair Licensing -->
+    <section class="section">
+      <div class="container">
+        <div class="security-strip">
+          <div>
+            <h2>Private by default. Ready to sync when you are.</h2>
+            <p>
+              Payments are handled securely by <strong>Stripe</strong>. Run Helm entirely on your own computer, or turn on encrypted <strong>Cloud Sync</strong> to keep your workspace up to date across your Macs and PCs — with full offline support for flights and trains.
+            </p>
+          </div>
+          <div class="security-meta">
+            <div class="sec-pill"><strong>Stripe Checkout:</strong> Manage or cancel in 2 clicks</div>
+            <div class="sec-pill pro"><strong>Local or Cloud Sync:</strong> Encrypted &amp; works offline</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section">
+      <div class="container">
+        <div class="section-header centered">
+          <h2>Frequently asked questions</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>How does the 30-day free trial work?</summary>
+            <p>
+              Start a 30-day Helm Pro trial inside the app (no card required) or via Stripe on this page. If you don’t subscribe, Helm smoothly reverts to Helm Free — you never lose your tasks or calendar history.
+            </p>
+          </details>
+          <details>
+            <summary>Can I run Helm locally or sync across computers?</summary>
+            <p>
+              Both! Helm works fast and offline on your computer out of the box, and you can turn on encrypted Cloud Sync anytime to keep your tasks, settings, and integrations in sync across up to 3 computers.
+            </p>
+          </details>
+          <details>
+            <summary>Why is Helm $12/mo when Sunsama is $17–$22/mo and Akiflow is $19–$34/mo?</summary>
+            <p>
+              Helm is built as a lightweight native desktop app instead of a heavy cloud platform, so our overhead stays low and we pass those savings straight to you.
+            </p>
+          </details>
+          <details>
+            <summary>Can I move my Helm Pro license to a new Mac or PC?</summary>
+            <p>
+              Yes. Every Helm Pro license supports up to 3 computers at once, and you can switch machines in one click from Settings &rarr; Billing &amp; License.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="brand-lockup sm" aria-label="helm home">
+          <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
+          <span class="brand-wordmark-text">helm</span>
+        </a>
+        <p class="footer-tagline">Warm, local-first time-blocking and focus workspace for macOS, Windows, and Linux — with Captain Pip by your side.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="/#meet-pip">Meet Captain Pip</a></li>
+          <li><a href="/#benefits">Why Helm</a></li>
+          <li><a href="/pricing">Pricing &amp; 30-Day Trial</a></li>
+          <li><a href="/#download">Download Desktop App</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Top Integrations</h3>
+        <ul>
+          <li><a href="/integrations/google-calendar">Google Calendar</a></li>
+          <li><a href="/integrations/linear">Linear</a></li>
+          <li><a href="/integrations/slack">Slack</a></li>
+          <li><a href="/integrations/notion">Notion</a></li>
+          <li><a href="/integrations">All 37 Integrations</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Legal &amp; Trust</h3>
+        <ul>
+          <li><a href="/privacy.html">Privacy Policy</a></li>
+          <li><a href="/terms.html">Terms of Service</a></li>
+          <li><a href="mailto:support@helmplanner.com">support@helmplanner.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 Helm Productivity. Private on your device &middot; Optional Cloud Sync.</span>
+      <span>Built for calm, finished workdays.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js?v=20261131"></script>
+</body>
+</html>

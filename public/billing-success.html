@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>Welcome to Helm Pro</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
+  <link rel="stylesheet" href="/styles.css?v=20261128" />
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-lockup" aria-label="Helm home">
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <img src="/assets/helm-wordmark.svg" alt="Helm" class="brand-wordmark" width="84" height="25" />
+      </a>
+      <a href="/pricing" class="btn btn-secondary btn-sm">Back to Pricing</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="sub-hero">
+      <div class="container" style="max-inline-size:660px">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          Stripe Checkout Complete
+        </div>
+        <h1>Welcome to Helm Pro.</h1>
+        <p class="hero-sub">
+          Your subscription is active and automatically linked to your Helm account.
+          Open <strong>Helm Desktop</strong> and sign in with the same email—your Pro features will unlock automatically.
+        </p>
+
+        <div class="plan-card pro" style="text-align:start;display:grid;gap:0.85rem">
+          <div style="font-size:0.82rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted)">
+            Account Subscription Status
+          </div>
+          <p id="license-meta" style="margin:0;font-size:0.96rem;color:var(--text)">
+            Finalizing your subscription...
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:0.65rem">
+            <a href="/" class="btn btn-gold btn-sm">Download Helm Desktop</a>
+            <a href="/login" class="btn btn-secondary btn-sm">Manage Account</a>
+          </div>
+          <details style="margin-top:0.35rem;font-size:0.84rem;color:var(--text-soft)">
+            <summary style="cursor:pointer">Need a manual offline activation key?</summary>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-top:0.65rem">
+              <code id="license-key-display" style="font-size:1rem;padding:0.45rem 0.75rem;letter-spacing:0.05em">Loading...</code>
+              <button type="button" id="copy-license-btn" class="btn btn-secondary btn-sm" disabled>Copy Key</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+    const keyEl = document.getElementById('license-key-display');
+    const copyBtn = document.getElementById('copy-license-btn');
+    const metaEl = document.getElementById('license-meta');
+
+    if (!sessionId) {
+      metaEl.textContent = 'No checkout session found.';
+      keyEl.textContent = 'Unavailable';
+    } else {
+      fetch(`/api/billing/session/${encodeURIComponent(sessionId)}`)
+        .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+          if (!ok || !data.licenseKey) {
+            throw new Error(data.message || 'Still finalizing your subscription — refresh in a few seconds.');
+          }
+          keyEl.textContent = data.licenseKey;
+          copyBtn.disabled = false;
+          metaEl.textContent = `Active on ${data.email} · Plan: ${data.plan} · Status: ${data.status}`;
+          copyBtn.addEventListener('click', async () => {
+            await navigator.clipboard.writeText(data.licenseKey);
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => { copyBtn.textContent = 'Copy Key'; }, 2000);
+          });
+        })
+        .catch((err) => {
+          keyEl.textContent = 'Pending activation';
+          metaEl.textContent = err.message;
+        });
+    }
+  </script>
+</body>
+</html>
