@@ -15,6 +15,7 @@ export interface AppConfig {
   stateTtlSeconds: number;
   appBaseUrl: string;
   stripeSecretKey: string;
+  stripePublishableKey: string;
   stripeWebhookSecret: string;
   stripePriceProMonthly: string;
   stripePriceProAnnual: string;
@@ -89,6 +90,7 @@ export const config: AppConfig = {
   stateTtlSeconds: 600,
   appBaseUrl: (process.env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, ''),
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? '',
+  stripePublishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? '',
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
   stripePriceProMonthly: usdStripeMonthly,
   stripePriceProAnnual: usdStripeAnnual,
@@ -128,7 +130,7 @@ export const config: AppConfig = {
   licenseSigningPrivateKey: process.env.LICENSE_SIGNING_PRIVATE_KEY ?? '',
   licenseSigningPublicKey: process.env.LICENSE_SIGNING_PUBLIC_KEY ?? '',
   trialDays: parsePositiveInt(process.env.TRIAL_DAYS, 30),
-  maxDevicesPerLicense: parsePositiveInt(process.env.MAX_DEVICES_PER_LICENSE, 3),
+  maxDevicesPerLicense: parsePositiveInt(process.env.MAX_DEVICES_PER_LICENSE, 5),
   licenseLeaseSeconds: parsePositiveInt(process.env.LICENSE_LEASE_SECONDS, 7 * 24 * 60 * 60),
   firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? process.env.GOOGLE_CLOUD_PROJECT ?? '',
   firebaseWebApiKey: process.env.FIREBASE_WEB_API_KEY ?? '',

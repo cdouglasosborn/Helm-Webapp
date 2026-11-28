@@ -63,6 +63,8 @@ const checkoutSchema = z.object({
   deviceId: z.string().min(8).max(128).optional(),
   desktopPort: z.number().int().min(1024).max(65535).optional(),
   cancelPath: z.string().trim().max(120).optional(),
+  returnPath: z.string().trim().max(120).optional(),
+  uiMode: z.enum(['hosted', 'embedded']).optional().default('hosted'),
 });
 
 const validatePromoSchema = z.object({
@@ -73,7 +75,7 @@ const validatePromoSchema = z.object({
 
 const redeemPromoSchema = z.object({
   code: z.string().trim().min(1, 'Please enter a promo code.').max(40),
-  email: z.string().trim().email('Please enter a valid email address.'),
+  email: z.string().trim().email('Please enter a valid email address.').optional(),
   deviceId: z.string().trim().min(8).max(128).optional(),
   deviceName: z.string().trim().max(80).optional().default('Helm Desktop'),
 });
@@ -538,6 +540,7 @@ export function createBillingApiRouter(): Router {
       detectedCountry: detected.country,
       detectionSource: detected.source,
       trialDays: config.trialDays,
+      stripePublishableKey: config.stripePublishableKey || null,
       currencies,
     });
   });
@@ -595,8 +598,8 @@ export function createBillingApiRouter(): Router {
     }
   });
 
-  // Redeem a no-card-required free Pro promo code (web or desktop app)
-  router.post('/billing/promo/redeem', async (req: Request, res: Response) => {
+  // Redeem a no-card-required free Pro promo code (web account or desktop app)
+  router.post('/billing/promo/redeem', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = redeemPromoSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -606,15 +609,37 @@ export function createBillingApiRouter(): Router {
       return;
     }
 
+    const authUser = req.authUser;
+    const targetEmail = authUser?.email || parsed.data.email;
+    if (!targetEmail) {
+      res.status(400).json({
+        error: 'missing_email',
+        message: 'Please sign in to your Helm account to redeem this promo code.',
+      });
+      return;
+    }
+
     try {
-      const { license, promo } = await redeemFreeProPromo(parsed.data);
+      const { license, promo } = await redeemFreeProPromo({
+        code: parsed.data.code,
+        email: targetEmail,
+        userId: authUser?.uid ?? null,
+        deviceId: parsed.data.deviceId,
+        deviceName: parsed.data.deviceName,
+      });
+
+      if (authUser) {
+        await updateUserLicenseLink(authUser.uid, {
+          licenseKey: license.licenseKey,
+        }).catch(() => {});
+      }
+
       const summary = formatPromoBenefitSummary(promo);
 
       res.setHeader('Cache-Control', 'no-store');
       if (parsed.data.deviceId) {
         const { token, payload } = buildSignedEntitlement(license, parsed.data.deviceId);
         res.status(200).json({
-          licenseKey: license.licenseKey,
           email: license.email,
           plan: license.plan,
           status: license.status,
@@ -630,7 +655,6 @@ export function createBillingApiRouter(): Router {
       }
 
       res.status(200).json({
-        licenseKey: license.licenseKey,
         email: license.email,
         plan: license.plan,
         status: license.status,
@@ -638,6 +662,7 @@ export function createBillingApiRouter(): Router {
         promoExpiresAt: license.promoExpiresAt ?? null,
         currentPeriodEnd: license.currentPeriodEnd,
         summary,
+        linkedToAccount: Boolean(authUser),
       });
     } catch (err) {
       if (err instanceof LicenseDomainError) {
@@ -673,6 +698,8 @@ export function createBillingApiRouter(): Router {
       deviceId,
       desktopPort,
       cancelPath,
+      returnPath,
+      uiMode,
     } = parsed.data;
 
     let currency: SupportedCurrency;
@@ -728,7 +755,11 @@ export function createBillingApiRouter(): Router {
 
     try {
       const origin = config.appBaseUrl || `${req.protocol}://${req.get('host')}`;
-      const successUrl = new URL(`${origin}/billing/success`);
+      const safeReturnPath =
+        returnPath && returnPath.startsWith('/') && !returnPath.startsWith('//')
+          ? returnPath
+          : '/billing';
+      const successUrl = new URL(`${origin}${safeReturnPath}`);
       successUrl.searchParams.set('session_id', '{CHECKOUT_SESSION_ID}');
       if (desktopPort) {
         successUrl.searchParams.set('desktop_port', String(desktopPort));
@@ -752,11 +783,16 @@ export function createBillingApiRouter(): Router {
       const safeCancelPath =
         cancelPath && cancelPath.startsWith('/') && !cancelPath.startsWith('//')
           ? cancelPath
-          : '/pricing';
+          : '/billing';
       const cancelUrl = new URL(`${origin}${safeCancelPath}`);
       cancelUrl.searchParams.set('checkout', 'canceled');
 
-      const session = await stripe.checkout.sessions.create({
+      const useEmbedded = uiMode === 'embedded' && Boolean(config.stripePublishableKey);
+      const formattedReturnUrl = successUrl
+        .toString()
+        .replace('%7BCHECKOUT_SESSION_ID%7D', '{CHECKOUT_SESSION_ID}');
+
+      const baseSessionParams: Stripe.Checkout.SessionCreateParams = {
         mode: 'subscription',
         line_items: [{ price: priceId, quantity: 1 }],
         ...(stripeCouponId
@@ -784,13 +820,25 @@ export function createBillingApiRouter(): Router {
           ...(appliedPromo ? { promoCode: appliedPromo.code } : {}),
           ...(deviceId ? { deviceId } : {}),
         },
-        success_url: successUrl.toString().replace('%7BCHECKOUT_SESSION_ID%7D', '{CHECKOUT_SESSION_ID}'),
-        cancel_url: cancelUrl.toString(),
-      });
+      };
+
+      const session = useEmbedded
+        ? await stripe.checkout.sessions.create({
+            ...baseSessionParams,
+            ui_mode: 'embedded',
+            return_url: formattedReturnUrl,
+          })
+        : await stripe.checkout.sessions.create({
+            ...baseSessionParams,
+            success_url: formattedReturnUrl,
+            cancel_url: cancelUrl.toString(),
+          });
 
       res.status(200).json({
         sessionId: session.id,
-        url: session.url,
+        url: session.url ?? null,
+        clientSecret: session.client_secret ?? null,
+        uiMode: useEmbedded ? 'embedded' : 'hosted',
       });
     } catch (err) {
       console.error('[billing/checkout] Stripe error:', err);

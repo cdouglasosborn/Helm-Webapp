@@ -172,81 +172,12 @@
               <li><span>Active on up to <strong>3 computers</strong> with offline support &amp; Cloud Sync</span></li>
             </ul>
 
-            <!-- Promo Code Box -->
-            <div class="promo-box">
-              <form id="promo-apply-form" class="promo-form" aria-label="Apply promo code">
-                <label for="promo-code-input" class="promo-label">Have a promo code?</label>
-                <div class="promo-input-row">
-                  <input
-                    id="promo-code-input"
-                    name="code"
-                    type="text"
-                    maxlength="40"
-                    autocorrect="off"
-                    autocapitalize="characters"
-                    spellcheck="false"
-                    enterkeyhint="done"
-                    placeholder="Enter code (e.g. LAUNCH50)"
-                    aria-describedby="promo-status"
-                  />
-                  <button type="submit" id="apply-promo-btn" class="btn btn-secondary btn-sm">Apply</button>
-                </div>
-              </form>
-
-              <div id="promo-applied-banner" class="promo-applied-banner" hidden>
-                <div class="promo-applied-info">
-                  <span class="promo-code-pill" id="promo-applied-code"></span>
-                  <span class="promo-applied-summary" id="promo-applied-summary"></span>
-                </div>
-                <button type="button" id="remove-promo-btn" class="promo-remove-btn">Remove</button>
-              </div>
-
-              <p id="promo-status" class="promo-status" role="status" aria-live="polite"></p>
-            </div>
-
-            <!-- No-Card Free Pro Redemption Form (shown only when a free_pro promo is applied) -->
-            <form id="free-promo-redeem-form" class="free-promo-form" aria-label="Claim free Helm Pro license" hidden>
-              <div class="free-promo-field">
-                <label for="promo-email-input">Email for your free Helm Pro license <span aria-hidden="true">*</span></label>
-                <input
-                  id="promo-email-input"
-                  name="email"
-                  type="email"
-                  required
-                  autocomplete="email"
-                  autocorrect="off"
-                  autocapitalize="none"
-                  spellcheck="false"
-                  enterkeyhint="done"
-                  placeholder="you@example.com"
-                  data-error="promo-email-error"
-                  aria-invalid="false"
-                />
-                <div id="promo-email-error" class="promo-field-error">
-                  Enter an email address in the format you@example.com.
-                </div>
-              </div>
-              <button type="submit" id="redeem-free-promo-btn" class="btn btn-gold">
-                Claim Free Helm Pro (No Card Required)
-              </button>
-            </form>
-
-            <!-- Instant License Key Result (shown after redeeming a no-card free_pro promo) -->
-            <div id="promo-license-result" class="promo-license-result" role="status" aria-live="polite" hidden>
-              <div class="promo-license-heading">Your Helm Pro License Key</div>
-              <div class="promo-license-key-row">
-                <code id="promo-license-key-text"></code>
-                <button type="button" id="copy-promo-license-btn" class="btn btn-gold btn-sm">Copy Key</button>
-              </div>
-              <p id="promo-license-meta" class="promo-license-meta"></p>
-              <p class="promo-license-hint">
-                Paste this key into <strong>Helm Desktop &rarr; Settings &rarr; Billing &amp; License</strong> to unlock Pro immediately.
-              </p>
-            </div>
-
             <button type="button" id="start-stripe-checkout" class="btn btn-gold">
-              Start 30-Day Free Trial via Stripe
+              Start 30-Day Free Trial
             </button>
+            <p class="promo-redirect-hint" style="margin:0;text-align:center;font-size:0.84rem;color:var(--muted)">
+              Have a promo code? <a href="/billing" id="pricing-promo-link" style="color:var(--navy);font-weight:600;text-decoration:underline;text-underline-offset:3px">Apply it during billing setup &rarr;</a>
+            </p>
             <p id="checkout-feedback" class="checkout-feedback" role="alert" aria-live="polite"></p>
           </article>
         </div>
@@ -450,6 +381,6 @@
     </div>
   </footer>
 
-  <script type="module" src="/site.js?v=20261131"></script>
+  <script type="module" src="/site.js?v=20261132"></script>
 </body>
 </html>

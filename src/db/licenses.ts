@@ -67,6 +67,38 @@ export async function getLicenseByCustomerId(
   return doc ? (doc.data() as LicenseDocument) : null;
 }
 
+function scoreLicensePriority(doc: LicenseDocument): number {
+  const statusScore =
+    doc.status === 'active'
+      ? 400
+      : doc.status === 'trialing'
+        ? 300
+        : doc.status === 'past_due'
+          ? 200
+          : 0;
+  const planScore =
+    doc.plan === 'pro_lifetime'
+      ? 50
+      : doc.plan === 'pro_annual'
+        ? 40
+        : doc.plan === 'pro_monthly'
+          ? 30
+          : doc.plan === 'pro_trial'
+            ? 10
+            : 0;
+  return statusScore + planScore;
+}
+
+function pickBestLicense(docs: LicenseDocument[]): LicenseDocument | null {
+  if (docs.length === 0) return null;
+  const sorted = [...docs].sort((a, b) => {
+    const scoreDiff = scoreLicensePriority(b) - scoreLicensePriority(a);
+    if (scoreDiff !== 0) return scoreDiff;
+    return (b.updatedAt || '').localeCompare(a.updatedAt || '');
+  });
+  return sorted[0] ?? null;
+}
+
 export async function getLicenseByUserId(userId: string): Promise<LicenseDocument | null> {
   const trimmed = userId.trim();
   if (!trimmed) return null;
@@ -74,13 +106,11 @@ export async function getLicenseByUserId(userId: string): Promise<LicenseDocumen
   const query = await db
     .collection(LICENSES_COLLECTION)
     .where('userId', '==', trimmed)
-    .limit(5)
+    .limit(10)
     .get();
   if (query.empty) return null;
   const docs = query.docs.map((d) => d.data() as LicenseDocument);
-  // Prefer active/trialing license over expired/canceled
-  const active = docs.find((d) => d.status === 'active' || d.status === 'trialing' || d.status === 'past_due');
-  return active ?? docs[0] ?? null;
+  return pickBestLicense(docs);
 }
 
 export async function getLicenseByEmail(email: string): Promise<LicenseDocument | null> {
@@ -90,12 +120,11 @@ export async function getLicenseByEmail(email: string): Promise<LicenseDocument 
   const query = await db
     .collection(LICENSES_COLLECTION)
     .where('email', '==', normalized)
-    .limit(5)
+    .limit(10)
     .get();
   if (query.empty) return null;
   const docs = query.docs.map((d) => d.data() as LicenseDocument);
-  const active = docs.find((d) => d.status === 'active' || d.status === 'trialing' || d.status === 'past_due');
-  return active ?? docs[0] ?? null;
+  return pickBestLicense(docs);
 }
 
 export async function linkLicenseToUser(licenseKey: string, userId: string): Promise<LicenseDocument | null> {

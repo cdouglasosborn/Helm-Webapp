@@ -1,5 +1,5 @@
 # Cloud Build / gcloud source upload ignore rules
-# Keeps source tarball minimal while retaining public/releases (served at runtime).
+# Keeps source tarball minimal (desktop releases are hosted in GCS via RELEASES_BASE_URL).
 # Note: scripts/deploy.mjs reads .env.production locally and passes vars via --set-env-vars.
 
 node_modules/
@@ -10,9 +10,10 @@ dist/
 build/
 .next/
 coverage/
-data/
-docs/
-scripts/
+/data/
+/docs/
+/scripts/
+/public/releases/
 README.md
 *.log
 .DS_Store

@@ -66,8 +66,8 @@ export function createApp(): Express {
     createStripeWebhookHandler(),
   );
 
-  // Encrypted Cloud Backup & Restore API (allow larger JSON payload for settings + integrations snapshots)
-  app.use('/api/cloud', express.json({ limit: '2mb' }), createCloudSyncApiRouter());
+  // Encrypted Cloud Sync & Backup API (allow larger JSON payload for tasks, calendar blocks, goals, focus/detour stats, settings & integrations)
+  app.use('/api/cloud', express.json({ limit: '10mb' }), createCloudSyncApiRouter());
 
   app.use(express.json({ limit: '64kb' }));
 
@@ -96,6 +96,9 @@ export function createApp(): Express {
   landingRouter.use('/integrations', createIntegrationsRouter());
   landingRouter.get('/login', (_req: Request, res: Response) => {
     res.sendFile(path.join(publicDir, 'login.html'));
+  });
+  landingRouter.get('/billing', (_req: Request, res: Response) => {
+    res.sendFile(path.join(publicDir, 'billing.html'));
   });
   landingRouter.get('/billing/success', (_req: Request, res: Response) => {
     res.sendFile(path.join(publicDir, 'billing-success.html'));

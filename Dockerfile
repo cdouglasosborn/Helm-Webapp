@@ -19,8 +19,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
 
-# Give node user ownership of /app upfront so we never need `RUN chown -R node:node /app`
-# (which previously duplicated the entire ~745 MB public/releases directory into a second layer)
+# Give node user ownership of /app upfront
 RUN chown node:node /app
 USER node
 
@@ -28,10 +27,7 @@ USER node
 COPY --chown=node:node package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
-# Copy large, rarely-changing desktop release binaries in their own cached layer
-COPY --chown=node:node public/releases ./public/releases
-
-# Copy compiled server and web static assets last (small, changes most frequently)
+# Copy compiled server and web static assets (desktop releases are served from GCS via RELEASES_BASE_URL)
 COPY --chown=node:node --from=builder /app/dist ./dist
 COPY --chown=node:node public/assets ./public/assets
 COPY --chown=node:node public/*.html public/*.js public/*.css ./public/

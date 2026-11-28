@@ -372,42 +372,74 @@ function initHeroDemo() {
   const input = document.getElementById('demo-rapid-input');
   const tokensWrap = document.getElementById('demo-parsed-tokens');
   const taskList = document.getElementById('demo-task-list');
-  const timeline = document.getElementById('demo-timeline');
-  const roiPill = document.getElementById('demo-roi-pill');
-  const capPill = document.getElementById('demo-capacity-pill');
-  const countBadge = document.getElementById('demo-task-count');
+  const hudWrap = document.getElementById('demo-mini-hud');
   const hudTitle = document.getElementById('demo-hud-title');
   const hudSub = document.getElementById('demo-hud-sub');
   const hudTimer = document.getElementById('demo-hud-timer');
-  const comboPill = document.getElementById('demo-combo-pill');
-  const heroSpeech = document.getElementById('hero-pip-speech');
-  const heroMoodLabel = document.getElementById('hero-pip-mood-label');
-  const heroPipTrigger = document.getElementById('hero-pip-trigger');
+  const rainToggle = document.getElementById('demo-rain-toggle');
+  const hudClose = document.getElementById('demo-hud-close');
   const surpriseBtn = document.getElementById('demo-surprise-btn');
-  const driftBtn = document.getElementById('demo-drift-btn');
+  const stageHint = document.getElementById('demo-stage-hint');
 
   if (!form || !input || !taskList) return;
 
-  let savedMinutes = 105;
-  let loadHours = 3.0;
-  let nextSlotHour = 12;
   let timerInterval = null;
-  let petCount = 0;
+  let rainCtx = null;
+  let rainGain = null;
+  let rainActive = false;
 
-  function updateHeroPip(mood, htmlMessage, label) {
-    setPipSlot('hero', mood);
-    if (heroSpeech) heroSpeech.innerHTML = htmlMessage;
-    if (heroMoodLabel && label) heroMoodLabel.textContent = label;
-  }
+  function setRainAudio(enabled) {
+    rainActive = enabled;
+    if (rainToggle) {
+      rainToggle.setAttribute('aria-pressed', String(enabled));
+    }
+    if (enabled) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!rainCtx) {
+          rainCtx = new AudioCtx();
+          const bufferSize = rainCtx.sampleRate * 2;
+          const buffer = rainCtx.createBuffer(1, bufferSize, rainCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferSize; i += 1) {
+            const white = Math.random() * 2 - 1;
+            data[i] = (lastOut + 0.04 * white) / 1.04;
+            lastOut = data[i];
+            data[i] *= 1.8;
+          }
+          const source = rainCtx.createBufferSource();
+          source.buffer = buffer;
+          source.loop = true;
 
-  function updateStats() {
-    const hrs = Math.floor(savedMinutes / 60);
-    const mins = savedMinutes % 60;
-    if (roiPill) roiPill.textContent = `Time Saved: ${hrs}h ${mins}m`;
-    if (capPill) capPill.textContent = `${loadHours.toFixed(1)}h / 6h load`;
-    if (countBadge) {
-      const openTasks = taskList.querySelectorAll('.demo-task-card:not(.is-done)').length;
-      countBadge.textContent = String(openTasks);
+          const filter = rainCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 680;
+
+          rainGain = rainCtx.createGain();
+          rainGain.gain.value = 0.07;
+
+          source.connect(filter);
+          filter.connect(rainGain);
+          rainGain.connect(rainCtx.destination);
+          source.start();
+        }
+        if (rainCtx.state === 'suspended') {
+          rainCtx.resume().catch(() => {});
+        }
+        if (rainGain) {
+          rainGain.gain.setTargetAtTime(0.07, rainCtx.currentTime, 0.12);
+        }
+      } catch {
+        // AudioContext unavailable or blocked
+      }
+    } else if (rainCtx && rainGain) {
+      try {
+        rainGain.gain.setTargetAtTime(0.0001, rainCtx.currentTime, 0.1);
+      } catch {
+        // Ignore audio fade errors
+      }
     }
   }
 
@@ -415,9 +447,11 @@ function initHeroDemo() {
     if (!tokensWrap) return;
     const parsed = parseRapidTask(input.value);
     if (!parsed.tokens.length) {
-      tokensWrap.innerHTML = '<span class="token-chip">Tip: try ~30m, #Figma, or ^launch</span>';
+      tokensWrap.innerHTML = '';
+      tokensWrap.hidden = true;
       return;
     }
+    tokensWrap.hidden = false;
     tokensWrap.innerHTML = parsed.tokens
       .map((t) => `<span class="token-chip ${t.tone}">${t.label}</span>`)
       .join('');
@@ -426,53 +460,29 @@ function initHeroDemo() {
   function startTwoMinuteFocus(title, appTag) {
     if (timerInterval) clearInterval(timerInterval);
     let secs = 120;
+    if (hudWrap) hudWrap.hidden = false;
     if (hudTitle) hudTitle.textContent = `2m Warm-up: ${title}`;
-    if (hudSub) hudSub.textContent = `Shield Mode watching ${appTag || '#Helm'} · Soft Rain active`;
-    if (comboPill) comboPill.textContent = '1.5× Flow';
+    if (hudSub) {
+      hudSub.textContent = `Mini Focus HUD · ${appTag || '#Helm'} · ${rainActive ? 'Soft Rain on' : 'Toggle Soft Rain anytime'}`;
+    }
     if (hudTimer) hudTimer.textContent = '02:00';
+    if (stageHint) stageHint.textContent = `Focusing on "${title}"`;
     setPipSlot('hud', 'focus');
-    updateHeroPip(
-      'focus',
-      `“Headphones on! Just 2 minutes on <strong>${title}</strong> — you’ve got this.”`,
-      'Deep focus',
-    );
 
     timerInterval = setInterval(() => {
       secs -= 1;
       if (secs <= 0) {
         clearInterval(timerInterval);
         timerInterval = null;
-        savedMinutes += 5;
-        updateStats();
         if (hudTimer) hudTimer.textContent = 'Done!';
-        if (comboPill) comboPill.textContent = '2.0× Flow';
+        if (hudSub) hudSub.textContent = '2-minute win complete · Keep rolling for the full block!';
         setPipSlot('hud', 'celebrate');
-        updateHeroPip('celebrate', '“+5m saved! Want to keep rolling for the rest of the block?”', 'Celebrating');
         return;
       }
       const m = String(Math.floor(secs / 60)).padStart(2, '0');
       const s = String(secs % 60).padStart(2, '0');
       if (hudTimer) hudTimer.textContent = `${m}:${s}`;
     }, 1000);
-  }
-
-  function scheduleToTimeline(title, mins) {
-    if (!timeline) return;
-    const slot = document.createElement('div');
-    slot.className = 'timeline-slot';
-    const hourStr = `${String(nextSlotHour).padStart(2, '0')}:00`;
-    nextSlotHour = nextSlotHour >= 16 ? 12 : nextSlotHour + 1;
-    slot.innerHTML = `
-      <span class="slot-hour">${hourStr}</span>
-      <div class="cal-block is-focus">
-        <div class="cal-block-title">${title}</div>
-        <div class="cal-block-sub">Auto-scheduled · ${mins}m · +5m Focus ROI</div>
-      </div>
-    `;
-    timeline.appendChild(slot);
-    savedMinutes += 5;
-    updateStats();
-    updateHeroPip('wink', `“Slotted <strong>${title}</strong> at ${hourStr} — +5m saved!”`, 'Scheduled');
   }
 
   input.addEventListener('input', renderParsedTokens);
@@ -495,111 +505,109 @@ function initHeroDemo() {
     card.innerHTML = `
       <div class="demo-task-main">
         <button type="button" class="demo-check-btn" aria-label="Mark task done">✓</button>
-        <div>
+        <div class="demo-task-copy">
           <div class="demo-task-title"></div>
           <div class="demo-task-meta">${metaChips.join('')}</div>
         </div>
       </div>
       <div class="demo-task-actions">
-        <button type="button" class="mini-action-btn" data-action="schedule">Schedule</button>
         <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
       </div>
     `;
     card.querySelector('.demo-task-title').textContent = parsed.title;
     taskList.prepend(card);
 
-    loadHours = Math.min(8, loadHours + parsed.mins / 60);
-    updateStats();
     input.value = '';
     renderParsedTokens();
-    updateHeroPip('bark', `“Added <strong>${parsed.title}</strong>! Hit <em>2m Start</em> or <em>Schedule</em> whenever you’re ready.”`, 'Ready');
+    if (stageHint) stageHint.textContent = `Added "${parsed.title}" — hit 2m Start to begin`;
   });
 
   taskList.addEventListener('click', (e) => {
     const card = e.target.closest('.demo-task-card');
     if (!card) return;
     const title = card.querySelector('.demo-task-title')?.textContent || 'Task';
-    const mins = Number(card.dataset.mins) || 30;
     const app = card.dataset.app || '#Helm';
 
     if (e.target.closest('.demo-check-btn')) {
       const done = card.classList.toggle('is-done');
-      if (done) {
-        savedMinutes += 5;
-        updateHeroPip('celebrate', `“Nice work finishing <strong>${title}</strong>! +5m Focus ROI logged.”`, 'Celebrating');
+      if (done && stageHint) {
+        stageHint.textContent = `Checked off "${title}" ✓`;
       }
-      updateStats();
       return;
     }
 
-    const actionBtn = e.target.closest('[data-action]');
-    if (!actionBtn) return;
-    const action = actionBtn.getAttribute('data-action');
-    if (action === 'start2m') {
+    const actionBtn = e.target.closest('[data-action="start2m"]');
+    if (actionBtn) {
       startTwoMinuteFocus(title, app);
-    } else if (action === 'schedule') {
-      scheduleToTimeline(title, mins);
-      actionBtn.textContent = 'Scheduled ✓';
-      actionBtn.disabled = true;
     }
   });
 
   surpriseBtn?.addEventListener('click', () => {
-    const firstOpen = taskList.querySelector('.demo-task-card:not(.is-done)');
-    const title = firstOpen?.querySelector('.demo-task-title')?.textContent || 'Share Friday demo clip with team';
-    const app = firstOpen?.dataset.app || '#Slack';
+    const openCards = Array.from(taskList.querySelectorAll('.demo-task-card:not(.is-done)'));
+    const chosen = openCards.length
+      ? openCards[Math.floor(Math.random() * openCards.length)]
+      : null;
+    const title = chosen?.querySelector('.demo-task-title')?.textContent || 'Share Friday demo clip';
+    const app = chosen?.dataset.app || '#Slack';
     startTwoMinuteFocus(title, app);
   });
 
-  driftBtn?.addEventListener('click', () => {
-    setPipSlot('hud', 'sad');
-    if (hudTitle) hudTitle.textContent = 'Shield Mode: Drifted to YouTube (15s)';
-    if (hudSub) hudSub.textContent = 'Sad Pip nudge · Click “2m Start” to jump right back';
-    updateHeroPip(
-      'sad',
-      '“Aww, you drifted onto YouTube! No judgment — ready to hop back to your block?”',
-      'Sad Pip nudge',
-    );
+  rainToggle?.addEventListener('click', () => {
+    setRainAudio(!rainActive);
+    if (hudSub) {
+      hudSub.textContent = rainActive
+        ? 'Mini Focus HUD · Soft Rain playing softly'
+        : 'Mini Focus HUD · Soft Rain muted';
+    }
   });
 
-  heroPipTrigger?.addEventListener('click', () => {
-    const reactions = [
-      { mood: 'wink', msg: '“Tail wagging! Ready to knock out one small win together?”', label: 'Winking' },
-      { mood: 'celebrate', msg: '“Woof! That’s the spirit. Every 2-minute start builds momentum.”', label: 'Happy bounce' },
-      { mood: 'curious', msg: '“Try typing <code>Write notes ~20m #Notion</code> in the box below!”', label: 'Curious' },
-    ];
-    const next = reactions[petCount % reactions.length];
-    petCount += 1;
-    updateHeroPip(next.mood, next.msg, next.label);
+  hudClose?.addEventListener('click', () => {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    setRainAudio(false);
+    if (hudWrap) hudWrap.hidden = true;
+    if (stageHint) stageHint.textContent = 'Pick any task or let Pip choose';
   });
 }
 
 function initPipPlayground() {
   const buttons = Array.from(document.querySelectorAll('[data-pip-scene]'));
+  const badge = document.getElementById('playground-badge');
   const bubble = document.getElementById('playground-bubble');
+  const mechTitle = document.getElementById('playground-mech-title');
   const note = document.getElementById('playground-note');
   if (!buttons.length || !bubble) return;
 
   const scenes = {
     stuck: {
       mood: 'curious',
+      badge: '2-Minute Warm-Up',
       speech: '“Staring at a huge list? Let’s just do 2 minutes on one small thing. You can stop right after if you want.”',
-      note: 'Captain Pip tilts his head when helping you pick your next step.',
+      mechTitle: 'How 2-Minute Warm-Up works',
+      note: 'Tap 2m Start or hit ⌘6 and Pip picks a tiny, concrete step. Once the 2-minute timer ends, keeping momentum is effortless.',
     },
     drift: {
       mood: 'sad',
-      speech: '“Hey captain… I noticed YouTube opened for 15 seconds. Ready to jump back to #Figma?”',
-      note: 'Shield Mode & the Helm Chrome Extension use Sad Pip instead of harsh site locks.',
+      badge: 'Gentle Sad Pip Nudge',
+      speech: '“Hey captain… I noticed YouTube opened for 18 seconds. Ready to hop back to your focus block?”',
+      mechTitle: 'How Gentle Drift Nudges work',
+      note: 'Shield Mode & the Chrome Companion show Sad Pip instead of harsh site locks — pulling you back to flow without breaking your mood.',
     },
     streak: {
       mood: 'celebrate',
-      speech: '“15 minutes locked in! Flow Chain is at 2.0× — +5m saved added to your Focus ROI!”',
-      note: 'Uninterrupted focus streaks escalate your multiplier from 1.0× up to 2.0×.',
+      badge: 'Flow Chain 2.0×',
+      speech: '“15 minutes locked in! Your Flow Chain multiplier just hit 2.0× — keep sailing!”',
+      mechTitle: 'How Flow Chain Multipliers work',
+      note: 'Uninterrupted focus streaks escalate your multiplier from 1.0× up to 2.0× and build your daily Focus Score automatically.',
     },
     wrapup: {
       mood: 'sleep',
-      speech: '“It’s 4:55 PM. You put in 4h 20m of real deep work — let’s park the rest for tomorrow and log off.”',
-      note: 'Customizable Wrap Up Day prompts help you close your laptop cleanly.',
+      badge: 'Guilt-Free Rollover',
+      speech: '“It’s 4:55 PM. You put in 4h 20m of real deep work — let’s park the leftovers for tomorrow and close the laptop.”',
+      mechTitle: 'How Guilt-Free Rollover works',
+      note: 'A calm end-of-day ritual moves unfinished tasks to tomorrow in one click so you actually disconnect at 5pm.',
     },
   };
 
@@ -610,87 +618,52 @@ function initPipPlayground() {
       if (!scene) return;
       buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
       setPipSlot('playground', scene.mood);
+      if (badge) badge.textContent = scene.badge;
       bubble.textContent = scene.speech;
+      if (mechTitle) mechTitle.textContent = scene.mechTitle;
       if (note) note.textContent = scene.note;
     });
   });
 }
 
 function initRoleSwitcher() {
-  const tabs = Array.from(document.querySelectorAll('[data-role]'));
-  const content = document.getElementById('role-content');
-  if (!tabs.length || !content) return;
+  const tabs = Array.from(document.querySelectorAll('.role-tab[role="tab"]'));
+  if (!tabs.length) return;
 
-  const roles = {
-    founders: [
-      {
-        time: 'Morning',
-        title: 'Protect your 3 big goals',
-        body: 'Tag tasks with <code>^launch</code> so busywork doesn’t swallow your biggest priorities.',
-      },
-      {
-        time: 'Midday',
-        title: 'Gmail, Linear & Notion in one view',
-        body: 'Drag work from all your tools onto one timeline with 2-way sync.',
-      },
-      {
-        time: '5:00 PM',
-        title: 'Close your laptop cleanly',
-        body: 'See hours invested per goal and roll leftovers over without guilt.',
-      },
-    ],
-    makers: [
-      {
-        time: 'Morning',
-        title: 'Find anything in one keystroke',
-        body: 'Hit <code>Ctrl+Space</code> to search apps, files, Linear, GitHub, and browser tabs.',
-      },
-      {
-        time: 'Midday',
-        title: 'Shield Mode + Slack Focus Sync',
-        body: 'Start a block to set Slack to “In a Focus Block”, play Brown Noise, and catch drift.',
-      },
-      {
-        time: '5:00 PM',
-        title: 'Protect your peak hours',
-        body: 'Weekly Patterns finds your best focus hours and saves them automatically in Auto Add.',
-      },
-    ],
-    leads: [
-      {
-        time: 'Morning',
-        title: 'Plan around your meetings',
-        body: 'Auto Add slots your real priorities cleanly between 1:1s — with 1-click Undo.',
-      },
-      {
-        time: 'Midday',
-        title: 'Triage requests in one Inbox',
-        body: 'Pull starred Slack messages, emails, and tickets onto your calendar instead of reacting all day.',
-      },
-      {
-        time: '5:00 PM',
-        title: 'Begin Again without guilt',
-        body: 'Park unfinished tasks in one click and start tomorrow with a realistic load.',
-      },
-    ],
-  };
+  const panels = tabs
+    .map((tab) => document.getElementById(`panel-${tab.getAttribute('data-role')}`))
+    .filter(Boolean);
+
+  function selectTab(selectedTab) {
+    const selectedKey = selectedTab.getAttribute('data-role');
+    tabs.forEach((tab) => {
+      const isSelected = tab === selectedTab;
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.toggleAttribute('focusgroupstart', isSelected);
+    });
+    panels.forEach((panel) => {
+      const isActive = panel.id === `panel-${selectedKey}`;
+      if (isActive) {
+        panel.hidden = false;
+        panel.setAttribute('tabindex', '0');
+      } else {
+        panel.hidden = 'until-found';
+        panel.removeAttribute('tabindex');
+      }
+    });
+    selectedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 
   tabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const key = tab.getAttribute('data-role');
-      const items = roles[key];
-      if (!items) return;
-      tabs.forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      content.innerHTML = items
-        .map(
-          (item) => `
-        <article class="role-pillar">
-          <span class="role-pillar-time">${item.time}</span>
-          <h3>${item.title}</h3>
-          <p>${item.body}</p>
-        </article>`,
-        )
-        .join('');
+    tab.addEventListener('click', () => selectTab(tab));
+    tab.addEventListener('focus', () => selectTab(tab));
+  });
+
+  panels.forEach((panel) => {
+    panel.addEventListener('beforematch', () => {
+      const key = panel.id.replace(/^panel-/, '');
+      const matchingTab = tabs.find((t) => t.getAttribute('data-role') === key);
+      if (matchingTab) selectTab(matchingTab);
     });
   });
 }
@@ -961,24 +934,7 @@ function initPricingPage() {
   const compareProEl = document.getElementById('compare-pro-heading');
   const homeProPriceEl = document.getElementById('home-pro-price');
   const checkoutBtn = document.getElementById('start-stripe-checkout');
-  const feedbackEl = document.getElementById('checkout-feedback');
-
-  const promoForm = document.getElementById('promo-apply-form');
-  const promoInput = document.getElementById('promo-code-input');
-  const applyPromoBtn = document.getElementById('apply-promo-btn');
-  const promoAppliedBanner = document.getElementById('promo-applied-banner');
-  const promoAppliedCodeEl = document.getElementById('promo-applied-code');
-  const promoAppliedSummaryEl = document.getElementById('promo-applied-summary');
-  const removePromoBtn = document.getElementById('remove-promo-btn');
-  const promoStatusEl = document.getElementById('promo-status');
-
-  const freePromoForm = document.getElementById('free-promo-redeem-form');
-  const promoEmailInput = document.getElementById('promo-email-input');
-  const redeemFreePromoBtn = document.getElementById('redeem-free-promo-btn');
-  const promoLicenseResult = document.getElementById('promo-license-result');
-  const promoLicenseKeyText = document.getElementById('promo-license-key-text');
-  const copyPromoLicenseBtn = document.getElementById('copy-promo-license-btn');
-  const promoLicenseMeta = document.getElementById('promo-license-meta');
+  const promoLinkEl = document.getElementById('pricing-promo-link');
 
   if (!toggleBtns.length && !homeProPriceEl) return;
 
@@ -993,8 +949,6 @@ function initPricingPage() {
   };
 
   let selectedInterval = 'annual';
-  let activePromo = null;
-  let redeemedLicense = null;
   let isAlreadyUpgraded = false;
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -1004,7 +958,6 @@ function initPricingPage() {
   }
   const queryCurrency = normalizeCurrency(urlParams.get('currency'));
   const queryPromo = (urlParams.get('promo') || '').trim().toUpperCase();
-  const autoCheckoutRequested = urlParams.get('auto_checkout') === '1';
   let storedCurrency = null;
   try {
     storedCurrency = normalizeCurrency(window.localStorage.getItem('helm_currency'));
@@ -1016,49 +969,14 @@ function initPricingPage() {
   let selectedCurrency =
     queryCurrency || storedCurrency || clientGeoCurrency || catalog.defaultCurrency;
 
-  function setPromoStatus(message, tone = '') {
-    if (!promoStatusEl) return;
-    promoStatusEl.textContent = message;
-    promoStatusEl.classList.toggle('is-error', tone === 'error');
-    promoStatusEl.classList.toggle('is-success', tone === 'success');
-  }
-
-  function syncEmailAria(el) {
-    if (!el) return;
-    const errorId = el.dataset.error;
-    const invalid = el.matches(':user-invalid') || el.classList.contains('user-invalid-fallback');
-    el.setAttribute('aria-invalid', invalid ? 'true' : 'false');
-    if (errorId) {
-      const ids = (el.getAttribute('aria-describedby') || '')
-        .split(/\s+/)
-        .filter((id) => id && id !== errorId);
-      if (invalid) ids.push(errorId);
-      if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
-      else el.removeAttribute('aria-describedby');
+  function buildBillingUrl() {
+    const billingParams = new URLSearchParams();
+    billingParams.set('interval', selectedInterval);
+    billingParams.set('currency', selectedCurrency);
+    if (queryPromo) {
+      billingParams.set('promo', queryPromo);
     }
-  }
-
-  if (promoEmailInput) {
-    const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
-    promoEmailInput.addEventListener('blur', () => {
-      if (!supportsUserInvalid && promoEmailInput.value.trim()) {
-        promoEmailInput.classList.toggle('user-invalid-fallback', !promoEmailInput.validity.valid);
-      }
-      syncEmailAria(promoEmailInput);
-    });
-    promoEmailInput.addEventListener('input', () => {
-      promoEmailInput.setCustomValidity('');
-      if (!supportsUserInvalid) {
-        promoEmailInput.classList.remove('user-invalid-fallback');
-      }
-      syncEmailAria(promoEmailInput);
-    });
-    promoEmailInput.addEventListener('invalid', () => {
-      if (!supportsUserInvalid) {
-        promoEmailInput.classList.add('user-invalid-fallback');
-      }
-      syncEmailAria(promoEmailInput);
-    });
+    return `/billing?${billingParams.toString()}`;
   }
 
   function renderPricing() {
@@ -1095,99 +1013,25 @@ function initPricingPage() {
       freePriceEl.textContent = formattedZero;
     }
 
-    const isFreePromo = activePromo && activePromo.kind === 'free_pro';
-    const isDiscountPromo = activePromo && activePromo.kind === 'discount' && activePromo.preview;
-
-    if (promoAppliedBanner && promoForm) {
-      promoAppliedBanner.hidden = !activePromo;
-      promoForm.hidden = Boolean(activePromo);
-      if (activePromo) {
-        if (promoAppliedCodeEl) promoAppliedCodeEl.textContent = activePromo.code;
-        if (promoAppliedSummaryEl) {
-          promoAppliedSummaryEl.textContent = activePromo.description || activePromo.summary;
-        }
-      }
-    }
-
-    if (freePromoForm && checkoutBtn && promoLicenseResult) {
-      if (redeemedLicense) {
-        freePromoForm.hidden = true;
-        checkoutBtn.hidden = true;
-        promoLicenseResult.hidden = false;
-      } else if (isFreePromo) {
-        freePromoForm.hidden = false;
-        checkoutBtn.hidden = true;
-        promoLicenseResult.hidden = true;
-      } else {
-        freePromoForm.hidden = true;
-        checkoutBtn.hidden = false;
-        promoLicenseResult.hidden = true;
-      }
-    }
-
     if (priceEl && noteEl) {
-      if (isFreePromo) {
-        if (originalPriceEl) {
-          originalPriceEl.textContent = formattedPrice;
-          originalPriceEl.hidden = false;
-        }
-        priceEl.textContent = formattedZero;
-        if (periodEl) {
-          periodEl.textContent = activePromo.duration === 'forever' ? 'forever' : 'free promo';
-        }
-        noteEl.textContent = activePromo.summary;
-      } else if (isDiscountPromo) {
-        const preview = activePromo.preview;
-        const discountedMonthlyText = formatMoney(preview.discountedMonthlyEquivalent, tier.symbol);
-        const discountedTotalText = formatMoney(preview.discountedTotal, tier.symbol);
-
-        if (originalPriceEl) {
-          originalPriceEl.textContent = formattedPrice;
-          originalPriceEl.hidden = preview.savingsAmount <= 0;
-        }
-        priceEl.textContent = discountedMonthlyText;
-        if (periodEl) periodEl.textContent = '/ month';
-
-        const trialPart = activePromo.skipTrial ? '' : ` · ${trialDays}-day free trial included`;
-        if (selectedInterval === 'annual') {
-          const durationSuffix =
-            activePromo.duration === 'forever'
-              ? 'forever'
-              : `first year (then ${formattedAnnualTotal}/yr)`;
-          noteEl.textContent = `Billed ${discountedTotalText} ${durationSuffix}${trialPart}`;
-        } else {
-          const durationSuffix =
-            activePromo.duration === 'forever'
-              ? 'forever'
-              : activePromo.duration === 'repeating' && activePromo.durationInMonths
-                ? `for ${activePromo.durationInMonths} months`
-                : `first month (then ${formattedPrice}/mo)`;
-          noteEl.textContent = `Billed ${discountedTotalText}/mo ${durationSuffix}${trialPart}`;
-        }
-
-        if (checkoutBtn) {
-          checkoutBtn.textContent = isAlreadyUpgraded
-            ? 'Manage Your Subscription'
-            : activePromo.skipTrial
-              ? `Continue with ${activePromo.code} via Stripe`
-              : `Start ${trialDays}-Day Trial with ${activePromo.code}`;
-        }
+      if (originalPriceEl) originalPriceEl.hidden = true;
+      priceEl.textContent = formattedPrice;
+      if (periodEl) periodEl.textContent = '/ month';
+      if (selectedInterval === 'annual') {
+        const savePart = tier.savePercent > 0 ? ` · Save ${tier.savePercent}%` : '';
+        noteEl.textContent = `Billed ${formattedAnnualTotal}/year${savePart} · ${trialDays}-day free trial included`;
       } else {
-        if (originalPriceEl) originalPriceEl.hidden = true;
-        priceEl.textContent = formattedPrice;
-        if (periodEl) periodEl.textContent = '/ month';
-        if (selectedInterval === 'annual') {
-          const savePart = tier.savePercent > 0 ? ` · Save ${tier.savePercent}%` : '';
-          noteEl.textContent = `Billed ${formattedAnnualTotal}/year${savePart} · ${trialDays}-day free trial included`;
-        } else {
-          noteEl.textContent = `Billed monthly · Cancel anytime · ${trialDays}-day free trial included`;
-        }
-        if (checkoutBtn) {
-          checkoutBtn.textContent = isAlreadyUpgraded
-            ? 'Manage Your Subscription'
-            : `Start ${trialDays}-Day Free Trial via Stripe`;
-        }
+        noteEl.textContent = `Billed monthly · Cancel anytime · ${trialDays}-day free trial included`;
       }
+      if (checkoutBtn) {
+        checkoutBtn.textContent = isAlreadyUpgraded
+          ? 'Manage Your Billing'
+          : `Start ${trialDays}-Day Free Trial`;
+      }
+    }
+
+    if (promoLinkEl) {
+      promoLinkEl.setAttribute('href', buildBillingUrl());
     }
 
     if (compareFreeEl) {
@@ -1198,151 +1042,10 @@ function initPricingPage() {
     }
   }
 
-  async function validateAndApplyPromo(rawCode, { silentOnFail = false } = {}) {
-    const code = (rawCode || '').trim().toUpperCase();
-    if (!code) {
-      setPromoStatus('Please enter a promo code.', 'error');
-      promoInput?.focus();
-      return;
-    }
-
-    if (applyPromoBtn) {
-      applyPromoBtn.disabled = true;
-      applyPromoBtn.textContent = 'Checking...';
-    }
-    setPromoStatus('');
-    if (feedbackEl) feedbackEl.textContent = '';
-
-    try {
-      const res = await fetch('/api/billing/promo/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code,
-          interval: selectedInterval,
-          currency: selectedCurrency,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.valid) {
-        throw new Error(data.message || 'Invalid promo code.');
-      }
-
-      activePromo = data;
-      redeemedLicense = null;
-      if (promoInput) promoInput.value = data.code;
-      setPromoStatus(
-        data.kind === 'free_pro'
-          ? 'No credit card required — enter your email below to get your instant license key.'
-          : 'Promo code applied! Discount will be included automatically at Stripe Checkout.',
-        'success',
-      );
-      renderPricing();
-      if (data.kind === 'free_pro') {
-        promoEmailInput?.focus();
-      }
-    } catch (err) {
-      activePromo = null;
-      renderPricing();
-      if (!silentOnFail) {
-        setPromoStatus(err instanceof Error ? err.message : 'Could not apply promo code.', 'error');
-      }
-    } finally {
-      if (applyPromoBtn) {
-        applyPromoBtn.disabled = false;
-        applyPromoBtn.textContent = 'Apply';
-      }
-    }
-  }
-
-  promoForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    validateAndApplyPromo(promoInput?.value || '');
-  });
-
-  removePromoBtn?.addEventListener('click', () => {
-    activePromo = null;
-    redeemedLicense = null;
-    if (promoInput) promoInput.value = '';
-    setPromoStatus('');
-    if (feedbackEl) feedbackEl.textContent = '';
-    renderPricing();
-    promoInput?.focus();
-  });
-
-  freePromoForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!activePromo || activePromo.kind !== 'free_pro') return;
-    if (feedbackEl) feedbackEl.textContent = '';
-
-    if (promoEmailInput && !promoEmailInput.checkValidity()) {
-      promoEmailInput.focus();
-      return;
-    }
-
-    const email = (promoEmailInput?.value || '').trim();
-    if (redeemFreePromoBtn) {
-      redeemFreePromoBtn.disabled = true;
-      redeemFreePromoBtn.textContent = 'Generating license...';
-    }
-
-    try {
-      const res = await fetch('/api/billing/promo/redeem', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: activePromo.code,
-          email,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.licenseKey) {
-        throw new Error(data.message || 'Could not redeem promo code.');
-      }
-
-      redeemedLicense = data;
-      if (promoLicenseKeyText) promoLicenseKeyText.textContent = data.licenseKey;
-      if (promoLicenseMeta) {
-        const expiryText = data.promoExpiresAt
-          ? `Active until ${new Date(data.promoExpiresAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}`
-          : 'Active forever';
-        promoLicenseMeta.textContent = `Licensed to ${data.email} · ${expiryText}`;
-      }
-      setPromoStatus('Your free Helm Pro license is ready!', 'success');
-      renderPricing();
-    } catch (err) {
-      if (feedbackEl) {
-        feedbackEl.textContent =
-          err instanceof Error ? err.message : 'Unable to redeem promo code right now.';
-      }
-    } finally {
-      if (redeemFreePromoBtn) {
-        redeemFreePromoBtn.disabled = false;
-        redeemFreePromoBtn.textContent = 'Claim Free Helm Pro (No Card Required)';
-      }
-    }
-  });
-
-  copyPromoLicenseBtn?.addEventListener('click', async () => {
-    if (!redeemedLicense?.licenseKey) return;
-    try {
-      await navigator.clipboard.writeText(redeemedLicense.licenseKey);
-      copyPromoLicenseBtn.textContent = 'Copied!';
-      setTimeout(() => {
-        copyPromoLicenseBtn.textContent = 'Copy Key';
-      }, 2000);
-    } catch {
-      // Ignore clipboard permission failure
-    }
-  });
-
   toggleBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       selectedInterval = btn.getAttribute('data-billing-interval') || 'annual';
       renderPricing();
-      if (activePromo && activePromo.kind === 'discount') {
-        validateAndApplyPromo(activePromo.code);
-      }
     });
   });
 
@@ -1358,9 +1061,6 @@ function initPricingPage() {
         // Ignore storage access errors
       }
       renderPricing();
-      if (activePromo && activePromo.kind === 'discount') {
-        validateAndApplyPromo(activePromo.code);
-      }
     });
   });
 
@@ -1375,98 +1075,20 @@ function initPricingPage() {
         const serverDetected = normalizeCurrency(data.detectedCurrency);
         const serverDefault = normalizeCurrency(data.defaultCurrency);
         if (data.detectionSource === 'geo_header' && serverDetected) {
-          // Trust IP/CDN geolocation header over browser timezone/locale
           selectedCurrency = serverDetected;
         } else if (!clientGeoCurrency) {
           selectedCurrency = serverDetected || serverDefault || selectedCurrency;
         }
       }
       renderPricing();
-      if (queryPromo && promoInput) {
-        promoInput.value = queryPromo;
-        validateAndApplyPromo(queryPromo);
-      }
     })
-    .catch(() => {
-      if (queryPromo && promoInput) {
-        promoInput.value = queryPromo;
-        validateAndApplyPromo(queryPromo);
-      }
-    });
-
-  async function startStripeCheckout() {
-    if (!checkoutBtn) return;
-    if (feedbackEl) feedbackEl.textContent = '';
-
-    if (isAlreadyUpgraded) {
-      window.location.href = '/login';
-      return;
-    }
-
-    checkoutBtn.disabled = true;
-    const originalText = checkoutBtn.textContent;
-    checkoutBtn.textContent = 'Checking account...';
-
-    let webIdToken = null;
-    try {
-      const authState = await getFreshWebIdToken();
-      if (authState.enabled && !authState.token) {
-        const returnParams = new URLSearchParams();
-        returnParams.set('interval', selectedInterval);
-        returnParams.set('currency', selectedCurrency);
-        if (activePromo && activePromo.kind === 'discount') {
-          returnParams.set('promo', activePromo.code);
-        }
-        returnParams.set('auto_checkout', '1');
-        const redirectPath = `/pricing?${returnParams.toString()}`;
-        window.location.href = `/login?redirect=${encodeURIComponent(redirectPath)}`;
-        return;
-      }
-      webIdToken = authState.token;
-    } catch {
-      // Fall through to guest checkout if Firebase auth init fails
-    }
-
-    checkoutBtn.textContent = 'Connecting to Stripe...';
-
-    try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (webIdToken) {
-        headers.Authorization = `Bearer ${webIdToken}`;
-      }
-      const res = await fetch('/api/billing/checkout', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          interval: selectedInterval,
-          currency: selectedCurrency,
-          includeTrial: true,
-          cancelPath: '/pricing',
-          ...(activePromo && activePromo.kind === 'discount'
-            ? { promoCode: activePromo.code }
-            : {}),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.url) {
-        throw new Error(data.message || 'Could not start checkout.');
-      }
-      window.location.href = data.url;
-    } catch (err) {
-      if (feedbackEl) {
-        feedbackEl.textContent =
-          err instanceof Error ? err.message : 'Unable to start Stripe Checkout right now.';
-      }
-      checkoutBtn.disabled = false;
-      checkoutBtn.textContent = originalText;
-    }
-  }
+    .catch(() => {});
 
   checkoutBtn?.addEventListener('click', () => {
-    void startStripeCheckout();
+    window.location.href = buildBillingUrl();
   });
 
-  // Check if visitor is already signed in (and whether they already have Helm Pro)
+  // Check if visitor is already signed in and already on Helm Pro
   if (checkoutBtn) {
     getFreshWebIdToken()
       .then(async (authState) => {
@@ -1483,22 +1105,10 @@ function initPricingPage() {
             if (lic && paidPlans.has(lic.plan) && activeStatuses.has(lic.status)) {
               isAlreadyUpgraded = true;
               renderPricing();
-              return;
             }
           }
         } catch {
-          // Non-fatal: still allow checkout
-        }
-
-        if (autoCheckoutRequested) {
-          try {
-            const cleanUrl = new URL(window.location.href);
-            cleanUrl.searchParams.delete('auto_checkout');
-            window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
-          } catch {
-            // Ignore history errors
-          }
-          void startStripeCheckout();
+          // Non-fatal
         }
       })
       .catch(() => {});
@@ -1701,7 +1311,7 @@ function initDownloadLinks() {
     primaryBtn.setAttribute('href', chosen.href);
   }
   if (heroBtn) {
-    heroBtn.textContent = `${chosen.label} — Free`;
+    heroBtn.setAttribute('href', chosen.href);
   }
 
   fetch('/api/releases/latest')

@@ -289,6 +289,8 @@ export function createAuthApiRouter(): Router {
               currency: stripeDetails?.currency ?? null,
               cancelAtPeriodEnd: stripeDetails?.cancelAtPeriodEnd ?? false,
               paymentMethod: stripeDetails?.paymentMethod ?? null,
+              promoCode: license.promoCode ?? null,
+              promoExpiresAt: license.promoExpiresAt ?? null,
             }
           : {
               plan: 'free',
@@ -302,6 +304,8 @@ export function createAuthApiRouter(): Router {
               currency: null,
               cancelAtPeriodEnd: false,
               paymentMethod: null,
+              promoCode: null,
+              promoExpiresAt: null,
             },
       });
     } catch (err) {

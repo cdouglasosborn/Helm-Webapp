@@ -60,18 +60,93 @@ function getReleasesBaseUrl(): string {
   return (process.env.RELEASES_BASE_URL ?? '').trim().replace(/\/+$/, '');
 }
 
-function loadManifest(releasesDir: string): ReleaseManifest | null {
+const MANIFEST_CACHE_TTL_MS = 60 * 1000;
+const MANIFEST_FETCH_TIMEOUT_MS = 5000;
+
+interface CachedManifest {
+  manifest: ReleaseManifest;
+  fetchedAt: number;
+}
+
+let cachedRemoteManifest: CachedManifest | null = null;
+
+function isValidManifest(parsed: unknown): parsed is ReleaseManifest {
+  if (!parsed || typeof parsed !== 'object') return false;
+  const candidate = parsed as Partial<ReleaseManifest>;
+  return typeof candidate.version === 'string' && Boolean(candidate.downloads);
+}
+
+function loadLocalManifest(releasesDir: string): ReleaseManifest | null {
   const manifestPath = path.join(releasesDir, 'manifest.json');
   try {
     const raw = fs.readFileSync(manifestPath, 'utf8');
-    const parsed = JSON.parse(raw) as ReleaseManifest;
-    if (parsed && typeof parsed.version === 'string' && parsed.downloads) {
+    const parsed: unknown = JSON.parse(raw);
+    if (isValidManifest(parsed)) {
       return parsed;
     }
   } catch {
     // Manifest missing or unreadable
   }
   return null;
+}
+
+function rewriteManifestDirectUrls(manifest: ReleaseManifest, externalBase: string): ReleaseManifest {
+  const rewriteAsset = (asset: ReleaseAssetInfo | null | undefined): ReleaseAssetInfo | null | undefined => {
+    if (!asset) return asset;
+    return {
+      ...asset,
+      directUrl: `${externalBase}/${encodeURIComponent(asset.filename)}`,
+    };
+  };
+
+  return {
+    ...manifest,
+    downloads: {
+      mac: rewriteAsset(manifest.downloads.mac),
+      macArm64: rewriteAsset(manifest.downloads.macArm64),
+      macX64: rewriteAsset(manifest.downloads.macX64),
+      win: rewriteAsset(manifest.downloads.win),
+      linux: rewriteAsset(manifest.downloads.linux),
+    },
+  };
+}
+
+async function loadManifest(releasesDir: string): Promise<ReleaseManifest | null> {
+  const externalBase = getReleasesBaseUrl();
+  if (!externalBase) {
+    return loadLocalManifest(releasesDir);
+  }
+
+  const now = Date.now();
+  if (cachedRemoteManifest && now - cachedRemoteManifest.fetchedAt < MANIFEST_CACHE_TTL_MS) {
+    return cachedRemoteManifest.manifest;
+  }
+
+  try {
+    const response = await fetch(`${externalBase}/manifest.json`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(MANIFEST_FETCH_TIMEOUT_MS),
+    });
+    if (response.ok) {
+      const parsed: unknown = await response.json();
+      if (isValidManifest(parsed)) {
+        const normalized = rewriteManifestDirectUrls(parsed, externalBase);
+        cachedRemoteManifest = { manifest: normalized, fetchedAt: now };
+        return normalized;
+      }
+    } else {
+      console.warn(`[helm] Remote manifest fetch failed (${response.status}) from ${externalBase}/manifest.json`);
+    }
+  } catch (err) {
+    console.warn('[helm] Remote manifest fetch error:', err instanceof Error ? err.message : err);
+  }
+
+  if (cachedRemoteManifest) {
+    return cachedRemoteManifest.manifest;
+  }
+
+  const localFallback = loadLocalManifest(releasesDir);
+  return localFallback ? rewriteManifestDirectUrls(localFallback, externalBase) : null;
 }
 
 function resolvePlatformAsset(
@@ -108,9 +183,9 @@ export function createDownloadsRouter(): Router {
   const releasesDir = getReleasesDir();
 
   // JSON metadata endpoint consumed by the website download section
-  router.get('/api/releases/latest', (req: Request, res: Response) => {
+  router.get('/api/releases/latest', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    const manifest = loadManifest(releasesDir);
+    const manifest = await loadManifest(releasesDir);
     if (!manifest) {
       res.status(200).json({
         version: null,
@@ -130,9 +205,9 @@ export function createDownloadsRouter(): Router {
   });
 
   // Always-latest per-OS installer download route
-  router.get('/downloads/latest/:platform', (req: Request, res: Response) => {
+  router.get('/downloads/latest/:platform', async (req: Request, res: Response) => {
     const platform = String(req.params.platform ?? '');
-    const manifest = loadManifest(releasesDir);
+    const manifest = await loadManifest(releasesDir);
     const asset = manifest ? resolvePlatformAsset(manifest, platform) : null;
 
     if (!asset || !asset.filename) {
@@ -271,7 +346,32 @@ export function createDownloadsRouter(): Router {
     });
   });
 
-  // Static auto-update feed (latest-mac.yml, latest.yml, latest-linux.yml, .blockmap, .zip, .dmg, .exe, .AppImage)
+  // Auto-update feed (latest-mac.yml, latest.yml, latest-linux.yml, .blockmap, .zip, .dmg, .exe, .AppImage)
+  // When RELEASES_BASE_URL is configured (GCS), redirect /releases/:file to the external bucket
+  // so existing desktop auto-update clients pointing at /releases continue working seamlessly.
+  router.get('/releases/:filename', (req: Request, res: Response, next) => {
+    const externalBase = getReleasesBaseUrl();
+    if (!externalBase) {
+      next();
+      return;
+    }
+
+    const rawName = String(req.params.filename ?? '').trim();
+    const safeName = path.basename(rawName);
+    if (!safeName || safeName !== rawName || safeName.startsWith('.')) {
+      res.status(400).json({ error: 'invalid_filename', message: 'Invalid release filename.' });
+      return;
+    }
+
+    if (/\.(ya?ml|json)$/i.test(safeName)) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+    }
+    res.redirect(302, `${externalBase}/${encodeURIComponent(safeName)}`);
+  });
+
+  // Local fallback static auto-update feed when RELEASES_BASE_URL is not set
   router.use(
     '/releases',
     express.static(releasesDir, {

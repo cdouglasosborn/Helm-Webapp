@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import {
+  CloudBackupConflictError,
   deleteCloudBackup,
   getCloudBackupMeta,
   loadCloudBackup,
@@ -16,6 +17,8 @@ const preferenceSchema = z.object({
 
 const uploadBackupSchema = z.object({
   deviceName: z.string().trim().max(80).optional().default('Helm Desktop'),
+  expectedUpdatedAt: z.string().nullable().optional(),
+  preserveOAuthConnections: z.boolean().optional().default(false),
   snapshot: z.record(z.string(), z.unknown()),
   counts: z
     .object({
@@ -23,6 +26,12 @@ const uploadBackupSchema = z.object({
       integrationsCount: z.number().int().min(0).default(0),
       icsFeedsCount: z.number().int().min(0).default(0),
       aiAgentsCount: z.number().int().min(0).default(0),
+      tasksCount: z.number().int().min(0).optional().default(0),
+      calendarBlocksCount: z.number().int().min(0).optional().default(0),
+      goalsCount: z.number().int().min(0).optional().default(0),
+      focusSessionsCount: z.number().int().min(0).optional().default(0),
+      detourStatsCount: z.number().int().min(0).optional().default(0),
+      snapshotVersion: z.number().int().min(1).optional().default(1),
     })
     .optional()
     .default({
@@ -30,6 +39,12 @@ const uploadBackupSchema = z.object({
       integrationsCount: 0,
       icsFeedsCount: 0,
       aiAgentsCount: 0,
+      tasksCount: 0,
+      calendarBlocksCount: 0,
+      goalsCount: 0,
+      focusSessionsCount: 0,
+      detourStatsCount: 0,
+      snapshotVersion: 1,
     }),
 });
 
@@ -91,6 +106,8 @@ export function createCloudSyncApiRouter(): Router {
       const meta = await saveCloudBackup({
         uid: user.uid,
         deviceName: parsed.data.deviceName,
+        expectedUpdatedAt: parsed.data.expectedUpdatedAt,
+        preserveOAuthConnections: parsed.data.preserveOAuthConnections,
         snapshot: parsed.data.snapshot,
         counts: parsed.data.counts,
       });
@@ -101,6 +118,16 @@ export function createCloudSyncApiRouter(): Router {
         meta,
       });
     } catch (err) {
+      if (err instanceof CloudBackupConflictError) {
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(409).json({
+          error: 'conflict',
+          message: err.message,
+          meta: err.meta,
+          snapshot: err.snapshot,
+        });
+        return;
+      }
       console.error('[cloud/backup PUT] Error:', err);
       res.status(500).json({
         error: 'backup_failed',

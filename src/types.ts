@@ -180,17 +180,30 @@ export interface CloudBackupMeta {
   integrationsCount: number;
   icsFeedsCount: number;
   aiAgentsCount: number;
+  tasksCount: number;
+  calendarBlocksCount: number;
+  goalsCount: number;
+  focusSessionsCount: number;
+  detourStatsCount: number;
+  snapshotVersion: number;
 }
 
 export interface CloudBackupDocument {
   uid: string;
   encryptedSnapshot: string;
+  chunkCount?: number;
   updatedAt: string;
   deviceName: string;
   settingsCount: number;
   integrationsCount: number;
   icsFeedsCount: number;
   aiAgentsCount: number;
+  tasksCount?: number;
+  calendarBlocksCount?: number;
+  goalsCount?: number;
+  focusSessionsCount?: number;
+  detourStatsCount?: number;
+  snapshotVersion?: number;
 }
 
 export interface SignedEntitlementPayload {

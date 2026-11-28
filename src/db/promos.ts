@@ -456,6 +456,7 @@ export async function savePromoStripeCouponId(
 export async function redeemFreeProPromo(input: {
   code: string;
   email: string;
+  userId?: string | null;
   deviceId?: string;
   deviceName?: string;
 }): Promise<{ license: LicenseDocument; promo: PromoCodeDocument }> {
@@ -513,6 +514,7 @@ export async function redeemFreeProPromo(input: {
     const licenseKey = generateLicenseKey();
     const license: LicenseDocument = {
       licenseKey,
+      userId: input.userId ?? null,
       email: normalizedEmail,
       plan,
       status: 'active',

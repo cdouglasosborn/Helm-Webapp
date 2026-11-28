@@ -9,9 +9,10 @@ dist/
 build/
 .next/
 coverage/
-data/
-docs/
-scripts/
+/data/
+/docs/
+/scripts/
+/public/releases/
 README.md
 *.log
 .DS_Store

@@ -588,6 +588,10 @@
             Signing in for <strong>Helm Desktop</strong>. Once you sign in, you will be returned to the app automatically.
           </div>
 
+          <div id="billing-redirect-banner" class="auth-desktop-banner" style="display:none">
+            Please sign in (or create a free account) to <strong>set up billing</strong> for Helm. You&rsquo;ll be taken straight to billing setup once signed in.
+          </div>
+
           <div id="auth-loading" class="auth-status info">Initializing secure sign-in...</div>
 
           <!-- Signed-In Account & Subscription Dashboard -->
@@ -854,8 +858,25 @@
     const desktopPortRaw = params.get('desktop_port');
     const desktopPort = desktopPortRaw ? Number.parseInt(desktopPortRaw, 10) : null;
     const desktopState = params.get('state') || '';
+    const mobileRedirectRaw = params.get('mobile_redirect') || '';
     const explicitRedirect = params.get('redirect') || '';
+    const isBillingRedirect = params.get('billingredirect') === 'true';
     const isDesktopFlow = Number.isInteger(desktopPort) && desktopPort >= 1024 && desktopPort <= 65535;
+    function parseAllowedMobileRedirect(raw) {
+      if (!raw) return null;
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === 'helm:' || parsed.protocol === 'exp:') {
+          return parsed.toString();
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
+    const mobileRedirectUrl = parseAllowedMobileRedirect(mobileRedirectRaw);
+    const isMobileFlow = Boolean(mobileRedirectUrl);
+    const isAppHandoffFlow = isDesktopFlow || isMobileFlow;
     const checkoutCanceled = params.get('checkout') === 'canceled';
     const openUpgradeImmediately = params.get('upgrade') === '1' || checkoutCanceled;
 
@@ -865,6 +886,7 @@
     const signedInEmailEl = document.getElementById('signed-in-email');
     const accountPlanPill = document.getElementById('account-plan-pill');
     const desktopBanner = document.getElementById('desktop-handoff-banner');
+    const billingRedirectBanner = document.getElementById('billing-redirect-banner');
     const desktopContinueWrap = document.getElementById('desktop-continue-wrap');
     const continueDesktopBtn = document.getElementById('continue-desktop-btn');
     const statusEl = document.getElementById('auth-status');
@@ -913,8 +935,13 @@
     const deleteAccountBtn = document.getElementById('delete-account-btn');
     const deleteAccountDialog = document.getElementById('delete-account-dialog');
 
-    if (isDesktopFlow) {
+    if (isAppHandoffFlow) {
       desktopBanner.style.display = 'block';
+      if (isMobileFlow && continueDesktopBtn) {
+        continueDesktopBtn.textContent = 'Continue to Helm Mobile →';
+      }
+    } else if (isBillingRedirect) {
+      billingRedirectBanner.style.display = 'block';
     }
 
     let isSignUpMode = params.get('mode') === 'signup';
@@ -972,6 +999,22 @@
     }
 
     function updateSignedOutModeUI() {
+      if (isBillingRedirect) {
+        subtitleEl.textContent =
+          'Sign in to your Helm account to choose a plan, apply a promo code, and start your 30-day free trial.';
+        if (isSignUpMode) {
+          headingEl.textContent = 'Create an account to set up billing';
+          emailSubmitBtn.textContent = 'Create Account & Continue';
+          toggleModeBtn.textContent = 'Already have an account? Sign in';
+          passwordInput.setAttribute('autocomplete', 'new-password');
+        } else {
+          headingEl.textContent = 'Sign in to set up billing';
+          emailSubmitBtn.textContent = 'Sign in & Continue to Billing';
+          toggleModeBtn.textContent = 'Need an account? Sign up free';
+          passwordInput.setAttribute('autocomplete', 'current-password');
+        }
+        return;
+      }
       subtitleEl.textContent =
         'Create a free Helm account to use Helm Desktop, unlock Pro across devices, and optionally back up your settings & integrations in the cloud.';
       if (isSignUpMode) {
@@ -1197,7 +1240,7 @@
       const refreshToken = user.refreshToken || '';
       storeWebSession(idToken, user.email || '');
 
-      if (isDesktopFlow) {
+      if (isAppHandoffFlow) {
         const res = await fetch('/api/auth/desktop-claim', {
           method: 'POST',
           headers: {
@@ -1212,14 +1255,25 @@
         });
         const data = await res.json();
         if (!res.ok || !data.claimCode) {
-          throw new Error(data.message || 'Could not hand off sign-in to Helm Desktop.');
+          throw new Error(data.message || 'Could not hand off sign-in to Helm.');
         }
 
-        const callbackUrl = new URL(`http://127.0.0.1:${desktopPort}/auth/callback`);
+        const callbackUrl = isDesktopFlow
+          ? new URL(`http://127.0.0.1:${desktopPort}/auth/callback`)
+          : new URL(mobileRedirectUrl);
         callbackUrl.searchParams.set('claim', data.claimCode);
         if (desktopState) callbackUrl.searchParams.set('state', desktopState);
-        setStatus('Signed in! Returning to Helm Desktop...', 'success');
+        setStatus(
+          isMobileFlow ? 'Signed in! Returning to Helm Mobile...' : 'Signed in! Returning to Helm Desktop...',
+          'success',
+        );
         window.location.href = callbackUrl.toString();
+        return;
+      }
+
+      if (isBillingRedirect) {
+        setStatus('Signed in! Taking you to billing setup...', 'success');
+        window.location.href = '/billing';
         return;
       }
 
@@ -1286,9 +1340,20 @@
 
         authModule.onAuthStateChanged(firebaseAuth, async (user) => {
           if (user) {
+            if (!isAppHandoffFlow && isBillingRedirect) {
+              try {
+                const freshToken = await user.getIdToken();
+                storeWebSession(freshToken, user.email || '');
+              } catch {
+                // Continue redirect
+              }
+              window.location.href = '/billing';
+              return;
+            }
+
             // If redirected from /pricing with auto_checkout=1 while already signed in, send them right back with a fresh token
             if (
-              !isDesktopFlow &&
+              !isAppHandoffFlow &&
               explicitRedirect &&
               explicitRedirect.startsWith('/') &&
               !explicitRedirect.startsWith('//') &&
@@ -1309,7 +1374,7 @@
             formPanel.style.display = 'none';
             signedInPanel.style.display = 'block';
             signedInEmailEl.textContent = user.email || user.displayName || 'Helm User';
-            desktopContinueWrap.hidden = !isDesktopFlow;
+            desktopContinueWrap.hidden = !isAppHandoffFlow;
 
             if (checkoutCanceled) {
               setStatus('Checkout was canceled. You can choose a plan anytime below.', 'info');
@@ -1328,11 +1393,9 @@
       }
     }
 
-    // Upgrade chooser interactions
+    // Upgrade chooser interactions — route to unified /billing setup page
     openUpgradeBtn?.addEventListener('click', () => {
-      openUpgradeBtn.hidden = true;
-      upgradeChooser.hidden = false;
-      renderUpgradePricing();
+      window.location.href = '/billing';
     });
 
     upgradeCurrencyBtns.forEach((btn) => {

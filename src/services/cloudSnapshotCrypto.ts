@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { config } from '../config.js';
 
-const PREFIX = 'v1';
+const PREFIX_V1 = 'v1';
+const PREFIX_V2_GZIP = 'v2';
 
 function resolveMasterKey(): Buffer {
   const raw = config.cloudSyncEncryptionKey.trim();
@@ -26,7 +28,7 @@ function resolveMasterKey(): Buffer {
 }
 
 /**
- * Encrypts a JSON-serializable cloud backup snapshot using AES-256-GCM
+ * Compresses (gzip) and encrypts a JSON-serializable cloud backup snapshot using AES-256-GCM
  * with the user's `uid` bound as Additional Authenticated Data (AAD).
  */
 export function encryptCloudSnapshot(uid: string, snapshot: unknown): string {
@@ -35,12 +37,12 @@ export function encryptCloudSnapshot(uid: string, snapshot: unknown): string {
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   cipher.setAAD(Buffer.from(`helm-cloud-backup:${uid}`, 'utf8'));
 
-  const plaintext = Buffer.from(JSON.stringify(snapshot), 'utf8');
-  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const compressed = zlib.gzipSync(Buffer.from(JSON.stringify(snapshot), 'utf8'));
+  const ciphertext = Buffer.concat([cipher.update(compressed), cipher.final()]);
   const authTag = cipher.getAuthTag();
 
   return [
-    PREFIX,
+    PREFIX_V2_GZIP,
     iv.toString('base64url'),
     authTag.toString('base64url'),
     ciphertext.toString('base64url'),
@@ -49,7 +51,8 @@ export function encryptCloudSnapshot(uid: string, snapshot: unknown): string {
 
 export function decryptCloudSnapshot<T = Record<string, unknown>>(uid: string, blob: string): T {
   const parts = blob.split(':');
-  if (parts.length !== 4 || parts[0] !== PREFIX) {
+  const prefix = parts[0];
+  if (parts.length !== 4 || (prefix !== PREFIX_V1 && prefix !== PREFIX_V2_GZIP)) {
     throw new Error('Invalid encrypted cloud backup format.');
   }
   const [, ivB64, tagB64, ctB64] = parts;
@@ -66,6 +69,10 @@ export function decryptCloudSnapshot<T = Record<string, unknown>>(uid: string, b
   decipher.setAAD(Buffer.from(`helm-cloud-backup:${uid}`, 'utf8'));
   decipher.setAuthTag(authTag);
 
-  const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+  const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  const plaintext =
+    prefix === PREFIX_V2_GZIP
+      ? zlib.gunzipSync(decrypted).toString('utf8')
+      : decrypted.toString('utf8');
   return JSON.parse(plaintext) as T;
 }

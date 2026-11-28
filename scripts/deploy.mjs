@@ -68,6 +68,7 @@ const optionalEnvKeys = [
   'FIREBASE_APP_ID',
   'CLOUD_SYNC_ENCRYPTION_KEY',
   'FIRESTORE_DATABASE_ID',
+  'RELEASES_BASE_URL',
 ];
 
 const optionalEntries = optionalEnvKeys

@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Billing — helm</title>
+  <meta
+    name="description"
+    content="Set up or manage your Helm Pro billing, apply a promo code, and choose your currency and billing cycle."
+  />
+  <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261130" />
+  <style>
+    .billing-main {
+      min-block-size: calc(100dvh - var(--header-height) - 5.5rem);
+      display: flex;
+      flex-direction: column;
+    }
+    .billing-section {
+      flex: 1;
+      border-block-end: 0;
+    }
+    .billing-shell {
+      max-inline-size: 560px;
+      margin-inline: auto;
+    }
+    .billing-shell h1 {
+      font-size: clamp(1.85rem, 4vw, 2.3rem);
+      margin-block-end: 0.5rem;
+    }
+    .billing-shell .hero-sub {
+      font-size: 0.96rem;
+      margin-block-end: 1.5rem;
+    }
+    .billing-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.4rem, 4vw, 2rem);
+      box-shadow: var(--shadow-md);
+      color: var(--ink);
+      text-align: start;
+      display: grid;
+      gap: 1.25rem;
+    }
+    .billing-account-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+    }
+    .billing-identity {
+      display: grid;
+      gap: 0.12rem;
+      min-inline-size: 0;
+    }
+    .billing-identity-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .billing-identity strong {
+      color: var(--ink);
+      font-size: 0.95rem;
+      overflow-wrap: anywhere;
+    }
+    .plan-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-soft);
+    }
+    .plan-pill.is-pro {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
+      color: #78350f;
+    }
+    .plan-pill.is-active {
+      background: var(--emerald-soft);
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+    .plan-pill.is-warn {
+      background: var(--rose-soft);
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    /* Promo code area (first in setup flow) */
+    .billing-promo-block {
+      display: grid;
+      gap: 0.55rem;
+      padding-block-end: 1.25rem;
+      border-block-end: 1px solid var(--border);
+    }
+    .billing-promo-form {
+      display: grid;
+      gap: 0.45rem;
+    }
+    .billing-promo-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .billing-promo-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .billing-promo-row input {
+      flex: 1;
+      min-inline-size: 0;
+      min-block-size: 44px;
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      border: 1.5px solid #9a9186;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.94rem;
+    }
+    .billing-promo-row input:focus {
+      outline: 2px solid var(--violet);
+      outline-offset: 1px;
+      border-color: var(--violet);
+    }
+    .billing-free-promo-box {
+      display: grid;
+      gap: 0.85rem;
+      padding: 1.1rem;
+      border-radius: 14px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-soft);
+    }
+    .billing-free-promo-box[hidden],
+    .billing-paid-chooser[hidden],
+    .billing-setup-view[hidden],
+    .billing-pro-view[hidden] {
+      display: none;
+    }
+    .billing-free-promo-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .billing-free-promo-desc {
+      margin: 0;
+      font-size: 0.88rem;
+      color: #78350f;
+      line-height: 1.45;
+    }
+
+    /* Plan & Currency Chooser */
+    .billing-paid-chooser {
+      display: grid;
+      gap: 1rem;
+    }
+    .billing-chooser-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+    .billing-chooser-heading {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .billing-currency-group {
+      display: inline-flex;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-tint);
+      padding: 2px;
+      gap: 2px;
+    }
+    .billing-currency-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.32rem 0.62rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .billing-currency-btn[aria-pressed="true"] {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .trial-clarity-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.85rem;
+      padding: 0.68rem 0.9rem;
+      border-radius: 10px;
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .plan-options {
+      display: grid;
+      gap: 0.7rem;
+    }
+    .plan-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.95rem 1rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+    }
+    .plan-option:has(input:checked) {
+      border-color: var(--navy);
+      background: #fffdf7;
+      box-shadow: 0 0 0 1px var(--navy);
+    }
+    .plan-option-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+    }
+    .plan-option input[type="radio"] {
+      margin-block-start: 0.22rem;
+      accent-color: var(--navy);
+      inline-size: 16px;
+      block-size: 16px;
+      flex-shrink: 0;
+    }
+    .plan-option-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--ink);
+    }
+    .plan-option-sub {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      margin-block-start: 0.15rem;
+    }
+    .plan-option-price {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--ink);
+      white-space: nowrap;
+      text-align: end;
+    }
+    .plan-option-price s {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .plan-option-price span {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .plan-save-tag {
+      display: inline-block;
+      padding: 0.14rem 0.48rem;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: #065f46;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .billing-fineprint {
+      margin: 0;
+      font-size: 0.81rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    /* Premium Celebration View with Happy Pip */
+    .billing-pro-view {
+      display: grid;
+      gap: 1.2rem;
+    }
+    .pip-celebration-stage {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      gap: 0.65rem;
+      padding: 1.6rem 1.15rem 1.35rem;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 34%, #fef3c7 0%, #fffbeb 48%, #f0fdf4 100%);
+      border: 1px solid var(--gold-border);
+    }
+    .pip-celebration-avatar {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      inline-size: 112px;
+      block-size: 112px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 10px 28px rgba(180, 83, 9, 0.16), 0 0 0 6px rgba(251, 191, 36, 0.22);
+    }
+    @keyframes pip-celebrate-jump {
+      0% { transform: translateY(0) scale(1) rotate(0deg); }
+      18% { transform: translateY(-10px) scale(1.08) rotate(-5deg); }
+      38% { transform: translateY(0) scale(0.96) rotate(4deg); }
+      58% { transform: translateY(-7px) scale(1.05) rotate(-3deg); }
+      78% { transform: translateY(0) scale(0.99) rotate(2deg); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    .pip-celebration-stage.is-celebrating .pip-celebration-avatar svg {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: pip-celebrate-jump 1.15s cubic-bezier(0.22, 1, 0.36, 1) 2;
+      }
+    }
+    .pip-confetti-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .pip-confetti-piece {
+      position: absolute;
+      inset-block-start: 38%;
+      inset-inline-start: 50%;
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 2px;
+      background: var(--c, #f59e0b);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+    }
+    @keyframes pip-confetti-burst {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+      }
+      15% {
+        opacity: 1;
+      }
+      75% {
+        opacity: 0.95;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, -60px))) scale(1) rotate(var(--rot, 180deg));
+      }
+    }
+    .pip-celebration-stage.is-celebrating .pip-confetti-piece {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: pip-confetti-burst 2.1s cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0ms) 1 forwards;
+      }
+    }
+    .pip-celebration-title {
+      position: relative;
+      z-index: 2;
+      margin: 0.15rem 0 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .pip-celebration-sub {
+      position: relative;
+      z-index: 2;
+      margin: 0;
+      max-inline-size: 42ch;
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      line-height: 1.5;
+    }
+
+    /* Active Subscription Summary */
+    .sub-details-grid {
+      display: grid;
+      gap: 0.55rem;
+      padding: 0.95rem 1rem;
+      border-radius: 12px;
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .sub-detail-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.35rem 0.75rem;
+    }
+    .sub-detail-label {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .sub-detail-value {
+      color: var(--ink);
+      font-weight: 700;
+    }
+    .sub-actions-stack {
+      display: grid;
+      gap: 0.6rem;
+    }
+    .sub-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+    .sub-actions-row > * {
+      flex: 1 1 180px;
+    }
+    .billing-status {
+      font-size: 0.87rem;
+      line-height: 1.45;
+      border-radius: var(--radius-sm);
+    }
+    .billing-status:empty {
+      display: none;
+    }
+    .billing-status.error {
+      padding: 0.7rem 0.85rem;
+      background: var(--rose-soft);
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+      font-weight: 500;
+    }
+    .billing-status.success {
+      padding: 0.7rem 0.85rem;
+      background: var(--emerald-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      font-weight: 500;
+    }
+    .billing-status.info {
+      color: var(--ink-soft);
+    }
+
+    /* Native Embedded Stripe Checkout Modal Dialog (modern-web-guidance: dialog) */
+    .stripe-checkout-dialog {
+      inline-size: min(640px, calc(100dvw - 2rem));
+      max-block-size: calc(100dvh - 2rem);
+      padding: 1.25rem;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-lg);
+      overflow: auto;
+    }
+    .stripe-checkout-dialog[open] {
+      display: grid;
+      gap: 1rem;
+    }
+    .stripe-dialog-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .stripe-dialog-top h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .stripe-embed-mount {
+      min-block-size: 360px;
+    }
+    .btn:disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand-lockup" aria-label="helm home">
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <span class="brand-wordmark-text">helm</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary navigation">
+        <a href="/login" class="btn btn-ghost btn-sm">Account</a>
+        <a href="/pricing" class="btn btn-secondary btn-sm">Pricing</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="billing-main">
+    <section class="sub-hero billing-section">
+      <div class="container billing-shell">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          Helm Billing
+        </div>
+        <h1 id="billing-heading">Set up Helm Pro</h1>
+        <p class="hero-sub" id="billing-subtitle">
+          30-day free trial included. Cancel anytime in two clicks.
+        </p>
+
+        <div class="billing-card">
+          <div id="billing-loading" class="billing-status info">Checking your Helm account...</div>
+
+          <div id="billing-content" hidden>
+            <div class="billing-account-bar">
+              <div class="billing-identity">
+                <span class="billing-identity-label">Signed in as</span>
+                <strong id="billing-email"></strong>
+              </div>
+              <span id="billing-plan-pill" class="plan-pill">Loading...</span>
+            </div>
+
+            <!-- Setup View (Free / Trial / Canceled) -->
+            <div id="billing-setup-view" class="billing-setup-view" hidden>
+              <!-- 1. Promo Code Area FIRST -->
+              <div class="billing-promo-block">
+                <form id="billing-promo-form" class="billing-promo-form" aria-label="Apply promo code">
+                  <label for="billing-promo-input" class="billing-promo-label">Have a promo code?</label>
+                  <div class="billing-promo-row">
+                    <input
+                      id="billing-promo-input"
+                      name="code"
+                      type="text"
+                      maxlength="40"
+                      autocorrect="off"
+                      autocapitalize="characters"
+                      spellcheck="false"
+                      enterkeyhint="done"
+                      placeholder="Enter promo code"
+                      aria-describedby="billing-promo-status"
+                    />
+                    <button type="submit" id="billing-apply-promo-btn" class="btn btn-secondary btn-sm">Apply</button>
+                  </div>
+                </form>
+
+                <div id="billing-promo-applied" class="promo-applied-banner" hidden>
+                  <div class="promo-applied-info">
+                    <span class="promo-code-pill" id="billing-promo-code-pill"></span>
+                    <span class="promo-applied-summary" id="billing-promo-summary"></span>
+                  </div>
+                  <button type="button" id="billing-remove-promo-btn" class="promo-remove-btn">Remove</button>
+                </div>
+
+                <p id="billing-promo-status" class="promo-status" role="status" aria-live="polite"></p>
+              </div>
+
+              <!-- 1a. Free Promo Redemption (No Stripe Required) -->
+              <div id="billing-free-promo-box" class="billing-free-promo-box" hidden>
+                <p class="billing-free-promo-title" id="billing-free-promo-title">Free Helm Pro — no payment required</p>
+                <p class="billing-free-promo-desc" id="billing-free-promo-desc">
+                  This code unlocks Helm Pro directly on your account with no card required.
+                </p>
+                <button type="button" id="billing-activate-free-btn" class="btn btn-gold" style="inline-size:100%">
+                  Activate Helm Pro Free
+                </button>
+              </div>
+
+              <!-- 1b. Paid Plan & Currency Chooser -->
+              <div id="billing-paid-chooser" class="billing-paid-chooser">
+                <div class="billing-chooser-top">
+                  <h2 class="billing-chooser-heading">Choose your billing cycle</h2>
+                  <div class="billing-currency-group" role="group" aria-label="Currency">
+                    <button type="button" class="billing-currency-btn" data-billing-currency="USD" aria-pressed="true">$ USD</button>
+                    <button type="button" class="billing-currency-btn" data-billing-currency="GBP" aria-pressed="false">&pound; GBP</button>
+                    <button type="button" class="billing-currency-btn" data-billing-currency="EUR" aria-pressed="false">&euro; EUR</button>
+                  </div>
+                </div>
+
+                <div id="billing-trial-clarity" class="trial-clarity-strip">
+                  <span>&#10003; 30-day free trial</span>
+                  <span>&middot;</span>
+                  <span>&#10003; Cancel anytime</span>
+                </div>
+
+                <div class="plan-options" role="radiogroup" aria-label="Billing interval">
+                  <label class="plan-option">
+                    <div class="plan-option-left">
+                      <input type="radio" name="billing-interval" value="annual" checked />
+                      <div>
+                        <div class="plan-option-title">
+                          Annual
+                          <span class="plan-save-tag" id="billing-save-badge">Save 20%</span>
+                        </div>
+                        <div class="plan-option-sub" id="billing-annual-sub">Billed $144/year &middot; 30-day free trial</div>
+                      </div>
+                    </div>
+                    <div class="plan-option-price">
+                      <s id="billing-annual-orig" hidden></s>
+                      <strong id="billing-annual-price">$12</strong>
+                      <span>/ month</span>
+                    </div>
+                  </label>
+
+                  <label class="plan-option">
+                    <div class="plan-option-left">
+                      <input type="radio" name="billing-interval" value="monthly" />
+                      <div>
+                        <div class="plan-option-title">Monthly</div>
+                        <div class="plan-option-sub" id="billing-monthly-sub">Billed monthly &middot; Cancel anytime &middot; 30-day free trial</div>
+                      </div>
+                    </div>
+                    <div class="plan-option-price">
+                      <s id="billing-monthly-orig" hidden></s>
+                      <strong id="billing-monthly-price">$15</strong>
+                      <span>/ month</span>
+                    </div>
+                  </label>
+                </div>
+
+                <button type="button" id="billing-checkout-btn" class="btn btn-gold" style="inline-size:100%">
+                  Start 30-Day Free Trial
+                </button>
+                <p class="billing-fineprint" id="billing-fineprint">
+                  Secured by Stripe. You won&rsquo;t be charged until your 30-day free trial ends, and you can cancel anytime.
+                </p>
+              </div>
+            </div>
+
+            <!-- 1c. Premium Active View with Happy Pip Celebration -->
+            <div id="billing-pro-view" class="billing-pro-view" hidden>
+              <div id="pip-celebration-stage" class="pip-celebration-stage">
+                <div class="pip-confetti-layer" aria-hidden="true">
+                  <span class="pip-confetti-piece" style="--c:#f59e0b;--tx:-135px;--ty:-85px;--rot:-220deg;--delay:0ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#10b981;--tx:130px;--ty:-90px;--rot:210deg;--delay:40ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#6366f1;--tx:-95px;--ty:-110px;--rot:165deg;--delay:80ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#ec4899;--tx:95px;--ty:-108px;--rot:-180deg;--delay:60ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#3b82f6;--tx:-150px;--ty:-20px;--rot:240deg;--delay:110ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#f97316;--tx:148px;--ty:-18px;--rot:-250deg;--delay:90ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#14b8a6;--tx:-60px;--ty:-125px;--rot:140deg;--delay:30ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#eab308;--tx:55px;--ty:-122px;--rot:-150deg;--delay:70ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#a855f7;--tx:-120px;--ty:42px;--rot:190deg;--delay:120ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#22c55e;--tx:122px;--ty:38px;--rot:-195deg;--delay:100ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#f43f5e;--tx:-35px;--ty:-115px;--rot:260deg;--delay:140ms"></span>
+                  <span class="pip-confetti-piece" style="--c:#0ea5e9;--tx:32px;--ty:-112px;--rot:-230deg;--delay:50ms"></span>
+                </div>
+                <div id="billing-pip-avatar" class="pip-celebration-avatar" aria-hidden="true"></div>
+                <h2 id="pip-celebration-title" class="pip-celebration-title">You&rsquo;re on Helm Pro!</h2>
+                <p id="pip-celebration-sub" class="pip-celebration-sub">
+                  Captain Pip is ready. Your Helm account is upgraded to Pro — open Helm Desktop while signed in and everything unlocks automatically.
+                </p>
+              </div>
+
+              <div class="sub-details-grid">
+                <div class="sub-detail-row">
+                  <span class="sub-detail-label">Plan</span>
+                  <span class="sub-detail-value" id="pro-plan-value">Helm Pro</span>
+                </div>
+                <div class="sub-detail-row">
+                  <span class="sub-detail-label">Status</span>
+                  <span class="sub-detail-value" id="pro-status-value">Active</span>
+                </div>
+                <div class="sub-detail-row" id="pro-renewal-row">
+                  <span class="sub-detail-label" id="pro-renewal-label">Next billing date</span>
+                  <span class="sub-detail-value" id="pro-renewal-value">&mdash;</span>
+                </div>
+                <div class="sub-detail-row" id="pro-card-row" hidden>
+                  <span class="sub-detail-label">Payment method</span>
+                  <span class="sub-detail-value" id="pro-card-value">&mdash;</span>
+                </div>
+              </div>
+
+              <div id="pro-stripe-actions" class="sub-actions-stack" hidden>
+                <div class="sub-actions-row">
+                  <button type="button" id="pro-switch-interval-btn" class="btn btn-primary btn-sm">
+                    Switch Billing Cycle
+                  </button>
+                  <button type="button" id="pro-update-card-btn" class="btn btn-secondary btn-sm">
+                    Update Credit Card
+                  </button>
+                </div>
+                <button type="button" id="pro-manage-portal-btn" class="btn btn-ghost btn-sm" style="inline-size:100%">
+                  Manage subscription &amp; invoices in Stripe &rarr;
+                </button>
+              </div>
+
+              <div class="sub-actions-row">
+                <a href="/login" class="btn btn-secondary btn-sm" style="text-align:center">Manage Account</a>
+                <a href="/#download" class="btn btn-primary btn-sm" style="text-align:center">Download Helm Desktop</a>
+              </div>
+            </div>
+          </div>
+
+          <div id="billing-status" class="billing-status" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Modal Dialog for Embedded Stripe Checkout when publishable key is configured -->
+  <dialog id="stripe-checkout-dialog" class="stripe-checkout-dialog" closedby="closerequest" aria-labelledby="stripe-dialog-title">
+    <div class="stripe-dialog-top">
+      <h1 id="stripe-dialog-title">Complete your Helm Pro setup</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn btn-ghost btn-sm" autofocus>Close</button>
+      </form>
+    </div>
+    <div id="stripe-embed-mount" class="stripe-embed-mount"></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 Helm Productivity.</div>
+      <nav class="footer-links" aria-label="Legal links">
+        <a href="/">Home</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initFirebaseWebAuth, storeWebSession } from '/firebase-web-auth.js?v=20261131';
+
+    const params = new URLSearchParams(window.location.search);
+    const checkoutSessionId = params.get('session_id') || '';
+    const checkoutCanceled = params.get('checkout') === 'canceled';
+
+    const loadingEl = document.getElementById('billing-loading');
+    const contentEl = document.getElementById('billing-content');
+    const headingEl = document.getElementById('billing-heading');
+    const subtitleEl = document.getElementById('billing-subtitle');
+    const emailEl = document.getElementById('billing-email');
+    const planPillEl = document.getElementById('billing-plan-pill');
+    const statusEl = document.getElementById('billing-status');
+
+    const setupView = document.getElementById('billing-setup-view');
+    const promoForm = document.getElementById('billing-promo-form');
+    const promoInput = document.getElementById('billing-promo-input');
+    const applyPromoBtn = document.getElementById('billing-apply-promo-btn');
+    const promoAppliedBanner = document.getElementById('billing-promo-applied');
+    const promoCodePill = document.getElementById('billing-promo-code-pill');
+    const promoSummaryEl = document.getElementById('billing-promo-summary');
+    const removePromoBtn = document.getElementById('billing-remove-promo-btn');
+    const promoStatusEl = document.getElementById('billing-promo-status');
+
+    const freePromoBox = document.getElementById('billing-free-promo-box');
+    const freePromoTitle = document.getElementById('billing-free-promo-title');
+    const freePromoDesc = document.getElementById('billing-free-promo-desc');
+    const activateFreeBtn = document.getElementById('billing-activate-free-btn');
+
+    const paidChooser = document.getElementById('billing-paid-chooser');
+    const currencyBtns = Array.from(document.querySelectorAll('[data-billing-currency]'));
+    const intervalRadios = Array.from(document.querySelectorAll('input[name="billing-interval"]'));
+    const trialClarityEl = document.getElementById('billing-trial-clarity');
+    const saveBadgeEl = document.getElementById('billing-save-badge');
+    const annualPriceEl = document.getElementById('billing-annual-price');
+    const annualOrigEl = document.getElementById('billing-annual-orig');
+    const annualSubEl = document.getElementById('billing-annual-sub');
+    const monthlyPriceEl = document.getElementById('billing-monthly-price');
+    const monthlyOrigEl = document.getElementById('billing-monthly-orig');
+    const monthlySubEl = document.getElementById('billing-monthly-sub');
+    const checkoutBtn = document.getElementById('billing-checkout-btn');
+    const fineprintEl = document.getElementById('billing-fineprint');
+
+    const proView = document.getElementById('billing-pro-view');
+    const pipStage = document.getElementById('pip-celebration-stage');
+    const pipAvatar = document.getElementById('billing-pip-avatar');
+    const pipTitle = document.getElementById('pip-celebration-title');
+    const pipSub = document.getElementById('pip-celebration-sub');
+    const proPlanValue = document.getElementById('pro-plan-value');
+    const proStatusValue = document.getElementById('pro-status-value');
+    const proRenewalRow = document.getElementById('pro-renewal-row');
+    const proRenewalLabel = document.getElementById('pro-renewal-label');
+    const proRenewalValue = document.getElementById('pro-renewal-value');
+    const proCardRow = document.getElementById('pro-card-row');
+    const proCardValue = document.getElementById('pro-card-value');
+    const proStripeActions = document.getElementById('pro-stripe-actions');
+    const proSwitchIntervalBtn = document.getElementById('pro-switch-interval-btn');
+    const proUpdateCardBtn = document.getElementById('pro-update-card-btn');
+    const proManagePortalBtn = document.getElementById('pro-manage-portal-btn');
+
+    const stripeDialog = document.getElementById('stripe-checkout-dialog');
+    const stripeEmbedMount = document.getElementById('stripe-embed-mount');
+
+    let currentUser = null;
+    let selectedCurrency = 'USD';
+    let selectedInterval = 'annual';
+    let activePromo = null;
+    let embeddedCheckoutInstance = null;
+    let pricingCatalog = {
+      defaultCurrency: 'USD',
+      trialDays: 30,
+      stripePublishableKey: null,
+      currencies: {
+        USD: { code: 'USD', symbol: '$', monthly: 15, annual: 144, annualMonthly: 12, savePercent: 20 },
+        GBP: { code: 'GBP', symbol: '£', monthly: 12, annual: 120, annualMonthly: 10, savePercent: 17 },
+        EUR: { code: 'EUR', symbol: '€', monthly: 14, annual: 132, annualMonthly: 11, savePercent: 21 },
+      },
+    };
+
+    function buildHappyPipSvg(size = 94) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true" style="display:block;flex-shrink:0;overflow:visible">
+          <circle cx="32" cy="34" r="28" fill="#d1fae5" />
+          <path d="M18 55 C21 48, 43 48, 46 55 C42 59, 22 59, 18 55 Z" fill="#E5A847" />
+          <path d="M23 52 Q32 56 41 52" stroke="#1E3A8A" stroke-width="3.2" stroke-linecap="round" />
+          <circle cx="32" cy="55.2" r="2.2" fill="#FBBF24" stroke="#B45309" stroke-width="0.8" />
+          <g class="helm-pip-head-group">
+            <path d="M17 28 C10 30, 8 42, 13 47 C16 50, 20 46, 20 39 Z" fill="#D99436" stroke="#B4721E" stroke-width="1.2" stroke-linejoin="round" class="helm-pip-ear-left" />
+            <path d="M47 28 C54 30, 56 42, 51 47 C48 50, 44 46, 44 39 Z" fill="#D99436" stroke="#B4721E" stroke-width="1.2" stroke-linejoin="round" class="helm-pip-ear-right" />
+            <path d="M16 34 C16 22, 23 18, 32 18 C41 18, 48 22, 48 34 C48 45, 42 51, 32 51 C22 51, 16 45, 16 34 Z" fill="#F6C36B" stroke="#D99436" stroke-width="1.2" />
+            <ellipse cx="25" cy="27.5" rx="3.2" ry="1.8" fill="#FFE8BC" opacity="0.9" />
+            <ellipse cx="39" cy="27.5" rx="3.2" ry="1.8" fill="#FFE8BC" opacity="0.9" />
+            <ellipse cx="32" cy="41.2" rx="9.8" ry="7.4" fill="#FFF3DC" />
+            <ellipse cx="32" cy="40.5" rx="8.6" ry="6.2" fill="#FFF8EB" />
+            <ellipse cx="20.5" cy="39.5" rx="2.6" ry="1.6" fill="#FB7185" opacity="0.65" />
+            <ellipse cx="43.5" cy="39.5" rx="2.6" ry="1.6" fill="#FB7185" opacity="0.65" />
+            <g>
+              <path d="M21.5 34.5 Q24.5 30.8 27.5 34.5" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round" />
+              <path d="M36.5 34.5 Q39.5 30.8 42.5 34.5" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+            <g class="helm-pip-nose-twitch">
+              <path d="M28.2 38.4 C28.2 36.8, 35.8 36.8, 35.8 38.4 C35.8 40.4, 33.6 41.8, 32 41.8 C30.4 41.8, 28.2 40.4, 28.2 38.4 Z" fill="#2D1A0E" />
+              <ellipse cx="30.6" cy="38.2" rx="1.2" ry="0.65" fill="#FFFFFF" opacity="0.5" />
+            </g>
+            <path d="M32 41.8 V44.2" stroke="#2D1A0E" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M27.6 43.8 Q30 46.2 32 44.2 Q34 46.2 36.4 43.8" stroke="#2D1A0E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M30 45.2 C30 48.5, 34 48.5, 34 45.2 Z" fill="#FB7185" />
+            <g class="helm-pip-hat">
+              <path d="M15 20.5 C15 11.5, 22.5 8, 32 8 C41.5 8, 49 11.5, 49 20.5 L45 23.5 L19 23.5 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" stroke-linejoin="round" />
+              <path d="M21 12.2 Q32 9.5 43 12.2" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round" />
+              <rect x="18.5" y="19.5" width="27" height="4.8" rx="1.6" fill="#1E293B" />
+              <line x1="19.5" y1="22.8" x2="44.5" y2="22.8" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M18 23.8 C22 27.6, 42 27.6, 46 23.8 C42 25.2, 22 25.2, 18 23.8 Z" fill="#0F172A" />
+              <circle cx="32" cy="15.2" r="3.4" fill="#1E293B" />
+              <path d="M32 13 V17.2 M30.2 14.5 H33.8 M30.1 16.2 Q32 18 33.9 16.2" stroke="#FBBF24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+          </g>
+          <path d="M52 13 L53.2 16 L56.2 17.2 L53.2 18.4 L52 21.4 L50.8 18.4 L47.8 17.2 L50.8 16 Z" fill="#10B981" />
+          <path d="M11 16 L11.9 18.2 L14.1 19.1 L11.9 20 L11 22.2 L10.1 20 L7.9 19.1 L10.1 18.2 Z" fill="#F59E0B" />
+        </svg>
+      `;
+    }
+
+    function formatMoney(amount, symbol) {
+      const rounded = Math.round(Number(amount) * 100) / 100;
+      const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+      return `${symbol}${text}`;
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return '—';
+      return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function formatCardBrand(brand) {
+      if (!brand) return 'Card';
+      const map = {
+        visa: 'Visa',
+        mastercard: 'Mastercard',
+        amex: 'American Express',
+        discover: 'Discover',
+        diners: 'Diners Club',
+        jcb: 'JCB',
+        unionpay: 'UnionPay',
+      };
+      return map[brand.toLowerCase()] || brand.charAt(0).toUpperCase() + brand.slice(1);
+    }
+
+    function setStatus(message, kind = 'info') {
+      if (!message) {
+        statusEl.textContent = '';
+        statusEl.className = 'billing-status';
+        return;
+      }
+      const prefix = kind === 'error' ? '⚠ ' : kind === 'success' ? '✓ ' : '';
+      statusEl.textContent = `${prefix}${message}`;
+      statusEl.className = `billing-status ${kind}`;
+    }
+
+    function setPromoStatus(message, tone = '') {
+      promoStatusEl.textContent = message;
+      promoStatusEl.classList.toggle('is-error', tone === 'error');
+      promoStatusEl.classList.toggle('is-success', tone === 'success');
+    }
+
+    function isUpgradedPro(license) {
+      if (!license) return false;
+      const paidPlans = new Set(['pro_monthly', 'pro_annual', 'pro_lifetime']);
+      const activeStatuses = new Set(['active', 'trialing', 'past_due']);
+      return paidPlans.has(license.plan) && activeStatuses.has(license.status);
+    }
+
+    function triggerPipCelebration() {
+      pipAvatar.innerHTML = buildHappyPipSvg(94);
+      pipStage.classList.remove('is-celebrating');
+      void pipStage.offsetWidth;
+      pipStage.classList.add('is-celebrating');
+    }
+
+    function renderPricingOptions() {
+      const tier = pricingCatalog.currencies[selectedCurrency] || pricingCatalog.currencies.USD;
+      const trialDays = pricingCatalog.trialDays || 30;
+
+      currencyBtns.forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-billing-currency') === selectedCurrency));
+      });
+      intervalRadios.forEach((radio) => {
+        radio.checked = radio.value === selectedInterval;
+      });
+
+      if (tier.savePercent > 0) {
+        saveBadgeEl.textContent = `Save ${tier.savePercent}%`;
+        saveBadgeEl.hidden = false;
+      } else {
+        saveBadgeEl.hidden = true;
+      }
+
+      const isFreePromo = activePromo && activePromo.kind === 'free_pro';
+      const isDiscountPromo = activePromo && activePromo.kind === 'discount' && activePromo.preview;
+
+      promoAppliedBanner.hidden = !activePromo;
+      promoForm.hidden = Boolean(activePromo);
+      if (activePromo) {
+        promoCodePill.textContent = activePromo.code;
+        promoSummaryEl.textContent = activePromo.description || activePromo.summary;
+      }
+
+      if (isFreePromo) {
+        freePromoBox.hidden = false;
+        paidChooser.hidden = true;
+        freePromoTitle.textContent = activePromo.duration === 'forever'
+          ? 'Free Helm Pro forever — no card required'
+          : 'Free Helm Pro — no card required';
+        freePromoDesc.textContent = `${activePromo.summary}. Click below to activate Helm Pro on ${currentUser?.email || 'your account'} immediately.`;
+        return;
+      }
+
+      freePromoBox.hidden = true;
+      paidChooser.hidden = false;
+
+      const skipTrial = Boolean(activePromo?.skipTrial);
+      if (skipTrial) {
+        trialClarityEl.innerHTML = '<span>&#10003; Promo discount applied</span><span>&middot;</span><span>&#10003; Cancel anytime</span>';
+      } else {
+        trialClarityEl.innerHTML = `<span>&#10003; ${trialDays}-day free trial</span><span>&middot;</span><span>&#10003; Cancel anytime</span>`;
+      }
+
+      // Default prices
+      annualPriceEl.textContent = formatMoney(tier.annualMonthly, tier.symbol);
+      annualOrigEl.hidden = true;
+      annualSubEl.textContent = skipTrial
+        ? `Billed ${formatMoney(tier.annual, tier.symbol)}/year · Cancel anytime`
+        : `Billed ${formatMoney(tier.annual, tier.symbol)}/year · ${trialDays}-day free trial`;
+
+      monthlyPriceEl.textContent = formatMoney(tier.monthly, tier.symbol);
+      monthlyOrigEl.hidden = true;
+      monthlySubEl.textContent = skipTrial
+        ? 'Billed monthly · Cancel anytime'
+        : `Billed monthly · Cancel anytime · ${trialDays}-day free trial`;
+
+      if (isDiscountPromo) {
+        const preview = activePromo.preview;
+        const discountedMo = formatMoney(preview.discountedMonthlyEquivalent, tier.symbol);
+        const discountedTotal = formatMoney(preview.discountedTotal, tier.symbol);
+        const trialSuffix = skipTrial ? '' : ` · ${trialDays}-day free trial`;
+
+        if (selectedInterval === 'annual') {
+          annualOrigEl.textContent = formatMoney(tier.annualMonthly, tier.symbol);
+          annualOrigEl.hidden = preview.savingsAmount <= 0;
+          annualPriceEl.textContent = discountedMo;
+          const durText = activePromo.duration === 'forever'
+            ? 'forever'
+            : `first year (then ${formatMoney(tier.annual, tier.symbol)}/yr)`;
+          annualSubEl.textContent = `Billed ${discountedTotal} ${durText}${trialSuffix}`;
+        } else {
+          monthlyOrigEl.textContent = formatMoney(tier.monthly, tier.symbol);
+          monthlyOrigEl.hidden = preview.savingsAmount <= 0;
+          monthlyPriceEl.textContent = discountedMo;
+          const durText = activePromo.duration === 'forever'
+            ? 'forever'
+            : activePromo.duration === 'repeating' && activePromo.durationInMonths
+              ? `for ${activePromo.durationInMonths} months`
+              : `first month (then ${formatMoney(tier.monthly, tier.symbol)}/mo)`;
+          monthlySubEl.textContent = `Billed ${discountedTotal}/mo ${durText}${trialSuffix}`;
+        }
+
+        checkoutBtn.textContent = skipTrial
+          ? `Continue with ${activePromo.code}`
+          : `Start ${trialDays}-Day Free Trial with ${activePromo.code}`;
+      } else {
+        checkoutBtn.textContent = `Start ${trialDays}-Day Free Trial`;
+      }
+
+      fineprintEl.textContent = skipTrial
+        ? 'Secured by Stripe. Cancel anytime in two clicks.'
+        : `Secured by Stripe. You won't be charged until your ${trialDays}-day free trial ends, and you can cancel anytime.`;
+    }
+
+    function renderProView(license, { justUpgraded = false } = {}) {
+      setupView.hidden = true;
+      proView.hidden = false;
+
+      headingEl.textContent = justUpgraded ? 'Welcome to Helm Pro!' : 'Your Helm Pro Billing';
+      subtitleEl.textContent = 'Your account is all set. Helm Desktop unlocks Pro automatically when you sign in.';
+
+      const isAnnual = license.interval === 'annual' || license.plan === 'pro_annual';
+      const isLifetime = license.plan === 'pro_lifetime';
+      const pillText = isLifetime
+        ? 'Helm Pro · Lifetime'
+        : isAnnual
+          ? 'Helm Pro · Annual'
+          : 'Helm Pro · Monthly';
+
+      planPillEl.textContent = pillText;
+      planPillEl.className = license.status === 'past_due' ? 'plan-pill is-warn' : 'plan-pill is-active';
+
+      pipTitle.textContent = justUpgraded ? 'Welcome to Helm Pro!' : "You're on Helm Pro!";
+      pipSub.textContent = `Captain Pip is cheering you on! Open Helm Desktop signed in as ${currentUser?.email || 'your account'} and Pro features unlock automatically.`;
+      triggerPipCelebration();
+
+      let planText = isLifetime
+        ? 'Helm Pro (Lifetime)'
+        : isAnnual
+          ? 'Helm Pro (Annual)'
+          : 'Helm Pro (Monthly)';
+      if (!isLifetime && typeof license.amountCents === 'number' && license.currency) {
+        const sym = pricingCatalog.currencies[license.currency]?.symbol || '$';
+        const amt = formatMoney(license.amountCents / 100, sym);
+        planText += ` — ${amt}/${isAnnual ? 'year' : 'month'}`;
+      } else if (license.promoCode) {
+        planText += ` · Promo ${license.promoCode}`;
+      }
+      proPlanValue.textContent = planText;
+
+      if (license.cancelAtPeriodEnd) {
+        proStatusValue.textContent = 'Cancels at period end';
+      } else if (license.status === 'trialing') {
+        proStatusValue.textContent = '30-Day Free Trial';
+      } else if (license.status === 'past_due') {
+        proStatusValue.textContent = 'Payment past due — please update card';
+      } else {
+        proStatusValue.textContent = 'Active';
+      }
+
+      if (isLifetime) {
+        proRenewalRow.hidden = true;
+      } else {
+        proRenewalRow.hidden = false;
+        if (license.status === 'trialing' && license.trialEndsAt) {
+          proRenewalLabel.textContent = license.cancelAtPeriodEnd ? 'Trial ends' : 'First billing date';
+          proRenewalValue.textContent = formatDate(license.trialEndsAt);
+        } else if (license.promoExpiresAt && !license.hasStripeSubscription) {
+          proRenewalLabel.textContent = 'Promo access until';
+          proRenewalValue.textContent = formatDate(license.promoExpiresAt);
+        } else {
+          proRenewalLabel.textContent = license.cancelAtPeriodEnd ? 'Access ends' : 'Renews on';
+          proRenewalValue.textContent = formatDate(license.currentPeriodEnd);
+        }
+      }
+
+      if (license.paymentMethod?.last4) {
+        const pm = license.paymentMethod;
+        const expMonth = String(pm.expMonth).padStart(2, '0');
+        proCardRow.hidden = false;
+        proCardValue.textContent = `${formatCardBrand(pm.brand)} •••• ${pm.last4} (Exp ${expMonth}/${pm.expYear})`;
+      } else {
+        proCardRow.hidden = true;
+      }
+
+      if (license.hasStripeCustomer) {
+        proStripeActions.hidden = false;
+        if (license.hasStripeSubscription && !isLifetime) {
+          proSwitchIntervalBtn.hidden = false;
+          const tier = pricingCatalog.currencies[license.currency || selectedCurrency] || pricingCatalog.currencies.USD;
+          proSwitchIntervalBtn.textContent = isAnnual
+            ? 'Switch to Monthly'
+            : `Switch to Annual${tier.savePercent > 0 ? ` (Save ${tier.savePercent}%)` : ''}`;
+          proSwitchIntervalBtn.dataset.targetInterval = isAnnual ? 'monthly' : 'annual';
+        } else {
+          proSwitchIntervalBtn.hidden = true;
+        }
+      } else {
+        proStripeActions.hidden = true;
+      }
+    }
+
+    function renderSetupView(license) {
+      proView.hidden = true;
+      setupView.hidden = false;
+      headingEl.textContent = 'Set up Helm Pro';
+      subtitleEl.textContent = '30-day free trial included. Cancel anytime in two clicks.';
+
+      if (license?.plan === 'pro_trial' && license.status === 'trialing') {
+        planPillEl.textContent = '30-Day Pro Trial';
+        planPillEl.className = 'plan-pill is-pro';
+      } else {
+        planPillEl.textContent = 'Helm Free';
+        planPillEl.className = 'plan-pill';
+      }
+      renderPricingOptions();
+    }
+
+    async function loadAccountAndRender({ justUpgraded = false } = {}) {
+      const idToken = await currentUser.getIdToken(justUpgraded);
+      storeWebSession(idToken, currentUser.email || '');
+
+      const res = await fetch('/api/auth/me', {
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (!res.ok) {
+        throw new Error('Could not load your account billing details.');
+      }
+      const data = await res.json();
+      const license = data.license;
+
+      if (isUpgradedPro(license)) {
+        renderProView(license, { justUpgraded });
+      } else {
+        renderSetupView(license);
+      }
+    }
+
+    async function validatePromo(rawCode, { silentOnFail = false } = {}) {
+      const code = (rawCode || '').trim().toUpperCase();
+      if (!code) {
+        setPromoStatus('Please enter a promo code.', 'error');
+        promoInput.focus();
+        return;
+      }
+
+      applyPromoBtn.disabled = true;
+      applyPromoBtn.textContent = 'Checking...';
+      setPromoStatus('');
+      setStatus('');
+
+      try {
+        const res = await fetch('/api/billing/promo/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code,
+            interval: selectedInterval,
+            currency: selectedCurrency,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.valid) {
+          throw new Error(data.message || 'Invalid promo code.');
+        }
+
+        activePromo = data;
+        promoInput.value = data.code;
+        setPromoStatus(
+          data.kind === 'free_pro'
+            ? 'Code accepted! No payment details needed — activate Helm Pro below.'
+            : 'Promo code applied! Your discount is reflected below.',
+          'success',
+        );
+        renderPricingOptions();
+      } catch (err) {
+        activePromo = null;
+        renderPricingOptions();
+        if (!silentOnFail) {
+          setPromoStatus(err instanceof Error ? err.message : 'Could not apply promo code.', 'error');
+        }
+      } finally {
+        applyPromoBtn.disabled = false;
+        applyPromoBtn.textContent = 'Apply';
+      }
+    }
+
+    async function loadStripeJs() {
+      if (window.Stripe) return window.Stripe;
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://js.stripe.com/v3/';
+        script.async = true;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Could not load Stripe Checkout.'));
+        document.head.appendChild(script);
+      });
+      return window.Stripe;
+    }
+
+    async function openBillingPortal(flow, triggerBtn, originalLabel) {
+      if (!currentUser) return;
+      setStatus('');
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = 'Opening Stripe...';
+      try {
+        const idToken = await currentUser.getIdToken();
+        const res = await fetch('/api/billing/portal', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            returnPath: '/billing',
+            ...(flow ? { flow } : {}),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.url) {
+          throw new Error(data.message || 'Could not open Stripe billing portal.');
+        }
+        window.location.href = data.url;
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Could not open billing portal.', 'error');
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = originalLabel;
+      }
+    }
+
+    // Event Listeners
+    promoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      void validatePromo(promoInput.value);
+    });
+
+    removePromoBtn.addEventListener('click', () => {
+      activePromo = null;
+      promoInput.value = '';
+      setPromoStatus('');
+      setStatus('');
+      renderPricingOptions();
+      promoInput.focus();
+    });
+
+    activateFreeBtn.addEventListener('click', async () => {
+      if (!currentUser || !activePromo || activePromo.kind !== 'free_pro') return;
+      setStatus('');
+      activateFreeBtn.disabled = true;
+      activateFreeBtn.textContent = 'Activating Helm Pro...';
+
+      try {
+        const idToken = await currentUser.getIdToken(true);
+        const res = await fetch('/api/billing/promo/redeem', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            code: activePromo.code,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Could not redeem promo code.');
+        }
+
+        activePromo = null;
+        setPromoStatus('');
+        await loadAccountAndRender({ justUpgraded: true });
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Unable to activate free promo right now.', 'error');
+        activateFreeBtn.disabled = false;
+        activateFreeBtn.textContent = 'Activate Helm Pro Free';
+      }
+    });
+
+    currencyBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.getAttribute('data-billing-currency');
+        if (!next || !pricingCatalog.currencies[next]) return;
+        selectedCurrency = next;
+        try {
+          window.localStorage.setItem('helm_currency', next);
+        } catch {}
+        renderPricingOptions();
+        if (activePromo && activePromo.kind === 'discount') {
+          void validatePromo(activePromo.code);
+        }
+      });
+    });
+
+    intervalRadios.forEach((radio) => {
+      radio.addEventListener('change', () => {
+        if (!radio.checked) return;
+        selectedInterval = radio.value === 'monthly' ? 'monthly' : 'annual';
+        renderPricingOptions();
+        if (activePromo && activePromo.kind === 'discount') {
+          void validatePromo(activePromo.code);
+        }
+      });
+    });
+
+    checkoutBtn.addEventListener('click', async () => {
+      if (!currentUser) return;
+      setStatus('');
+      checkoutBtn.disabled = true;
+      const originalText = checkoutBtn.textContent;
+      checkoutBtn.textContent = 'Preparing secure checkout...';
+
+      try {
+        const idToken = await currentUser.getIdToken();
+        storeWebSession(idToken, currentUser.email || '');
+        const preferEmbedded = Boolean(pricingCatalog.stripePublishableKey);
+
+        const res = await fetch('/api/billing/checkout', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            interval: selectedInterval,
+            currency: selectedCurrency,
+            includeTrial: true,
+            returnPath: '/billing',
+            cancelPath: '/billing',
+            uiMode: preferEmbedded ? 'embedded' : 'hosted',
+            ...(activePromo && activePromo.kind === 'discount' ? { promoCode: activePromo.code } : {}),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Could not start Stripe Checkout.');
+        }
+
+        if (data.uiMode === 'embedded' && data.clientSecret && pricingCatalog.stripePublishableKey) {
+          const StripeCtor = await loadStripeJs();
+          const stripe = StripeCtor(pricingCatalog.stripePublishableKey);
+          if (embeddedCheckoutInstance) {
+            embeddedCheckoutInstance.destroy();
+            embeddedCheckoutInstance = null;
+          }
+          stripeEmbedMount.innerHTML = '';
+          embeddedCheckoutInstance = await stripe.initEmbeddedCheckout({
+            clientSecret: data.clientSecret,
+          });
+          stripeDialog.returnValue = '';
+          stripeDialog.showModal();
+          embeddedCheckoutInstance.mount('#stripe-embed-mount');
+          checkoutBtn.disabled = false;
+          checkoutBtn.textContent = originalText;
+          return;
+        }
+
+        if (!data.url) {
+          throw new Error('Could not start Stripe Checkout.');
+        }
+        window.location.href = data.url;
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Unable to start checkout right now.', 'error');
+        checkoutBtn.disabled = false;
+        checkoutBtn.textContent = originalText;
+      }
+    });
+
+    stripeDialog.addEventListener('close', () => {
+      stripeDialog.returnValue = '';
+      if (embeddedCheckoutInstance) {
+        embeddedCheckoutInstance.destroy();
+        embeddedCheckoutInstance = null;
+      }
+    });
+
+    proSwitchIntervalBtn.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const targetInterval = proSwitchIntervalBtn.dataset.targetInterval;
+      if (targetInterval !== 'monthly' && targetInterval !== 'annual') return;
+
+      setStatus('');
+      proSwitchIntervalBtn.disabled = true;
+      const originalLabel = proSwitchIntervalBtn.textContent;
+      proSwitchIntervalBtn.textContent = 'Updating plan...';
+
+      try {
+        const idToken = await currentUser.getIdToken();
+        const res = await fetch('/api/billing/subscription/interval', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ interval: targetInterval }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (data.error === 'price_not_configured') {
+            await openBillingPortal('subscription_update', proSwitchIntervalBtn, originalLabel);
+            return;
+          }
+          throw new Error(data.message || 'Could not change billing cycle.');
+        }
+
+        await loadAccountAndRender();
+        setStatus(
+          targetInterval === 'annual'
+            ? 'Switched to Annual billing! Any proration is handled automatically by Stripe.'
+            : 'Switched to Monthly billing! Any proration is handled automatically by Stripe.',
+          'success',
+        );
+      } catch (err) {
+        setStatus(err instanceof Error ? err.message : 'Could not change billing cycle.', 'error');
+      } finally {
+        proSwitchIntervalBtn.disabled = false;
+      }
+    });
+
+    proUpdateCardBtn.addEventListener('click', () => {
+      void openBillingPortal('payment_method_update', proUpdateCardBtn, 'Update Credit Card');
+    });
+
+    proManagePortalBtn.addEventListener('click', () => {
+      void openBillingPortal(undefined, proManagePortalBtn, 'Manage subscription & invoices in Stripe →');
+    });
+
+    async function bootstrap() {
+      // Save any incoming preferences (interval/currency/promo) before potential login redirect
+      const incomingInterval = (params.get('interval') || '').trim().toLowerCase();
+      const incomingCurrency = (params.get('currency') || '').trim().toUpperCase();
+      const incomingPromo = (params.get('promo') || '').trim().toUpperCase();
+
+      if (incomingInterval || incomingCurrency || incomingPromo) {
+        try {
+          sessionStorage.setItem(
+            'helm_billing_prefs',
+            JSON.stringify({
+              interval: incomingInterval === 'monthly' || incomingInterval === 'annual' ? incomingInterval : '',
+              currency: ['USD', 'GBP', 'EUR'].includes(incomingCurrency) ? incomingCurrency : '',
+              promo: incomingPromo,
+            }),
+          );
+        } catch {}
+      }
+
+      try {
+        const ctx = await initFirebaseWebAuth();
+        if (!ctx.enabled || !ctx.auth) {
+          loadingEl.hidden = true;
+          setStatus('Account sign-in is not configured on this server yet.', 'error');
+          return;
+        }
+
+        if (!ctx.user) {
+          window.location.replace('/login?billingredirect=true');
+          return;
+        }
+
+        currentUser = ctx.user;
+        emailEl.textContent = currentUser.email || currentUser.displayName || 'Helm User';
+
+        // Load pricing catalog
+        try {
+          const pricingRes = await fetch('/api/billing/pricing');
+          if (pricingRes.ok) {
+            const data = await pricingRes.json();
+            if (data?.currencies) {
+              pricingCatalog = data;
+              let storedCurrency = null;
+              try {
+                storedCurrency = window.localStorage.getItem('helm_currency');
+              } catch {}
+              if (storedCurrency && pricingCatalog.currencies[storedCurrency]) {
+                selectedCurrency = storedCurrency;
+              } else if (data.detectedCurrency && pricingCatalog.currencies[data.detectedCurrency]) {
+                selectedCurrency = data.detectedCurrency;
+              }
+            }
+          }
+        } catch {
+          // Keep fallback catalog
+        }
+
+        // Apply saved or query preferences
+        let prefs = { interval: incomingInterval, currency: incomingCurrency, promo: incomingPromo };
+        try {
+          const raw = sessionStorage.getItem('helm_billing_prefs');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            prefs = {
+              interval: prefs.interval || parsed.interval || '',
+              currency: prefs.currency || parsed.currency || '',
+              promo: prefs.promo || parsed.promo || '',
+            };
+            sessionStorage.removeItem('helm_billing_prefs');
+          }
+        } catch {}
+
+        if (prefs.interval === 'monthly' || prefs.interval === 'annual') {
+          selectedInterval = prefs.interval;
+        }
+        if (prefs.currency && pricingCatalog.currencies[prefs.currency]) {
+          selectedCurrency = prefs.currency;
+        }
+
+        // If returning from Stripe Checkout with session_id, verify immediately
+        let justUpgraded = false;
+        if (checkoutSessionId) {
+          loadingEl.textContent = 'Finalizing your Helm Pro subscription...';
+          try {
+            const verifyRes = await fetch(`/api/billing/session/${encodeURIComponent(checkoutSessionId)}`);
+            if (verifyRes.ok) {
+              justUpgraded = true;
+            }
+          } catch {
+            // Continue to /api/auth/me check
+          }
+          try {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete('session_id');
+            window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+          } catch {}
+        }
+
+        loadingEl.hidden = true;
+        contentEl.hidden = false;
+
+        await loadAccountAndRender({ justUpgraded });
+
+        if (checkoutCanceled) {
+          setStatus('Checkout was canceled. You can continue setup whenever you are ready.', 'info');
+        }
+
+        if (prefs.promo && !setupView.hidden) {
+          promoInput.value = prefs.promo;
+          await validatePromo(prefs.promo, { silentOnFail: true });
+        }
+      } catch (err) {
+        loadingEl.hidden = true;
+        setStatus(err instanceof Error ? err.message : 'Failed to load billing page.', 'error');
+      }
+    }
+
+    void bootstrap();
+  </script>
+</body>
+</html>
