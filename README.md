@@ -1,4 +1,4 @@
-# Helm Website & OAuth 2.0 Broker
+# Helm Website, Backend API & OAuth 2.0 Broker
 
 Production-ready Node.js + TypeScript web application for **Google Cloud Run** hosted at **`https://www.helmplanner.com`** and **`https://auth.helmplanner.com`** that serves:
 
@@ -30,6 +30,18 @@ Production-ready Node.js + TypeScript web application for **Google Cloud Run** h
   - `claim_codes` collection: stores normalized tokens for 60 seconds and consumes them atomically (read + delete) inside a Firestore transaction.
 - **Stateless OAuth State (`src/services/stateJwt.ts`)**:
   - Signs `{ providerId, port, clientState, exp }` as an HMAC-SHA256 JWT (`STATE_SIGNING_SECRET`) — no cookies or server sessions required.
+
+---
+
+## Web API Endpoints (`www.helmplanner.com`)
+
+| Area | Routes | Source |
+| --- | --- | --- |
+| Auth handoff | `GET /api/auth/config`, `POST /api/auth/desktop-claim`, `POST /api/auth/desktop-exchange`, `POST /api/auth/refresh`, `GET /api/auth/me`, `DELETE /api/auth/account`, `POST /api/auth/entitlement`, `POST /api/auth/start-trial` | `src/routes/auth.ts` |
+| Billing (Stripe) | `GET /api/billing/pricing`, `POST /api/billing/checkout`, `POST /api/billing/portal`, `GET /api/billing/session/:id`, `POST /api/billing/promo/{validate,redeem}`, `POST /api/billing/webhook` (`express.raw()`, mounted before `express.json()`) | `src/routes/billing.ts` |
+| Ed25519 licenses | `GET /api/license/public-key`, `POST /api/license/{activate,refresh,start-trial,deactivate}` | `src/routes/billing.ts`, `src/services/licenseCrypto.ts` |
+| Cloud Sync V3 | `GET/PUT/DELETE /api/cloud/backup` (`expectedUpdatedAt` CAS → `409`, `preserveOAuthConnections`), `GET /api/cloud/backup/meta`, `PUT /api/cloud/backup/preference` | `src/routes/cloudSync.ts` — see `../docs/SYNCING.md` |
+| Releases | `GET /api/releases/latest`, `GET /downloads/latest/:platform`, `POST /api/downloads/email-link`, `GET /releases/:filename` | `src/routes/downloads.ts` |
 
 ---
 
@@ -91,6 +103,7 @@ Production-ready Node.js + TypeScript web application for **Google Cloud Run** h
 - `npm run build` — Compile TypeScript to `dist/`.
 - `npm start` — Run compiled production server (`node dist/index.js`).
 - `npm run seed` — Populate `todoist` and `notion` templates in Firestore `oauth_providers`.
+- `npm run publish:releases` — Upload `public/releases/*` to GCS `helm-planner-releases` (binaries first, manifests last; supports `-- --dry-run`).
 - `npm run deploy` — Deploy to Google Cloud Run (`focus-web` in `europe-west1`) using `ADMIN_USER` and `ADMIN_PASSWORD` from `.env` (auto-generates `STATE_SIGNING_SECRET` if not set in `.env`; supports `npm run deploy -- --dry-run`).
 
 ---
@@ -98,14 +111,10 @@ Production-ready Node.js + TypeScript web application for **Google Cloud Run** h
 ## Deploying to Google Cloud Run
 
 1. **Enable Firestore in Native Mode** in your GCP project and ensure the Cloud Run service account has the **Cloud Datastore User** (`roles/datastore.user`) IAM role.
-2. **Build and deploy:**
+2. **Build and deploy** (canonical: Cloud Run service `focus-web` in `europe-west1`; override with `CLOUD_RUN_SERVICE` / `CLOUD_RUN_REGION`):
    ```bash
-   gcloud run deploy helm-web \
-     --source . \
-     --region us-central1 \
-     --allow-unauthenticated \
-     --set-env-vars NODE_ENV=production \
-     --set-secrets STATE_SIGNING_SECRET=helm-state-secret:latest,ADMIN_USER=helm-admin-user:latest,ADMIN_PASSWORD=helm-admin-password:latest
+   npm run deploy -- --dry-run   # Inspect the generated gcloud command
+   npm run deploy
    ```
 3. **Map custom domains** (`helmplanner.com`, `www.helmplanner.com`, and `auth.helmplanner.com`) to your Cloud Run service or HTTPS Load Balancer.
 4. **Register OAuth Redirect URIs** with each provider as:

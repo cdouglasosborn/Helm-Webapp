@@ -104,21 +104,91 @@
       color: #9f1239;
     }
 
-    /* Promo code area (first in setup flow) */
+    /* Secondary promo code disclosure (collapsed by default at bottom of setup flow) */
+    #billing-content:not([hidden]) {
+      display: grid;
+      gap: 1.25rem;
+    }
+    .billing-setup-view {
+      display: grid;
+      gap: 1rem;
+    }
     .billing-promo-block {
       display: grid;
-      gap: 0.55rem;
-      padding-block-end: 1.25rem;
-      border-block-end: 1px solid var(--border);
+      gap: 0.5rem;
+      padding-block-start: 0.85rem;
+      border-block-start: 1px solid var(--border);
+    }
+    .billing-promo-disclosure {
+      display: grid;
+      justify-items: center;
+    }
+    .billing-promo-disclosure[hidden] {
+      display: none;
+    }
+    .billing-promo-trigger {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0.2rem 0.4rem;
+      border-radius: 6px;
+      user-select: none;
+      transition: color 140ms ease;
+    }
+    .billing-promo-trigger::-webkit-details-marker {
+      display: none;
+    }
+    .billing-promo-trigger:hover {
+      color: var(--ink-soft);
+    }
+    .billing-promo-trigger:focus-visible {
+      outline: 2px solid var(--violet);
+      outline-offset: 2px;
+    }
+    .billing-promo-trigger::before {
+      content: "";
+      inline-size: 0.9em;
+      block-size: 0.9em;
+      flex-shrink: 0;
+      background-color: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+      rotate: -90deg;
+    }
+    .billing-promo-trigger:dir(rtl)::before {
+      rotate: 90deg;
+    }
+    .billing-promo-disclosure[open] > .billing-promo-trigger::before {
+      rotate: 0deg;
+    }
+    .billing-promo-disclosure::details-content {
+      inline-size: 100%;
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+    .billing-promo-disclosure:not([open])::details-content {
+      block-size: 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .billing-promo-trigger::before {
+        transition: rotate 0.2s ease;
+      }
+      .billing-promo-disclosure::details-content {
+        transition: block-size, content-visibility, display;
+        transition-duration: 0.25s;
+        transition-timing-function: ease-in-out;
+        transition-behavior: allow-discrete;
+      }
     }
     .billing-promo-form {
       display: grid;
       gap: 0.45rem;
-    }
-    .billing-promo-label {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--ink);
+      padding-block-start: 0.65rem;
     }
     .billing-promo-row {
       display: flex;
@@ -127,19 +197,22 @@
     .billing-promo-row input {
       flex: 1;
       min-inline-size: 0;
-      min-block-size: 44px;
-      padding: 0.55rem 0.85rem;
+      min-block-size: 40px;
+      padding: 0.45rem 0.75rem;
       border-radius: 10px;
-      border: 1.5px solid #9a9186;
+      border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink);
       font: inherit;
-      font-size: 0.94rem;
+      font-size: 0.88rem;
     }
     .billing-promo-row input:focus {
       outline: 2px solid var(--violet);
       outline-offset: 1px;
       border-color: var(--violet);
+    }
+    .billing-promo-block .promo-status:empty {
+      display: none;
     }
     .billing-free-promo-box {
       display: grid;
@@ -543,50 +616,7 @@
 
             <!-- Setup View (Free / Trial / Canceled) -->
             <div id="billing-setup-view" class="billing-setup-view" hidden>
-              <!-- 1. Promo Code Area FIRST -->
-              <div class="billing-promo-block">
-                <form id="billing-promo-form" class="billing-promo-form" aria-label="Apply promo code">
-                  <label for="billing-promo-input" class="billing-promo-label">Have a promo code?</label>
-                  <div class="billing-promo-row">
-                    <input
-                      id="billing-promo-input"
-                      name="code"
-                      type="text"
-                      maxlength="40"
-                      autocorrect="off"
-                      autocapitalize="characters"
-                      spellcheck="false"
-                      enterkeyhint="done"
-                      placeholder="Enter promo code"
-                      aria-describedby="billing-promo-status"
-                    />
-                    <button type="submit" id="billing-apply-promo-btn" class="btn btn-secondary btn-sm">Apply</button>
-                  </div>
-                </form>
-
-                <div id="billing-promo-applied" class="promo-applied-banner" hidden>
-                  <div class="promo-applied-info">
-                    <span class="promo-code-pill" id="billing-promo-code-pill"></span>
-                    <span class="promo-applied-summary" id="billing-promo-summary"></span>
-                  </div>
-                  <button type="button" id="billing-remove-promo-btn" class="promo-remove-btn">Remove</button>
-                </div>
-
-                <p id="billing-promo-status" class="promo-status" role="status" aria-live="polite"></p>
-              </div>
-
-              <!-- 1a. Free Promo Redemption (No Stripe Required) -->
-              <div id="billing-free-promo-box" class="billing-free-promo-box" hidden>
-                <p class="billing-free-promo-title" id="billing-free-promo-title">Free Helm Pro — no payment required</p>
-                <p class="billing-free-promo-desc" id="billing-free-promo-desc">
-                  This code unlocks Helm Pro directly on your account with no card required.
-                </p>
-                <button type="button" id="billing-activate-free-btn" class="btn btn-gold" style="inline-size:100%">
-                  Activate Helm Pro Free
-                </button>
-              </div>
-
-              <!-- 1b. Paid Plan & Currency Chooser -->
+              <!-- 1a. Paid Plan & Currency Chooser -->
               <div id="billing-paid-chooser" class="billing-paid-chooser">
                 <div class="billing-chooser-top">
                   <h2 class="billing-chooser-heading">Choose your billing cycle</h2>
@@ -644,6 +674,52 @@
                 <p class="billing-fineprint" id="billing-fineprint">
                   Secured by Stripe. You won&rsquo;t be charged until your 30-day free trial ends, and you can cancel anytime.
                 </p>
+              </div>
+
+              <!-- 1b. Free Promo Redemption (No Stripe Required) -->
+              <div id="billing-free-promo-box" class="billing-free-promo-box" hidden>
+                <p class="billing-free-promo-title" id="billing-free-promo-title">Free Helm Pro — no payment required</p>
+                <p class="billing-free-promo-desc" id="billing-free-promo-desc">
+                  This code unlocks Helm Pro directly on your account with no card required.
+                </p>
+                <button type="button" id="billing-activate-free-btn" class="btn btn-gold" style="inline-size:100%">
+                  Activate Helm Pro Free
+                </button>
+              </div>
+
+              <!-- 2. Secondary Promo Code Disclosure -->
+              <div class="billing-promo-block">
+                <details id="billing-promo-disclosure" class="billing-promo-disclosure">
+                  <summary class="billing-promo-trigger">Have a promo code?</summary>
+                  <form id="billing-promo-form" class="billing-promo-form" aria-label="Apply promo code">
+                    <label for="billing-promo-input" class="sr-only">Promo code</label>
+                    <div class="billing-promo-row">
+                      <input
+                        id="billing-promo-input"
+                        name="code"
+                        type="text"
+                        maxlength="40"
+                        autocorrect="off"
+                        autocapitalize="characters"
+                        spellcheck="false"
+                        enterkeyhint="done"
+                        placeholder="Enter promo code"
+                        aria-describedby="billing-promo-status"
+                      />
+                      <button type="submit" id="billing-apply-promo-btn" class="btn btn-secondary btn-sm">Apply</button>
+                    </div>
+                  </form>
+                </details>
+
+                <div id="billing-promo-applied" class="promo-applied-banner" hidden>
+                  <div class="promo-applied-info">
+                    <span class="promo-code-pill" id="billing-promo-code-pill"></span>
+                    <span class="promo-applied-summary" id="billing-promo-summary"></span>
+                  </div>
+                  <button type="button" id="billing-remove-promo-btn" class="promo-remove-btn">Remove</button>
+                </div>
+
+                <p id="billing-promo-status" class="promo-status" role="status" aria-live="polite"></p>
               </div>
             </div>
 
@@ -755,6 +831,7 @@
     const statusEl = document.getElementById('billing-status');
 
     const setupView = document.getElementById('billing-setup-view');
+    const promoDisclosure = document.getElementById('billing-promo-disclosure');
     const promoForm = document.getElementById('billing-promo-form');
     const promoInput = document.getElementById('billing-promo-input');
     const applyPromoBtn = document.getElementById('billing-apply-promo-btn');
@@ -943,7 +1020,7 @@
       const isDiscountPromo = activePromo && activePromo.kind === 'discount' && activePromo.preview;
 
       promoAppliedBanner.hidden = !activePromo;
-      promoForm.hidden = Boolean(activePromo);
+      promoDisclosure.hidden = Boolean(activePromo);
       if (activePromo) {
         promoCodePill.textContent = activePromo.code;
         promoSummaryEl.textContent = activePromo.description || activePromo.summary;
@@ -1176,8 +1253,8 @@
         promoInput.value = data.code;
         setPromoStatus(
           data.kind === 'free_pro'
-            ? 'Code accepted! No payment details needed — activate Helm Pro below.'
-            : 'Promo code applied! Your discount is reflected below.',
+            ? 'Code accepted! No payment details needed — activate Helm Pro above.'
+            : 'Promo code applied! Your discount is reflected above.',
           'success',
         );
         renderPricingOptions();
@@ -1247,6 +1324,7 @@
       promoInput.value = '';
       setPromoStatus('');
       setStatus('');
+      promoDisclosure.open = true;
       renderPricingOptions();
       promoInput.focus();
     });

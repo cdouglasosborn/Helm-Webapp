@@ -1,5 +1,6 @@
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { config, renderEnvBadgeHtml } from '../config.js';
 import {
   deleteProvider,
   getConnectionMetricsSummary,
@@ -356,6 +357,41 @@ function renderAdminPage(options: {
       border-bottom: 1px solid var(--border);
     }
     .header-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .admin-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .admin-brand-logo {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .helm-env-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18rem 0.48rem;
+      border-radius: 9999px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      user-select: none;
+    }
+    .helm-env-badge--dev {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+    .helm-env-badge--staging {
+      background: rgba(249, 115, 22, 0.18);
+      color: #fdba74;
+      border-color: rgba(251, 146, 60, 0.4);
+    }
     h1 { margin: 0; font-size: 1.4rem; letter-spacing: -0.02em; }
     h2 { margin: 0 0 1rem; font-size: 1.1rem; }
     .subtitle { color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
@@ -585,7 +621,25 @@ function renderAdminPage(options: {
   <div class="container">
     <header>
       <div>
-        <h1>Helm OAuth Broker — Admin</h1>
+        <div class="admin-brand-row">
+          <svg class="admin-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+            <defs>
+              <clipPath id="admin-helm-clip">
+                <path d="M0 0H512V353.22A480 480 0 0 0 0 353.22Z" />
+              </clipPath>
+            </defs>
+            <g clip-path="url(#admin-helm-clip)" stroke="#e0a11b" stroke-linecap="round">
+              <circle cx="256" cy="272.25" r="126.25" stroke-width="32" />
+              <line x1="82" y1="272.25" x2="430" y2="272.25" stroke-width="30.25" />
+              <line x1="256" y1="96.25" x2="256" y2="272.25" stroke-width="30.25" />
+              <line x1="133.85" y1="150.1" x2="256" y2="272.25" stroke-width="30.25" />
+              <line x1="378.15" y1="150.1" x2="256" y2="272.25" stroke-width="30.25" />
+            </g>
+            <path fill="#f5f3eb" fill-rule="evenodd" d="M458.01 375.75C458.03 376.89 457.78 378.18 457.38 379.25C456.92 380.47 455.97 382.08 455.25 383.08C454.68 383.88 453.9 384.71 453.08 385.25C452 385.96 450.27 387.07 448.75 387.33C447.07 387.63 444.8 387.39 443 387.01C440 386.37 434.73 384.38 430.75 383.5C426.96 382.66 422.63 381.88 418.75 381.67C413.17 381.36 404.11 381.17 397.25 381.67C390.8 382.13 383.6 383.4 377.25 384.67C365.83 386.95 340.5 393.19 328.75 395.33C321.79 396.6 313.54 397.22 306.75 397.5C300.75 397.75 293.96 397.59 288 397.01C282.5 396.47 275.5 395.01 271 394.01C267.74 393.28 264.14 392.14 261 391.01C256.83 389.51 250.73 387.09 246 385.01C240.37 382.53 232.71 378.53 227.25 376.13C222.84 374.2 217.81 372.15 213.25 370.63C208.25 368.95 202.45 367.2 197.25 366.09C192.03 364.97 186.08 364.01 180.75 363.67C174.42 363.26 164.83 363.5 159.25 363.67C155.4 363.78 151.07 364.14 147.25 364.67C141.25 365.5 130.31 367.15 123.25 368.67C117.28 369.95 110.67 371.84 104.88 373.75C95.46 376.86 74.06 385.12 66.75 387.33C64.99 387.87 62.29 387.23 61 387.01C60.29 386.89 59.53 386.48 59 386.01C57.91 385.05 55.48 382.88 54.5 381.25C53.64 379.83 53.16 377.92 53.08 376.26C53 374.38 53.51 371.54 53.99 370C54.34 368.9 55.18 367.81 55.99 367C57.83 365.16 62.01 361.43 65 358.99C68.32 356.28 72.26 353.15 75.92 350.75C81.25 347.25 90.67 341.49 97 337.99C102.26 335.08 109.06 331.96 113.87 329.75C117.66 328.02 121.99 326.23 125.87 324.75C130.71 322.92 137.71 320.42 142.87 318.75C147.31 317.32 152.35 315.85 156.87 314.75C163.77 313.07 175.42 310.28 184.25 308.67C193.15 307.05 203.24 305.52 212.25 304.67C223.08 303.64 239.5 302.83 249.25 302.5C256.13 302.26 264.33 302.47 270.75 302.67C276.2 302.83 282.32 303.17 287.75 303.67C294.83 304.31 305.14 305.27 313.25 306.54C323.13 308.1 338.88 311.25 347 312.99C351.86 314.03 357.24 315.57 362 316.99C367.38 318.6 373.8 320.62 379.25 322.62C385.58 324.96 393.54 328.1 400 330.99C405.88 333.63 412.38 336.85 418 339.99C423.27 342.94 429.34 346.83 434 349.99C437.97 352.69 442.5 356.16 446 358.99C449 361.42 453.13 365.02 455.01 367C455.99 368.04 456.78 369.52 457.25 370.87C457.75 372.33 457.99 374.35 458.01 375.75Z" />
+          </svg>
+          <h1>Helm OAuth Broker — Admin</h1>
+          ${renderEnvBadgeHtml(config.appEnv)}
+        </div>
         <p class="subtitle">Manage Firestore-backed OAuth 2.0 &amp; API Key providers for the Helm desktop app.</p>
       </div>
       <div class="header-actions">

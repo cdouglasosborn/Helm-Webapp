@@ -38,6 +38,7 @@ const isPlaceholderSecret = !envSecret || envSecret === 'replace-with-a-long-ran
 const signingSecret = isPlaceholderSecret ? randomBytes(32).toString('hex') : envSecret;
 
 const optionalEnvKeys = [
+  'APP_ENV',
   'APP_BASE_URL',
   'DEFAULT_CALLBACK_PORT',
   'DEFAULT_CURRENCY',

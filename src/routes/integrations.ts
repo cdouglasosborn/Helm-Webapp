@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { config, renderEnvBadgeHtml } from '../config.js';
 import {
   INTEGRATIONS,
   INTEGRATION_CATEGORIES,
@@ -34,6 +35,7 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
       <a href="/" class="brand-lockup" aria-label="helm home">
         <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
         <span class="brand-wordmark-text">helm</span>
+        ${renderEnvBadgeHtml(config.appEnv)}
       </a>
 
       <nav class="site-nav" aria-label="Primary">
@@ -95,6 +97,7 @@ function renderSharedFooter(): string {
         <a href="/" class="brand-lockup sm" aria-label="helm home">
           <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
           <span class="brand-wordmark-text">helm</span>
+          ${renderEnvBadgeHtml(config.appEnv)}
         </a>
         <p class="footer-tagline">Warm, local-first time-blocking and focus workspace for macOS, Windows, and Linux — with Captain Pip by your side.</p>
       </div>

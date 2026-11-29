@@ -1,11 +1,13 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Express, type NextFunction, type Request, type Response } from 'express';
-import { config } from './config.js';
+import { config, renderEnvBadgeHtml } from './config.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthApiRouter } from './routes/auth.js';
 import { createBillingApiRouter, createStripeWebhookHandler } from './routes/billing.js';
 import { createCloudSyncApiRouter } from './routes/cloudSync.js';
+import { createCompareRouter } from './routes/compare.js';
 import { createDownloadsRouter } from './routes/downloads.js';
 import { createIntegrationsRouter } from './routes/integrations.js';
 import { createOAuthRouter } from './routes/oauth.js';
@@ -91,17 +93,63 @@ export function createApp(): Express {
     });
   });
 
-  // Public marketing landing page, login, pricing, billing return pages & 37 integration pages
+  // Helper to serve static HTML with non-production env badge injected into .brand-lockup logos
+  const sendHtmlPage = (res: Response, filePath: string, statusCode = 200): void => {
+    const badgeHtml = renderEnvBadgeHtml(config.appEnv);
+    if (!badgeHtml) {
+      res.status(statusCode).sendFile(filePath);
+      return;
+    }
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      const injected = raw.replace(
+        /(<span class="brand-wordmark-text">helm<\/span>)/g,
+        `$1${badgeHtml}`,
+      );
+      res.setHeader('Cache-Control', 'no-cache');
+      res.status(statusCode).type('html').send(injected);
+    } catch {
+      res.status(statusCode).sendFile(filePath);
+    }
+  };
+
+  // Public marketing landing page, login, pricing, billing return pages, comparisons & 37 integration pages
   const landingRouter = Router();
   landingRouter.use('/integrations', createIntegrationsRouter());
+  landingRouter.use('/compare', createCompareRouter());
+  landingRouter.get('/', (_req: Request, res: Response) => {
+    sendHtmlPage(res, path.join(publicDir, 'index.html'));
+  });
   landingRouter.get('/login', (_req: Request, res: Response) => {
-    res.sendFile(path.join(publicDir, 'login.html'));
+    sendHtmlPage(res, path.join(publicDir, 'login.html'));
   });
   landingRouter.get('/billing', (_req: Request, res: Response) => {
-    res.sendFile(path.join(publicDir, 'billing.html'));
+    sendHtmlPage(res, path.join(publicDir, 'billing.html'));
   });
   landingRouter.get('/billing/success', (_req: Request, res: Response) => {
-    res.sendFile(path.join(publicDir, 'billing-success.html'));
+    sendHtmlPage(res, path.join(publicDir, 'billing-success.html'));
+  });
+  // Inject env badge on any other static HTML pages (pricing, privacy, terms, etc.) when non-prod
+  landingRouter.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' || config.appEnv === 'production') {
+      next();
+      return;
+    }
+    const cleanPath = req.path.replace(/^\/+/, '');
+    if (!cleanPath || cleanPath.includes('..')) {
+      next();
+      return;
+    }
+    const candidates = cleanPath.endsWith('.html')
+      ? [path.join(publicDir, cleanPath)]
+      : [path.join(publicDir, `${cleanPath}.html`)];
+    for (const candidate of candidates) {
+      if (candidate.startsWith(publicDir + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        sendHtmlPage(res, candidate);
+        return;
+      }
+    }
+    next();
   });
   landingRouter.use(
     express.static(publicDir, {

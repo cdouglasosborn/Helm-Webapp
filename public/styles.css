@@ -251,6 +251,34 @@ kbd {
   font-size: 1.4rem;
 }
 
+.helm-env-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.44rem;
+  border-radius: 9999px;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.helm-env-badge--dev {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.helm-env-badge--staging {
+  background: rgba(249, 115, 22, 0.14);
+  color: #c2410c;
+  border-color: rgba(249, 115, 22, 0.35);
+}
+
 .site-nav {
   display: flex;
   align-items: center;
@@ -3890,6 +3918,756 @@ body.is-mobile-device .os-alt-links {
   }
 
   .footer-grid.footer-grid-5 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   8. Comparison Pages (/compare & /compare/:slug)
+   Sunsama-inspired elevated comparison matrix in Helm's warm editorial palette
+   ========================================================================== */
+
+.cmp-hero-stage {
+  padding-block: clamp(3rem, 6vw, 4.75rem) clamp(2.75rem, 5vw, 4rem);
+  background:
+    radial-gradient(68% 58% at 15% 0%, rgba(254, 240, 206, 0.72) 0%, transparent 72%),
+    radial-gradient(58% 55% at 88% 8%, rgba(253, 218, 179, 0.56) 0%, transparent 70%),
+    linear-gradient(180deg, #fcf6eb 0%, var(--paper) 100%);
+  border-block-end: 1px solid var(--border);
+}
+
+.cmp-hero-header {
+  text-align: center;
+  max-inline-size: 760px;
+  margin-inline: auto;
+  margin-block-end: clamp(2rem, 4vw, 3rem);
+}
+
+.cmp-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--gold-border);
+  background: rgba(255, 255, 255, 0.78);
+  color: #b4690e;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  margin-block-end: 1rem;
+}
+
+.cmp-hero-header h1.editorial-display {
+  margin: 0 0 0.9rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 4.8vw, 3.45rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.cmp-hero-sub {
+  margin: 0 auto 1.4rem;
+  max-inline-size: 62ch;
+  font-size: 1.04rem;
+  color: var(--ink-soft);
+}
+
+.cmp-hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-end: 1.5rem;
+}
+
+.cmp-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-block-start: 1.15rem;
+}
+
+.cmp-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.42rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cmp-pill:hover {
+  border-color: var(--navy);
+  color: var(--ink);
+}
+
+.cmp-pill.is-active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Main rounded comparison card (Sunsama-inspired matrix + attached warm banner) */
+.cmp-card {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.cmp-table-scroll {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.cmp-table-scroll:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: -2px;
+}
+
+.cmp-matrix-table {
+  inline-size: 100%;
+  min-inline-size: 860px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+}
+
+.cmp-matrix-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+}
+
+.cmp-matrix-table thead th {
+  padding: 1.25rem 0.9rem 1.05rem;
+  background: var(--surface);
+  border-block-end: 1px solid var(--border);
+  vertical-align: bottom;
+}
+
+.cmp-matrix-table tbody th,
+.cmp-matrix-table tbody td {
+  padding: 0.95rem 0.9rem;
+  border-block-end: 1px solid #f0ebe2;
+  vertical-align: middle;
+}
+
+.cmp-matrix-table tbody tr:last-child th,
+.cmp-matrix-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.cmp-matrix-table tbody th.cmp-col-feature,
+.cmp-matrix-table thead th.cmp-corner-th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  background: var(--surface);
+  min-inline-size: 265px;
+  max-inline-size: 320px;
+  padding-inline-start: 1.5rem;
+}
+
+.cmp-matrix-table thead th.cmp-corner-th {
+  z-index: 4;
+}
+
+.cmp-feature-name {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.cmp-feature-detail {
+  display: block;
+  margin-block-start: 0.18rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.38;
+}
+
+/* Signature highlighted Helm column */
+.cmp-matrix-table .cmp-col-helm {
+  background: linear-gradient(180deg, #fffdf8 0%, #fef9ee 100%);
+  text-align: center;
+  min-inline-size: 132px;
+  box-shadow: 6px 0 18px -10px rgba(28, 25, 23, 0.14);
+  position: relative;
+  z-index: 1;
+}
+
+.cmp-matrix-table thead th.cmp-col-helm {
+  background: linear-gradient(180deg, #fffaf0 0%, #fef6e4 100%);
+  border-block-end-color: var(--gold-border);
+}
+
+.cmp-helm-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.cmp-helm-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cmp-helm-wordmark {
+  font-family: var(--font-brand);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+
+.cmp-helm-price {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #9a6209;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+}
+
+/* Competitor columns */
+.cmp-col-comp {
+  text-align: center;
+  min-inline-size: 112px;
+}
+
+.cmp-col-comp.is-focused-comp {
+  background: rgba(248, 245, 239, 0.55);
+}
+
+.cmp-comp-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--ink);
+  transition: opacity 140ms ease;
+}
+
+.cmp-comp-head:hover {
+  opacity: 0.78;
+}
+
+.cmp-comp-logo {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--comp-accent, var(--navy)) 12%, white);
+  color: var(--comp-accent, var(--navy));
+  font-weight: 800;
+  font-size: 0.82rem;
+  border: 1px solid color-mix(in srgb, var(--comp-accent, var(--navy)) 24%, transparent);
+}
+
+.cmp-comp-logo.lg {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 11px;
+  font-size: 1.05rem;
+}
+
+.cmp-comp-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.cmp-comp-price {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Circular check & X badges (Sunsama-inspired scannability) */
+.cmp-cell-inner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.cmp-badge {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 999px;
+}
+
+.cmp-badge.is-yes {
+  background: linear-gradient(135deg, #f09528 0%, #d97706 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.24);
+}
+
+.cmp-badge.is-yes.is-helm {
+  background: linear-gradient(135deg, #e59a16 0%, #c97209 100%);
+  box-shadow: 0 3px 9px rgba(217, 146, 22, 0.34);
+}
+
+.cmp-badge.is-no {
+  background: #edeae4;
+  color: #a19b92;
+}
+
+.cmp-cell-note {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Attached Warm CTA Banner (bottom of comparison card) */
+.cmp-card-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.15rem 1.5rem;
+  padding: 1.35rem 1.75rem;
+  background: linear-gradient(105deg, #c9730c 0%, #e0911b 52%, #e66b38 100%);
+  color: #ffffff;
+}
+
+.cmp-banner-kicker {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+  margin-block-end: 0.2rem;
+}
+
+.cmp-banner-copy p {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cmp-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.cmp-banner-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.7rem 1.35rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #b45309;
+  font-weight: 800;
+  font-size: 0.92rem;
+  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.14);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.cmp-banner-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.2);
+}
+
+.cmp-banner-link {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Responsive stacked layout via @container (modern-web-guidance: responsive-table) */
+@container (width < 640px) {
+  .cmp-matrix-table {
+    min-inline-size: 0;
+  }
+
+  .cmp-matrix-table,
+  .cmp-matrix-table thead,
+  .cmp-matrix-table tbody,
+  .cmp-matrix-table tr,
+  .cmp-matrix-table th,
+  .cmp-matrix-table td {
+    display: block;
+  }
+
+  .cmp-matrix-table thead {
+    display: none;
+  }
+
+  .cmp-matrix-table tbody tr {
+    margin-block-end: 0.9rem;
+    border-block-end: 1px solid var(--border-strong);
+  }
+
+  .cmp-matrix-table tbody th.cmp-col-feature {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    max-inline-size: none;
+    min-inline-size: 0;
+    padding: 0.85rem 1rem;
+    background: var(--paper-alt);
+    border-block-end: 1px solid var(--border);
+  }
+
+  .cmp-matrix-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+    text-align: end;
+    box-shadow: none;
+  }
+
+  .cmp-matrix-table tbody td::before {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .cmp-matrix-table tbody td:nth-child(2)::before {
+    content: var(--cmp-label-2);
+    color: #9a6209;
+  }
+  .cmp-matrix-table tbody td:nth-child(3)::before { content: var(--cmp-label-3); }
+  .cmp-matrix-table tbody td:nth-child(4)::before { content: var(--cmp-label-4); }
+  .cmp-matrix-table tbody td:nth-child(5)::before { content: var(--cmp-label-5); }
+  .cmp-matrix-table tbody td:nth-child(6)::before { content: var(--cmp-label-6); }
+  .cmp-matrix-table tbody td:nth-child(7)::before { content: var(--cmp-label-7); }
+
+  .cmp-cell-inner {
+    flex-direction: row-reverse;
+    gap: 0.45rem;
+  }
+}
+
+/* Three Pillars & Hub Cards */
+.cmp-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cmp-pillar-card {
+  padding: 1.6rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+}
+
+.cmp-pillar-tag {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9a6209;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  padding: 0.18rem 0.65rem;
+  margin-block-end: 0.75rem;
+}
+
+.cmp-pillar-card h3 {
+  margin: 0 0 0.55rem;
+  font-size: 1.12rem;
+}
+
+.cmp-pillar-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.cmp-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1.15rem;
+}
+
+.cmp-hub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1.45rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cmp-hub-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.cmp-hub-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: 0.2rem;
+}
+
+.cmp-price-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--paper-alt);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+}
+
+.cmp-hub-card h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.cmp-hub-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  flex: 1;
+}
+
+.cmp-hub-link {
+  margin-block-start: 0.4rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #b45309;
+}
+
+/* Individual Comparison Detail Page Sections */
+.cmp-verdict-box {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 2rem;
+  align-items: center;
+  padding: clamp(1.6rem, 3.5vw, 2.4rem);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.cmp-verdict-copy h2 {
+  margin: 0.35rem 0 0.75rem;
+}
+
+.cmp-verdict-copy p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.96rem;
+}
+
+.cmp-price-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cmp-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.cmp-price-row.is-helm {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
+.cmp-price-row strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--ink);
+}
+
+.cmp-price-row span {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.cmp-price-figure {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #9a6209;
+  white-space: nowrap;
+}
+
+.cmp-price-figure small {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cmp-price-figure.is-muted {
+  color: var(--ink-soft);
+}
+
+.cmp-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cmp-diff-card {
+  padding: 1.5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+}
+
+.cmp-diff-card h3 {
+  margin: 0 0 1rem;
+  font-size: 1.06rem;
+}
+
+.cmp-diff-columns {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.cmp-diff-side {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.cmp-diff-side.is-helm {
+  background: var(--gold-soft);
+  border-color: var(--gold-border);
+}
+
+.cmp-diff-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--navy);
+  margin-block-end: 0.35rem;
+}
+
+.cmp-diff-side p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.cmp-fit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cmp-fit-card {
+  padding: 1.6rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.cmp-fit-card.is-helm {
+  border-color: var(--gold-border);
+  background: linear-gradient(180deg, #fffdf8 0%, var(--surface) 100%);
+}
+
+.cmp-fit-card h3 {
+  margin: 0 0 0.85rem;
+  font-size: 1.12rem;
+}
+
+.cmp-fit-card ul {
+  margin: 0;
+  padding-inline-start: 1.15rem;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.cmp-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.cmp-step-card {
+  padding: 1.5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.cmp-step-num {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-block-end: 0.45rem;
+}
+
+.cmp-step-card h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.02rem;
+}
+
+.cmp-step-card p {
+  margin: 0;
+  font-size: 0.89rem;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 960px) {
+  .cmp-pillars-grid,
+  .cmp-steps-grid,
+  .cmp-verdict-box,
+  .cmp-diff-grid,
+  .cmp-fit-grid {
     grid-template-columns: 1fr;
   }
 }

@@ -1,10 +1,13 @@
 import 'dotenv/config';
 import type { CurrencyPricingConfig, SupportedCurrency } from './types.js';
 
+export type AppEnv = 'dev' | 'staging' | 'production';
+
 export interface AppConfig {
   port: number;
   defaultCallbackPort: number;
   nodeEnv: string;
+  appEnv: AppEnv;
   isProd: boolean;
   stateSigningSecret: string;
   adminUser: string;
@@ -76,11 +79,32 @@ const usdStripeMonthly =
 const usdStripeAnnual =
   process.env.STRIPE_PRICE_PRO_USD_ANNUAL ?? process.env.STRIPE_PRICE_PRO_ANNUAL ?? '';
 
+function parseAppEnv(rawAppEnv: string | undefined, nodeEnv: string, appBaseUrl: string): AppEnv {
+  const normalized = rawAppEnv?.trim().toLowerCase();
+  if (normalized === 'dev' || normalized === 'development') return 'dev';
+  if (normalized === 'staging' || normalized === 'stage') return 'staging';
+  if (normalized === 'prod' || normalized === 'production') return 'production';
+  if (appBaseUrl.toLowerCase().includes('staging')) return 'staging';
+  return nodeEnv === 'production' ? 'production' : 'dev';
+}
+
+export function renderEnvBadgeHtml(env: AppEnv = config.appEnv): string {
+  if (env === 'production') return '';
+  const isDev = env === 'dev';
+  const label = isDev ? 'DEV' : 'STAGING';
+  const title = isDev ? 'Helm Development environment' : 'Helm Staging environment';
+  return `<span class="helm-env-badge helm-env-badge--${env}" data-env="${env}" title="${title}">${label}</span>`;
+}
+
+const resolvedNodeEnv = process.env.NODE_ENV ?? 'development';
+const resolvedAppBaseUrl = (process.env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+
 export const config: AppConfig = {
   port: parsePort(process.env.PORT, 8080),
   defaultCallbackPort: parsePort(process.env.DEFAULT_CALLBACK_PORT, 13791),
-  nodeEnv: process.env.NODE_ENV ?? 'development',
-  isProd: process.env.NODE_ENV === 'production',
+  nodeEnv: resolvedNodeEnv,
+  appEnv: parseAppEnv(process.env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl),
+  isProd: resolvedNodeEnv === 'production',
   stateSigningSecret: process.env.STATE_SIGNING_SECRET ?? '',
   adminUser: process.env.ADMIN_USER ?? '',
   adminPassword: process.env.ADMIN_PASSWORD ?? '',
