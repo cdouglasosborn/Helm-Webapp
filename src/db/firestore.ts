@@ -21,10 +21,42 @@ export const PROVIDER_CONNECTIONS_COLLECTION = 'provider_connections';
 
 let firestoreInstance: Firestore | null = null;
 
+function parseFirestoreServiceAccount(
+  raw: string,
+): { project_id?: string; client_email?: string; private_key?: string } | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const jsonText = trimmed.startsWith('{')
+      ? trimmed
+      : Buffer.from(trimmed, 'base64').toString('utf8');
+    return JSON.parse(jsonText) as {
+      project_id?: string;
+      client_email?: string;
+      private_key?: string;
+    };
+  } catch (err) {
+    console.error('[firestore] Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:', err);
+    return null;
+  }
+}
+
 export function getFirestore(): Firestore {
   if (!firestoreInstance) {
+    const serviceAccount = parseFirestoreServiceAccount(config.firebaseServiceAccountJson);
+    const projectId =
+      config.gcpProjectId || serviceAccount?.project_id || config.firebaseProjectId || undefined;
+    const credentials =
+      serviceAccount?.client_email && serviceAccount?.private_key
+        ? {
+            client_email: serviceAccount.client_email,
+            private_key: serviceAccount.private_key,
+          }
+        : undefined;
+
     firestoreInstance = new Firestore({
-      ...(config.gcpProjectId ? { projectId: config.gcpProjectId } : {}),
+      ...(projectId ? { projectId } : {}),
+      ...(credentials ? { credentials } : {}),
       ...(config.firestoreDatabaseId ? { databaseId: config.firestoreDatabaseId } : {}),
       ignoreUndefinedProperties: true,
     });

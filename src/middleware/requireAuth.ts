@@ -27,15 +27,26 @@ export async function requireAuth(
     return;
   }
 
+  let profile;
   try {
-    const profile = await verifyFirebaseIdToken(token);
-    req.authUser = await upsertUserProfile(profile);
-    next();
+    profile = await verifyFirebaseIdToken(token);
   } catch (err) {
     console.warn('[requireAuth] Token verification failed:', err instanceof Error ? err.message : err);
     res.status(401).json({
       error: 'invalid_token',
       message: 'Your session has expired or is invalid. Please sign in again.',
+    });
+    return;
+  }
+
+  try {
+    req.authUser = await upsertUserProfile(profile);
+    next();
+  } catch (err) {
+    console.error('[requireAuth] User profile sync failed:', err instanceof Error ? err.message : err);
+    res.status(500).json({
+      error: 'profile_sync_failed',
+      message: 'Could not connect to Helm account storage. Please try again.',
     });
   }
 }

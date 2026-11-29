@@ -948,6 +948,7 @@
     let firebaseAuth = null;
     let authModule = null;
     let currentLicense = null;
+    let appHandoffStarted = false;
     let selectedCurrency = 'USD';
     let selectedInterval = 'annual';
     let pricingCatalog = {
@@ -1235,40 +1236,66 @@
     }
 
     async function completeAuthHandoff(user) {
-      setStatus('Finalizing secure sign-in...', 'info');
-      const idToken = await user.getIdToken(true);
-      const refreshToken = user.refreshToken || '';
-      storeWebSession(idToken, user.email || '');
-
       if (isAppHandoffFlow) {
-        const res = await fetch('/api/auth/desktop-claim', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({
-            idToken,
-            refreshToken,
-            expiresIn: 3600,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.claimCode) {
-          throw new Error(data.message || 'Could not hand off sign-in to Helm.');
-        }
+        if (appHandoffStarted) return;
+        appHandoffStarted = true;
+        desktopContinueWrap.hidden = true;
+        upgradeSection.hidden = true;
+        subscriptionSection.hidden = true;
+        if (accountPlanPill) accountPlanPill.hidden = true;
+      }
 
-        const callbackUrl = isDesktopFlow
-          ? new URL(`http://127.0.0.1:${desktopPort}/auth/callback`)
-          : new URL(mobileRedirectUrl);
-        callbackUrl.searchParams.set('claim', data.claimCode);
-        if (desktopState) callbackUrl.searchParams.set('state', desktopState);
-        setStatus(
-          isMobileFlow ? 'Signed in! Returning to Helm Mobile...' : 'Signed in! Returning to Helm Desktop...',
-          'success',
-        );
-        window.location.href = callbackUrl.toString();
-        return;
+      setStatus(
+        isAppHandoffFlow
+          ? isMobileFlow
+            ? 'Signed in! Returning to Helm Mobile...'
+            : 'Signed in! Returning to Helm Desktop...'
+          : 'Finalizing secure sign-in...',
+        'info',
+      );
+
+      try {
+        const idToken = await user.getIdToken(true);
+        const refreshToken = user.refreshToken || '';
+        storeWebSession(idToken, user.email || '');
+
+        if (isAppHandoffFlow) {
+          const res = await fetch('/api/auth/desktop-claim', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({
+              idToken,
+              refreshToken,
+              expiresIn: 3600,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.claimCode) {
+            throw new Error(data.message || 'Could not hand off sign-in to Helm.');
+          }
+
+          const callbackUrl = isDesktopFlow
+            ? new URL(`http://127.0.0.1:${desktopPort}/auth/callback`)
+            : new URL(mobileRedirectUrl);
+          callbackUrl.searchParams.set('claim', data.claimCode);
+          if (desktopState) callbackUrl.searchParams.set('state', desktopState);
+          setStatus(
+            isMobileFlow ? 'Signed in! Returning to Helm Mobile...' : 'Signed in! Returning to Helm Desktop...',
+            'success',
+          );
+          window.location.href = callbackUrl.toString();
+          return;
+        }
+      } catch (err) {
+        if (isAppHandoffFlow) {
+          appHandoffStarted = false;
+          desktopContinueWrap.hidden = false;
+          if (continueDesktopBtn) continueDesktopBtn.disabled = false;
+        }
+        throw err;
       }
 
       if (isBillingRedirect) {
@@ -1340,7 +1367,25 @@
 
         authModule.onAuthStateChanged(firebaseAuth, async (user) => {
           if (user) {
-            if (!isAppHandoffFlow && isBillingRedirect) {
+            if (isAppHandoffFlow) {
+              headingEl.textContent = isMobileFlow ? 'Returning to Helm Mobile' : 'Returning to Helm Desktop';
+              subtitleEl.textContent = 'Completing secure sign-in — you will be returned to the app automatically.';
+              formPanel.style.display = 'none';
+              signedInPanel.style.display = 'block';
+              signedInEmailEl.textContent = user.email || user.displayName || 'Helm User';
+              if (accountPlanPill) accountPlanPill.hidden = true;
+              upgradeSection.hidden = true;
+              subscriptionSection.hidden = true;
+              desktopContinueWrap.hidden = true;
+              try {
+                await completeAuthHandoff(user);
+              } catch (err) {
+                setStatus(err instanceof Error ? err.message : 'Handoff failed. Please try again.', 'error');
+              }
+              return;
+            }
+
+            if (isBillingRedirect) {
               try {
                 const freshToken = await user.getIdToken();
                 storeWebSession(freshToken, user.email || '');
@@ -1353,7 +1398,6 @@
 
             // If redirected from /pricing with auto_checkout=1 while already signed in, send them right back with a fresh token
             if (
-              !isAppHandoffFlow &&
               explicitRedirect &&
               explicitRedirect.startsWith('/') &&
               !explicitRedirect.startsWith('//') &&
@@ -1374,13 +1418,15 @@
             formPanel.style.display = 'none';
             signedInPanel.style.display = 'block';
             signedInEmailEl.textContent = user.email || user.displayName || 'Helm User';
-            desktopContinueWrap.hidden = !isAppHandoffFlow;
+            if (accountPlanPill) accountPlanPill.hidden = false;
+            desktopContinueWrap.hidden = true;
 
             if (checkoutCanceled) {
               setStatus('Checkout was canceled. You can choose a plan anytime below.', 'info');
             }
             await loadAccountProfile(user);
           } else {
+            appHandoffStarted = false;
             clearStoredWebSession();
             signedInPanel.style.display = 'none';
             formPanel.style.display = 'block';
