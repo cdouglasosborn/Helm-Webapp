@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Express, type NextFunction, type Request, type Response } from 'express';
 import { config, renderEnvBadgeHtml } from './config.js';
+import { createCompressionMiddleware } from './middleware/compress.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthApiRouter } from './routes/auth.js';
 import { createBillingApiRouter, createStripeWebhookHandler } from './routes/billing.js';
@@ -67,6 +68,9 @@ export function createApp(): Express {
     express.raw({ type: 'application/json', limit: '256kb' }),
     createStripeWebhookHandler(),
   );
+
+  // Brotli/gzip compression for GET/HEAD text, HTML, CSS, JS, JSON, and SVG responses
+  app.use(createCompressionMiddleware());
 
   // Encrypted Cloud Sync & Backup API (allow larger JSON payload for tasks, calendar blocks, goals, focus/detour stats, settings & integrations)
   app.use('/api/cloud', express.json({ limit: '10mb' }), createCloudSyncApiRouter());
@@ -155,8 +159,18 @@ export function createApp(): Express {
     express.static(publicDir, {
       extensions: ['html'],
       setHeaders: (res, filePath) => {
-        if (/\.(html|css|js)$/i.test(filePath)) {
+        if (/\.(css|js)$/i.test(filePath)) {
+          const versionParam = res.req?.query?.v;
+          const isVersioned = typeof versionParam === 'string' && versionParam.length > 0;
+          if (config.isProd && isVersioned) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        } else if (/\.html$/i.test(filePath)) {
           res.setHeader('Cache-Control', 'no-cache');
+        } else if (/\.svg$/i.test(filePath) && config.isProd) {
+          res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
         } else if (config.isProd) {
           res.setHeader('Cache-Control', 'public, max-age=3600');
         }

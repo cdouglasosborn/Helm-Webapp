@@ -3,6 +3,34 @@
    Light, friendly, craft-driven (warm paper, espresso ink, nautical gold & navy)
    ========================================================================== */
 
+/* Metric-adjusted local font fallbacks to eliminate web-font swap CLS */
+@font-face {
+  font-family: "Newsreader Fallback";
+  src: local("Georgia"), local("Times New Roman");
+  size-adjust: 98.5%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 107%;
+  ascent-override: 94%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Nunito Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 100%;
+  ascent-override: 101%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: light;
   --paper: #faf8f4;
@@ -13,7 +41,7 @@
   --border-strong: #d4cbbd;
   --ink: #1c1917;
   --ink-soft: #44403c;
-  --muted: #78716c;
+  --muted: #5e5852;
   --navy: #1e293b;
   --navy-hover: #0f172a;
   --gold: #d99216;
@@ -23,7 +51,7 @@
   --violet: #6d28d9;
   --violet-soft: #f5f3ff;
   --violet-border: #ddd6fe;
-  --emerald: #059669;
+  --emerald: #047857;
   --emerald-soft: #ecfdf5;
   --rose: #e11d48;
   --rose-soft: #fff1f2;
@@ -36,9 +64,9 @@
   --shadow-md: 0 14px 36px rgba(28, 25, 23, 0.09);
   --shadow-lg: 0 24px 60px rgba(28, 25, 23, 0.13);
   --header-height: 4.5rem;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
-  --font-brand: "Nunito", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif;
+  --font-brand: "Nunito", "Nunito Fallback", "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 *,
@@ -1161,9 +1189,29 @@ kbd {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9a6209;
+  color: #7c4d05;
   margin-block-end: 0.55rem;
 }
+
+/* Defer layout/paint of strictly below-the-fold sections with placeholder heights */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 620px;
+}
+
+/* Reserve exact square space for Captain Pip SVG slots before JS hydration (zero CLS) */
+[data-pip-slot] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+}
+
+[data-pip-slot][data-pip-size="40"] { inline-size: 40px; block-size: 40px; }
+[data-pip-slot][data-pip-size="48"] { inline-size: 48px; block-size: 48px; }
+[data-pip-slot][data-pip-size="108"] { inline-size: 108px; block-size: 108px; }
+[data-pip-slot][data-pip-size="136"] { inline-size: 136px; block-size: 136px; }
 
 .section-header h2 {
   margin: 0 0 0.7rem;
@@ -2807,6 +2855,8 @@ kbd {
   border-block-start: 1px solid var(--border);
   padding-block: 3.5rem 2.25rem;
   background: var(--paper-alt);
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 340px;
 }
 
 .footer-grid {
@@ -5216,7 +5266,7 @@ body.is-mobile-device .os-alt-links {
   display: inline-block;
   font-family: var(--font-display);
   font-size: 1.4rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--gold);
   margin-block-end: 0.45rem;
 }

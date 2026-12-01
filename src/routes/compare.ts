@@ -305,8 +305,9 @@ function renderCompareHubPage(): string {
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261132" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261202" />
 </head>
 <body>
   ${renderSharedHeader()}
@@ -369,7 +370,7 @@ function renderCompareHubPage(): string {
   </main>
 
   ${renderSharedFooter()}
-  <script type="module" src="/site.js?v=20261132"></script>
+  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
 </body>
 </html>`;
 }
@@ -422,8 +423,9 @@ function renderCompetitorDetailPage(comp: CompetitorProfile): string {
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261132" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261202" />
 </head>
 <body>
   ${renderSharedHeader()}
@@ -536,7 +538,7 @@ function renderCompetitorDetailPage(comp: CompetitorProfile): string {
   </main>
 
   ${renderSharedFooter()}
-  <script type="module" src="/site.js?v=20261132"></script>
+  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
 </body>
 </html>`;
 }
