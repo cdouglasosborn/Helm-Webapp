@@ -14,7 +14,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261131" />
+  <link rel="stylesheet" href="/styles.css?v=20261201" />
 </head>
 
 <body>
@@ -299,7 +299,7 @@
         <div class="section-header centered">
           <span class="section-eyebrow">Focused Integrations</span>
           <h2 class="editorial-heading">Works with the tools already open on your screen.</h2>
-          <p>Free includes up to <strong>3 connected apps with 2-way sync</strong>. Pro unlocks them all.</p>
+          <p>Free includes <strong>1 primary calendar + unlimited .ics feeds + up to 2 read-only task imports</strong>. Pro unlocks 2-way sync across all apps.</p>
         </div>
 
         <div class="int-grid int-grid-top4">
@@ -479,6 +479,116 @@
       </div>
     </section>
 
+    <!-- 7. Zero-Fake-Data Social Proof (hydrated from src/data/testimonials.ts) -->
+    <!-- @social-proof:start -->
+    <section id="social-proof" class="section section-alt" aria-labelledby="social-proof-heading">
+      <div class="container">
+        <article class="founder-note-card">
+          <div class="founder-note-header">
+            <span class="section-eyebrow">Founder Note</span>
+            <h2 id="social-proof-heading" class="editorial-heading">Why we built Helm.</h2>
+          </div>
+
+          <div class="founder-note-body">
+            <p>
+              Most daily planners either feel like a second job to maintain or charge $20+/mo for a cloud-locked
+              wrapper around a browser tab. Helm started from a simpler goal: keep your real tasks, time blocks, and
+              gentle focus protection in one fast, local-first desktop app so you can finish meaningful work and close
+              your laptop at 5pm.
+            </p>
+            <p>
+              Your plans live in local SQLite on your machine by default, you supply your own AI key if you want AI at
+              all, and we will never invent star ratings or user numbers to fill this space. As early-access builders
+              share how Helm fits their days, their own words will live right here.
+            </p>
+          </div>
+
+          <footer class="founder-note-footer">
+            <div class="founder-note-byline">
+              <strong>Charles Douglas-Osborn</strong>
+              <span>Founder, Helm</span>
+            </div>
+            <a href="mailto:support@helmplanner.com?subject=Helm%20Early-Access%20Story" class="founder-feedback-link">
+              Share feedback or early-access story &rarr;
+            </a>
+          </footer>
+        </article>
+      </div>
+    </section>
+    <!-- @social-proof:end -->
+
+    <!-- 8. Free vs. Pro Clarity Comparison -->
+    <section id="pricing" class="section" aria-labelledby="pricing-comparison-heading">
+      <div class="container">
+        <div class="section-header centered">
+          <span class="section-eyebrow">Free vs. Pro</span>
+          <h2 id="pricing-comparison-heading" class="editorial-heading">Simple, honest pricing</h2>
+          <p>
+            Start on Helm Free forever, or try Helm Pro free for 30 days (no card upfront) —
+            <strong>£9/mo or £84/yr (£7/mo) inc. VAT</strong> &middot;
+            <strong>$12/mo or $108/yr ($9/mo)</strong>.
+          </p>
+        </div>
+
+        <div class="home-pricing-grid">
+          <article class="plan-card home-tier-card" aria-labelledby="home-free-tier-title">
+            <div class="home-tier-head">
+              <h3 id="home-free-tier-title">Helm Free</h3>
+              <p class="home-tier-summary">Everything you need for calm, local-first daily execution.</p>
+            </div>
+            <div class="plan-price">
+              <span class="plan-amount">£0 / $0</span>
+              <span class="plan-period">forever</span>
+            </div>
+            <p class="plan-note home-tier-note-muted">No account or credit card required &middot; Local Desktop</p>
+            <ul class="plan-list">
+              <li><span><strong>Desktop app</strong> (macOS, Windows &amp; Linux)</span></li>
+              <li><span><strong>1-Day &amp; 3-Day</strong> calendar views</span></li>
+              <li><span><strong>1 primary calendar</strong> with timeblocking + <strong>unlimited <code>.ics</code> feeds</strong> + up to <strong>2 read-only task imports</strong></span></li>
+              <li><span><strong>Single-task Voice Capture</strong> (<code>⌘⇧V</code>)</span></li>
+              <li><span><strong>TopBar &amp; Wrap-Up</strong> Monetary Focus ROI</span></li>
+              <li><span><strong>Browser Guard scheduling</strong>, Daily Distraction Allowance &amp; <strong>Sad Pip</strong></span></li>
+              <li><span><strong>Local SQLite storage</strong> + local <code>.db</code> backup</span></li>
+            </ul>
+          </article>
+
+          <article class="plan-card pro home-tier-card" aria-labelledby="home-pro-tier-title">
+            <span class="plan-badge">30-Day Free Trial</span>
+            <div class="home-tier-head">
+              <h3 id="home-pro-tier-title">Helm Pro</h3>
+              <p class="home-tier-summary">Full weekly planning, 2-way sync, Cloud Sync V3, and AI workflows.</p>
+            </div>
+            <div class="home-tier-pricing-stack">
+              <div class="plan-price">
+                <span class="plan-amount">£9<span class="home-tier-unit">/mo</span></span>
+                <span class="plan-period">or £84/yr (£7/mo) inc. VAT</span>
+              </div>
+              <div class="home-tier-alt-currency">
+                <strong>$12/mo</strong> or <strong>$108/yr</strong> ($9/mo) &middot; Founding Member:
+                <strong>£64/yr</strong> / <strong>$79/yr</strong> locked for life
+              </div>
+            </div>
+            <p class="plan-note">30-day free trial, no card upfront &middot; Cancel anytime</p>
+            <ul class="plan-list">
+              <li><span><strong>Everything in Helm Free</strong>, plus:</span></li>
+              <li><span><strong>5-Day &amp; 7-Day</strong> calendar views + <strong>1-click Auto Add</strong></span></li>
+              <li><span><strong>2-Way Sync</strong>, multi-account &amp; <strong>unlimited integrations</strong> + <strong>Slack Focus Status</strong> + <strong>Zapier</strong></span></li>
+              <li><span><strong>Encrypted Cross-Device Cloud Sync V3</strong> (Desktop + <strong>iOS/Android Mobile</strong> companion)</span></li>
+              <li><span><strong>Shield Mode</strong>, <strong>Calm Mode</strong> &amp; <strong>Captain&rsquo;s Lockdown</strong></span></li>
+              <li><span><strong>Weekly Patterns</strong> &amp; <strong>Historical/Season ROI</strong> + <strong>Quarterly Seasons</strong></span></li>
+              <li><span><strong>BYOK AI Workflows</strong> &amp; <strong>Multi-Task Voice Brain-Dump</strong></span></li>
+              <li><span><strong>Local MCP Server</strong></span></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="home-pricing-cta">
+          <a href="#download" class="btn btn-primary" data-mobile-email-cta>Download Helm for Free</a>
+          <a href="/pricing" class="hero-secondary-link">Compare full details &amp; Founding Member offer &rarr;</a>
+        </div>
+      </div>
+    </section>
+
     <!-- Concise 3-Question FAQ -->
     <section class="section section-alt" aria-labelledby="home-faq-heading">
       <div class="container">
@@ -491,26 +601,31 @@
           <details>
             <summary>Local vs. Cloud Sync — where does my data live?</summary>
             <p>
-              By default, Helm stores everything in a 100% local SQLite database on your computer and works completely
-              offline. Want to switch between work and home computers? Sign in and turn on optional encrypted
-              <strong>Cloud Sync</strong> anytime.
+              Helm Free stores everything in a 100% local SQLite database on your computer and works completely
+              offline (with opt-in local <code>.db</code> backups). Want cross-device sync? Upgrade to Helm Pro to
+              enable end-to-end encrypted <strong>Cloud Sync V3</strong> and the <strong>Helm Mobile</strong> companion
+              across Desktop, iOS, and Android.
             </p>
           </details>
           <details>
             <summary>What&rsquo;s included in Free vs. the 30-day Pro trial?</summary>
             <p>
-              Helm Free is free forever — including task planning, 1 &amp; 3-Day calendar, Mini timer with Captain Pip,
-              2-Minute Starts, ambient audio, and up to 3 connected integrations with 2-way sync. <br>
-              You can try Pro (all
-              apps, 5 &amp; 7-Day calendar, Auto Add, Shield Mode, AI Agents, Weekly Patterns) free for 30 days.
+              Helm Free is free forever — including 1-Day &amp; 3-Day calendar views, 1 primary calendar with
+              timeblocking, unlimited <code>.ics</code> feeds, up to 2 read-only task imports, single-task Voice Capture
+              (<code>⌘⇧V</code>), TopBar &amp; Wrap-Up Monetary Focus ROI, Browser Guard scheduling, Daily Distraction
+              Allowance &amp; Sad Pip, and local SQLite + <code>.db</code> backup. <br />
+              You can try Helm Pro (5 &amp; 7-Day views, 2-Way Sync across unlimited integrations + Slack + Zapier,
+              Cloud Sync V3 + Mobile companion, 1-click Auto Add, Shield Mode, Calm Mode &amp; Captain&rsquo;s Lockdown,
+              Weekly Patterns &amp; Quarterly Seasons, BYOK AI Workflows &amp; Multi-Task Voice Brain-Dump, and Local MCP
+              Server) free for 30 days with no card upfront.
             </p>
           </details>
           <details>
             <summary>Can I hide Captain Pip or turn off AI?</summary>
             <p>
               Yes to both. AI is 100% optional — Helm works completely without it, or you can connect Gemini, ChatGPT,
-              or Claude in Settings. You can also set Captain Pip to <strong>Full</strong>, <strong>Minimal</strong>, or
-              <strong>Quiet (Off)</strong> anytime.
+              or Claude with your own API key in Settings. You can also set Captain Pip to <strong>Full</strong>,
+              <strong>Minimal</strong>, or <strong>Quiet (Off)</strong> anytime.
             </p>
           </details>
         </div>

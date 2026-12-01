@@ -4867,3 +4867,220 @@ body.is-mobile-device .os-alt-links {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Homepage Social Proof / Founder Note & Free vs. Pro Clarity Comparison
+   ========================================================================== */
+
+.founder-note-card {
+  max-inline-size: 760px;
+  margin-inline: auto;
+  padding: clamp(1.75rem, 3.8vw, 2.75rem);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.founder-note-header h2 {
+  margin: 0;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  line-height: 1.14;
+  color: var(--ink);
+}
+
+.founder-note-body {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.founder-note-body p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.founder-note-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.5rem;
+  padding-block-start: 1.1rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.founder-note-byline {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.founder-note-byline strong {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.founder-note-byline span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.founder-feedback-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.founder-feedback-link:hover {
+  color: var(--violet);
+  text-decoration-color: var(--violet);
+}
+
+.testimonials-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.testimonials-grid.testimonials-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-inline-size: 880px;
+  margin-inline: auto;
+}
+
+.testimonial-card {
+  margin: 0;
+  padding: clamp(1.35rem, 2.5vw, 1.75rem);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.15rem;
+}
+
+.testimonial-quote {
+  margin: 0;
+}
+
+.testimonial-quote p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink);
+}
+
+.testimonial-meta {
+  display: grid;
+  gap: 0.15rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.testimonial-author {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.testimonial-role {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.home-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto auto 1fr;
+  gap: 1.5rem;
+  max-inline-size: 940px;
+  margin-inline: auto;
+}
+
+.home-tier-card {
+  grid-row: span 4;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-rows: subgrid;
+  gap: 0.9rem;
+  align-content: start;
+}
+
+.home-tier-head h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.home-tier-summary {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.home-tier-pricing-stack {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.home-tier-unit {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.home-tier-alt-currency {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.home-tier-alt-currency strong {
+  color: var(--ink);
+}
+
+.home-tier-note-muted {
+  color: var(--muted);
+}
+
+.home-pricing-cta {
+  margin-block-start: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .testimonials-grid,
+  .testimonials-grid.testimonials-grid--2 {
+    grid-template-columns: 1fr;
+  }
+
+  .home-pricing-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .home-tier-card {
+    grid-row: auto;
+    grid-template-rows: auto;
+  }
+}
