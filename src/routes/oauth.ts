@@ -12,12 +12,27 @@ import {
   recordProviderInterest,
 } from '../db/firestore.js';
 import {
+  buildOAuthCallbackRedirectUri,
+  resolveMinimalGoogleCalendarScopes,
+} from '../services/googleCalendarPolicy.js';
+import {
   OAuthUpstreamError,
   exchangeAuthorizationCode,
   refreshAccessToken,
 } from '../services/oauthExchange.js';
 import { signOAuthState, verifyOAuthState } from '../services/stateJwt.js';
 import type { OAuthProviderConfig } from '../types.js';
+
+export interface OAuthRouterDeps {
+  getProvider?: typeof getProvider;
+  recordProviderInterest?: typeof recordProviderInterest;
+  createClaimCode?: typeof createClaimCode;
+  createPkceVerifier?: typeof createPkceVerifier;
+  consumePkceVerifier?: typeof consumePkceVerifier;
+  exchangeAuthorizationCode?: typeof exchangeAuthorizationCode;
+  signOAuthState?: typeof signOAuthState;
+  verifyOAuthState?: typeof verifyOAuthState;
+}
 
 const startQuerySchema = z.object({
   provider: z
@@ -78,7 +93,10 @@ function generatePkcePair(): { codeVerifier: string; codeChallenge: string } {
   return { codeVerifier, codeChallenge };
 }
 
-function buildRedirectUri(req: Request, providerId: string): string {
+function buildRedirectUri(
+  req: Request,
+  provider: Pick<OAuthProviderConfig, 'id' | 'authorizeUrl'>,
+): string {
   const host = req.get('host');
   if (!host) {
     throw new Error('Missing Host header.');
@@ -86,7 +104,12 @@ function buildRedirectUri(req: Request, providerId: string): string {
 
   const isLocalHost = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
   const protocol = !config.isProd && isLocalHost ? req.protocol : 'https';
-  return `${protocol}://${host}/oauth/callback?provider=${encodeURIComponent(providerId)}`;
+  return buildOAuthCallbackRedirectUri({
+    protocol,
+    host,
+    providerId: provider.id,
+    authorizeUrl: provider.authorizeUrl,
+  });
 }
 
 function renderUnavailableProviderPage(provider: OAuthProviderConfig): string {
@@ -291,8 +314,17 @@ function renderApiKeyPage(options: {
 </html>`;
 }
 
-export function createOAuthRouter(): Router {
+export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
   const router = Router();
+  const loadProvider = deps.getProvider ?? getProvider;
+  const trackProviderInterest = deps.recordProviderInterest ?? recordProviderInterest;
+  const issueClaimCode = deps.createClaimCode ?? createClaimCode;
+  const storePkceVerifier = deps.createPkceVerifier ?? createPkceVerifier;
+  const takePkceVerifier = deps.consumePkceVerifier ?? consumePkceVerifier;
+  const exchangeCode = deps.exchangeAuthorizationCode ?? exchangeAuthorizationCode;
+  const signState = deps.signOAuthState ?? signOAuthState;
+  const verifyState = deps.verifyOAuthState ?? verifyOAuthState;
+
   router.use(express.urlencoded({ extended: false }));
 
   router.get('/start', async (req: Request, res: Response) => {
@@ -310,7 +342,7 @@ export function createOAuthRouter(): Router {
     const callbackPort = port ?? config.defaultCallbackPort;
 
     try {
-      const provider = await getProvider(providerId);
+      const provider = await loadProvider(providerId);
       if (!provider) {
         res.status(404).json({
           error: 'provider_not_found',
@@ -320,7 +352,7 @@ export function createOAuthRouter(): Router {
       }
 
       if (provider.authType === 'oauth2' && (!provider.clientId || !provider.clientSecret)) {
-        await recordProviderInterest(provider.id).catch((err) => {
+        await trackProviderInterest(provider.id).catch((err) => {
           console.error('[oauth/start] Failed to record provider interest:', err);
         });
         res.setHeader('Cache-Control', 'no-store');
@@ -337,7 +369,7 @@ export function createOAuthRouter(): Router {
       }
 
       if (provider.authType === 'api_key') {
-        const signedState = signOAuthState({ providerId, port: callbackPort, clientState });
+        const signedState = signState({ providerId, port: callbackPort, clientState });
         res.setHeader('Cache-Control', 'no-store');
         res.status(200).type('html').send(renderApiKeyPage({ provider, signedState }));
         return;
@@ -355,24 +387,29 @@ export function createOAuthRouter(): Router {
       let codeChallenge: string | undefined;
       if (provider.pkce) {
         const pair = generatePkcePair();
-        pkceId = await createPkceVerifier(providerId, pair.codeVerifier, config.stateTtlSeconds);
+        pkceId = await storePkceVerifier(providerId, pair.codeVerifier, config.stateTtlSeconds);
         codeChallenge = pair.codeChallenge;
       }
 
-      const signedState = signOAuthState({
+      const signedState = signState({
         providerId,
         port: callbackPort,
         clientState,
         pkceId,
       });
-      const redirectUri = buildRedirectUri(req, providerId);
+      const redirectUri = buildRedirectUri(req, provider);
+
+      const effectiveScopes =
+        provider.id === 'google_calendar'
+          ? resolveMinimalGoogleCalendarScopes(provider.scopes).scopes
+          : provider.scopes;
 
       const authorizeUrl = new URL(provider.authorizeUrl);
       authorizeUrl.searchParams.set('client_id', provider.clientId);
       authorizeUrl.searchParams.set('redirect_uri', redirectUri);
       authorizeUrl.searchParams.set('response_type', 'code');
-      if (provider.scopes.length > 0) {
-        authorizeUrl.searchParams.set('scope', provider.scopes.join(provider.scopeSeparator || ' '));
+      if (effectiveScopes.length > 0) {
+        authorizeUrl.searchParams.set('scope', effectiveScopes.join(provider.scopeSeparator || ' '));
       }
       authorizeUrl.searchParams.set('state', signedState);
 
@@ -481,7 +518,7 @@ export function createOAuthRouter(): Router {
 
     let stateClaims;
     try {
-      stateClaims = verifyOAuthState(signedState);
+      stateClaims = verifyState(signedState);
     } catch {
       res.status(400).json({
         error: 'invalid_state',
@@ -523,7 +560,7 @@ export function createOAuthRouter(): Router {
     }
 
     try {
-      const provider = await getProvider(providerId);
+      const provider = await loadProvider(providerId);
       if (!provider || !provider.enabled) {
         res.status(404).json({
           error: 'provider_not_found',
@@ -541,7 +578,7 @@ export function createOAuthRouter(): Router {
           });
           return;
         }
-        const verifier = await consumePkceVerifier(stateClaims.pkceId, providerId);
+        const verifier = await takePkceVerifier(stateClaims.pkceId, providerId);
         if (!verifier) {
           res.status(400).json({
             error: 'invalid_state',
@@ -552,9 +589,9 @@ export function createOAuthRouter(): Router {
         codeVerifier = verifier;
       }
 
-      const redirectUri = buildRedirectUri(req, providerId);
-      const tokens = await exchangeAuthorizationCode(provider, code, redirectUri, codeVerifier);
-      const { claimId } = await createClaimCode(providerId, tokens, config.claimTtlSeconds);
+      const redirectUri = buildRedirectUri(req, provider);
+      const tokens = await exchangeCode(provider, code, redirectUri, codeVerifier);
+      const { claimId } = await issueClaimCode(providerId, tokens, config.claimTtlSeconds);
 
       const desktopCallback = new URL(`http://127.0.0.1:${callbackPort}/callback`);
       desktopCallback.searchParams.set('claim_id', claimId);
