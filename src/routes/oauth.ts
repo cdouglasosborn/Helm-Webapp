@@ -16,8 +16,17 @@ import {
   exchangeAuthorizationCode,
   refreshAccessToken,
 } from '../services/oauthExchange.js';
+import { resolveAllowedProviderScopes } from '../services/googleScopes.js';
 import { signOAuthState, verifyOAuthState } from '../services/stateJwt.js';
 import type { OAuthProviderConfig } from '../types.js';
+
+export interface OAuthRouterDeps {
+  getProvider?: typeof getProvider;
+  recordProviderInterest?: typeof recordProviderInterest;
+  signOAuthState?: typeof signOAuthState;
+  verifyOAuthState?: typeof verifyOAuthState;
+  enableRestrictedGoogleScopes?: boolean;
+}
 
 const startQuerySchema = z.object({
   provider: z
@@ -291,8 +300,15 @@ function renderApiKeyPage(options: {
 </html>`;
 }
 
-export function createOAuthRouter(): Router {
+export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
   const router = Router();
+  const loadProvider = deps.getProvider ?? getProvider;
+  const trackProviderInterest = deps.recordProviderInterest ?? recordProviderInterest;
+  const signState = deps.signOAuthState ?? signOAuthState;
+  const verifyState = deps.verifyOAuthState ?? verifyOAuthState;
+  const isRestrictedGoogleEnabled = (): boolean =>
+    deps.enableRestrictedGoogleScopes ?? config.enableRestrictedGoogleScopes;
+
   router.use(express.urlencoded({ extended: false }));
 
   router.get('/start', async (req: Request, res: Response) => {
@@ -310,7 +326,7 @@ export function createOAuthRouter(): Router {
     const callbackPort = port ?? config.defaultCallbackPort;
 
     try {
-      const provider = await getProvider(providerId);
+      const provider = await loadProvider(providerId);
       if (!provider) {
         res.status(404).json({
           error: 'provider_not_found',
@@ -319,8 +335,20 @@ export function createOAuthRouter(): Router {
         return;
       }
 
+      const scopeCheck = resolveAllowedProviderScopes(provider, {
+        enableRestrictedGoogleScopes: isRestrictedGoogleEnabled(),
+      });
+      if (!scopeCheck.allowed) {
+        await trackProviderInterest(provider.id).catch((err) => {
+          console.error('[oauth/start] Failed to record provider interest:', err);
+        });
+        res.setHeader('Cache-Control', 'no-store');
+        res.status(403).type('html').send(renderUnavailableProviderPage(provider));
+        return;
+      }
+
       if (provider.authType === 'oauth2' && (!provider.clientId || !provider.clientSecret)) {
-        await recordProviderInterest(provider.id).catch((err) => {
+        await trackProviderInterest(provider.id).catch((err) => {
           console.error('[oauth/start] Failed to record provider interest:', err);
         });
         res.setHeader('Cache-Control', 'no-store');
@@ -337,7 +365,7 @@ export function createOAuthRouter(): Router {
       }
 
       if (provider.authType === 'api_key') {
-        const signedState = signOAuthState({ providerId, port: callbackPort, clientState });
+        const signedState = signState({ providerId, port: callbackPort, clientState });
         res.setHeader('Cache-Control', 'no-store');
         res.status(200).type('html').send(renderApiKeyPage({ provider, signedState }));
         return;
@@ -359,7 +387,7 @@ export function createOAuthRouter(): Router {
         codeChallenge = pair.codeChallenge;
       }
 
-      const signedState = signOAuthState({
+      const signedState = signState({
         providerId,
         port: callbackPort,
         clientState,
@@ -371,8 +399,8 @@ export function createOAuthRouter(): Router {
       authorizeUrl.searchParams.set('client_id', provider.clientId);
       authorizeUrl.searchParams.set('redirect_uri', redirectUri);
       authorizeUrl.searchParams.set('response_type', 'code');
-      if (provider.scopes.length > 0) {
-        authorizeUrl.searchParams.set('scope', provider.scopes.join(provider.scopeSeparator || ' '));
+      if (scopeCheck.scopes.length > 0) {
+        authorizeUrl.searchParams.set('scope', scopeCheck.scopes.join(provider.scopeSeparator || ' '));
       }
       authorizeUrl.searchParams.set('state', signedState);
 
@@ -407,7 +435,7 @@ export function createOAuthRouter(): Router {
 
     let stateClaims;
     try {
-      stateClaims = verifyOAuthState(parsed.data.state);
+      stateClaims = verifyState(parsed.data.state);
     } catch {
       res.status(400).json({
         error: 'invalid_state',
@@ -420,7 +448,7 @@ export function createOAuthRouter(): Router {
     const providerId = stateClaims.providerId;
 
     try {
-      const provider = await getProvider(providerId);
+      const provider = await loadProvider(providerId);
       if (!provider || !provider.enabled || provider.authType !== 'api_key') {
         res.status(404).json({
           error: 'provider_not_found',
@@ -481,7 +509,7 @@ export function createOAuthRouter(): Router {
 
     let stateClaims;
     try {
-      stateClaims = verifyOAuthState(signedState);
+      stateClaims = verifyState(signedState);
     } catch {
       res.status(400).json({
         error: 'invalid_state',
@@ -523,11 +551,24 @@ export function createOAuthRouter(): Router {
     }
 
     try {
-      const provider = await getProvider(providerId);
+      const provider = await loadProvider(providerId);
       if (!provider || !provider.enabled) {
         res.status(404).json({
           error: 'provider_not_found',
           message: `OAuth provider "${providerId}" is not configured or disabled.`,
+        });
+        return;
+      }
+
+      const scopeCheck = resolveAllowedProviderScopes(provider, {
+        enableRestrictedGoogleScopes: isRestrictedGoogleEnabled(),
+      });
+      if (!scopeCheck.allowed) {
+        res.status(403).json({
+          error: 'restricted_scope_disabled',
+          message:
+            scopeCheck.reason ??
+            `OAuth provider "${providerId}" is disabled while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
         });
         return;
       }
@@ -634,11 +675,24 @@ export function createOAuthRouter(): Router {
     const { provider: providerId, refresh_token: refreshToken } = parsed.data;
 
     try {
-      const provider = await getProvider(providerId);
+      const provider = await loadProvider(providerId);
       if (!provider || !provider.enabled) {
         res.status(404).json({
           error: 'provider_not_found',
           message: `OAuth provider "${providerId}" is not configured or disabled.`,
+        });
+        return;
+      }
+
+      const scopeCheck = resolveAllowedProviderScopes(provider, {
+        enableRestrictedGoogleScopes: isRestrictedGoogleEnabled(),
+      });
+      if (!scopeCheck.allowed) {
+        res.status(403).json({
+          error: 'restricted_scope_disabled',
+          message:
+            scopeCheck.reason ??
+            `OAuth provider "${providerId}" is disabled while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
         });
         return;
       }
