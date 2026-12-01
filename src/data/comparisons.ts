@@ -85,16 +85,16 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
       {
         title: 'Transparent Pricing & Free Forever Tier',
         helmPoint:
-          'Helm Free is $0 forever (including 3 integrations with 2-way sync, Daily Plan, Wrap Up, Mini HUD & Browser Guard). Helm Pro is $12/mo annual with a 30-day free trial.',
+          'Helm Free is $0 forever (including 1 primary calendar, .ics feeds, 2 read-only task imports, single-task voice capture, live monetary Focus ROI, Daily Plan, Wrap Up, Mini HUD & Browser Guard). Helm Pro is $9/mo annual ($12/mo monthly, or $79/yr Founding Member) with a 30-day free trial.',
         competitorPoint:
           'Starts at $16/mo billed annually ($20/mo monthly) with a 14-day trial and no free tier.',
       },
     ],
     chooseHelmIf: [
       'You want guided Daily Planning, Wrap Up Day, and Begin Again — plus active app-drift and browser distraction blocking.',
-      'You prefer a local-first desktop app that works offline with optional end-to-end encrypted Cloud Sync.',
-      'You want to bring your own AI (Google Gemini, ChatGPT, or Claude) — or use zero AI at all.',
-      'You want a generous Free Forever plan or Pro at $12/mo instead of $16–$20/mo.',
+      'You prefer a local-first desktop app that works offline with Pro end-to-end encrypted Cloud Sync V3 & Mobile companion.',
+      'You want to bring your own AI (Google Gemini, ChatGPT, or Claude) with zero AI credit caps — or use zero AI at all.',
+      'You want a generous Free Forever plan or Pro at $9/mo annual instead of $16–$20/mo.',
     ],
     chooseCompetitorIf: [
       'You prefer a browser-first web app with a dedicated team-channel alignment view.',
@@ -159,7 +159,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
       {
         title: 'Dramatically Lower Cost & No Subscription Lock-In',
         helmPoint:
-          'Free Forever plan with 3 2-way integrations, or Helm Pro at $12/mo annual ($15/mo monthly) with a 30-day free trial.',
+          'Free Forever plan, or Helm Pro at $9/mo annual ($12/mo monthly — fair billing with no 2× penalty) and a 30-day free trial.',
         competitorPoint:
           'Costs $19/mo billed annually ($34/mo billed monthly) with a 7-day trial and no free plan.',
       },
@@ -359,9 +359,9 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
           'No guided morning planning ritual, end-of-day shutdown, or anti-procrastination next-step picker.',
       },
       {
-        title: 'Works With Todoist via Native 2-Way Sync',
+        title: 'Works With Todoist via Native Integration',
         helmPoint:
-          'Already have years of projects in Todoist? Connect Todoist in 1 click (included in Helm Free!) to time-block and complete Todoist tasks right inside Helm.',
+          'Already have years of projects in Todoist? Connect Todoist in 1 click (read-only import on Free, 2-way sync on Pro) to time-block Todoist tasks right inside Helm.',
         competitorPoint:
           'Standalone task manager without built-in focus HUD, app-drift shield, or browser feed blocker.',
       },
@@ -376,8 +376,8 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
     migrationSteps: [
       {
         step: '01',
-        title: 'Connect Todoist with 2-way sync (free)',
-        body: 'No painful export needed — sign in with Todoist inside Helm Settings → Integrations and your tasks sync both ways automatically.',
+        title: 'Connect Todoist in 1 click',
+        body: 'No painful export needed — sign in with Todoist inside Helm Settings → Integrations to import tasks on Free, or enable 2-way sync on Helm Pro.',
       },
       {
         step: '02',
@@ -396,7 +396,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
 export const COMPARISON_MATRIX: MatrixRow[] = [
   {
     feature: 'Free Forever plan',
-    detail: 'Full local workspace + 3 two-way integrations at $0',
+    detail: 'Local workspace + 1 primary calendar + .ics + 2 read-only task imports at $0',
     helm: { status: 'yes', note: 'Free forever' },
     competitors: {
       sunsama: { status: 'no' },

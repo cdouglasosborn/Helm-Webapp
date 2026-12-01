@@ -7,13 +7,13 @@
   <title>Pricing — helm Free Forever vs. Helm Pro (30-Day Trial)</title>
   <meta
     name="description"
-    content="Simple, transparent pricing for Helm. Start free forever (including 3 integrations with 2-way sync), or unlock all 37 integrations, Shield Mode, and AI Agents with Helm Pro ($12/mo annual, 30-day free trial)."
+    content="Simple, transparent pricing for Helm. Start free forever (1 primary calendar, .ics feeds, 2 read-only task imports, single-task voice capture & live monetary Focus ROI), or unlock Helm Pro ($9/mo billed annually, $12/mo monthly, or $79/yr Founding Member) with 30-day free trial."
   />
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261130" />
+  <link rel="stylesheet" href="/styles.css?v=20261201" />
 </head>
 <body>
   <header class="site-header" id="site-header">
@@ -79,17 +79,17 @@
       <div class="container">
         <div class="eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          30-Day Free Trial &middot; Secured by Stripe &middot; Up to 3 Devices
+          30-Day Free Trial &middot; Secured by Stripe &middot; Up to 5 Devices
         </div>
         <h1>Simple pricing for calmer workdays.</h1>
         <p class="hero-sub">
-          Start free forever — no card required. Run privately on your computer or turn on Cloud Sync across devices. Upgrade to Pro anytime for less than half the price of Sunsama or Akiflow.
+          Start free forever — no card required. Run privately on your computer, or upgrade to Helm Pro for Encrypted Cloud Sync V3, Helm Mobile, 2-way sync across 37 apps, AI workflows, and Local MCP — at half the price of Sunsama or Akiflow.
         </p>
 
         <div class="pricing-controls">
           <div class="billing-toggle" role="group" aria-label="Billing interval">
             <button type="button" data-billing-interval="annual" aria-pressed="true">
-              Annual <span class="save-badge" id="annual-save-badge">Save 20%</span>
+              Annual <span class="save-badge" id="annual-save-badge">Save 25%</span>
             </button>
             <button type="button" data-billing-interval="monthly" aria-pressed="false">
               Monthly
@@ -118,11 +118,31 @@
             </div>
           </div>
         </div>
+
+        <p class="fair-billing-note" id="fair-billing-note">
+          Fair monthly billing: no 2&times; lock-in penalty. Try Pro free for 30 days, pay monthly if you prefer flexibility, or save 25% annually.
+        </p>
       </div>
     </section>
 
     <section id="plans" class="section" style="padding-block-start:1rem">
       <div class="container">
+        <!-- Founding Member Launch Offer Banner -->
+        <aside class="founding-offer-banner scroll-reveal" id="founding-offer-banner" aria-label="Founding Member Launch Offer">
+          <div class="founding-offer-copy">
+            <span class="founding-pill">Launch Offer &middot; First 500 Buyers</span>
+            <h2>Founding Member Annual &mdash; <span id="founding-price-headline">$79/yr</span> <span class="founding-lock-note">locked for life</span></h2>
+            <p id="founding-price-sub">
+              Every Helm Pro feature across up to 5 Desktop &amp; Mobile devices for <strong id="founding-monthly-equiv">$6.58/mo</strong> &mdash; grandfathered forever for early adopters.
+            </p>
+          </div>
+          <div class="founding-offer-cta">
+            <a href="/billing?interval=founding" id="founding-checkout-link" class="btn btn-gold">
+              Claim Founding Offer
+            </a>
+          </div>
+        </aside>
+
         <div class="pricing-grid">
           <!-- Free Plan -->
           <article class="plan-card scroll-reveal">
@@ -134,15 +154,15 @@
               <span class="plan-amount" id="free-price-amount">$0</span>
               <span class="plan-period">forever</span>
             </div>
-            <p class="plan-note" style="color:var(--muted)">No account or credit card required</p>
+            <p class="plan-note" style="color:var(--muted)">No account or credit card required &middot; Local Desktop + opt-in local backup</p>
             <ul class="plan-list">
               <li><span>Task Planner (Today, Tomorrow, Backlog, Done) &amp; rapid-add tokens</span></li>
-              <li><span>1-Day &amp; 3-Day Time-Blocking Calendar with drag-and-drop &amp; resize</span></li>
-              <li><span>Mini Timer with PIP Companion, 2-Minute Start &amp; ambient audio</span></li>
-              <li><span>Daily Plan, Wrap Up Day &amp; Begin Again carry-over reset</span></li>
-              <li><span>Daily Hacks &amp; micro-habit streaks + 13-day Circle Calendar</span></li>
-              <li><span>1 read-only <code>.ics</code> feed + up to <strong>3 connected integrations with 2-way sync</strong></span></li>
-              <li><span>Keep data private on your computer or turn on encrypted <strong>Cloud Sync</strong></span></li>
+              <li><span><strong>1-Day &amp; 3-Day</strong> Time-Blocking Calendar with drag-and-drop &amp; resize</span></li>
+              <li><span><strong>Single-task Voice Capture</strong> (<code>⌘ ⇧ V</code>) into rapid-add tokens</span></li>
+              <li><span><strong>Live Monetary Focus ROI</strong> in TopBar &amp; End-of-Day Shutdown (<code>⌘ ⇧ E</code>)</span></li>
+              <li><span><strong>1 primary calendar</strong> + unlimited <code>.ics</code> feeds + up to <strong>2 read-only task imports</strong></span></li>
+              <li><span>Mini Timer, 2-Minute Start, ambient audio &amp; <strong>Free Browser Guard</strong> (scheduled blocking, Daily Allowance, path rules, Sad Pip)</span></li>
+              <li><span>Local Desktop SQLite + opt-in local <code>helm-backup.db</code></span></li>
             </ul>
             <a href="/#download" class="btn btn-secondary">Download Helm Free</a>
           </article>
@@ -152,24 +172,23 @@
             <span class="plan-badge">30-Day Free Trial</span>
             <div>
               <h2 style="margin:0 0 0.35rem">Helm Pro</h2>
-              <p style="margin:0;color:var(--muted);font-size:0.92rem">Full Focus OS power across all 37 tools, AI coaching, and drift protection.</p>
+              <p style="margin:0;color:var(--muted);font-size:0.92rem">Full Focus OS across 5 devices, 37 two-way tools, AI workflows, and Local MCP.</p>
             </div>
             <div class="plan-price">
               <s class="plan-amount-original" id="pro-price-original" hidden></s>
-              <span class="plan-amount" id="pro-price-amount">$12</span>
+              <span class="plan-amount" id="pro-price-amount">$9</span>
               <span class="plan-period" id="pro-price-period">/ month</span>
             </div>
-            <p class="plan-note" id="pro-price-note">Billed $144/year &middot; Save 20% &middot; 30-day free trial included</p>
+            <p class="plan-note" id="pro-price-note">Billed $108/year &middot; Save 25% &middot; 30-day free trial included</p>
             <ul class="plan-list">
               <li><span><strong>Everything in Helm Free</strong>, plus:</span></li>
-              <li><span><strong>All 37 Integrations</strong> with <strong>2-Way Sync</strong> &amp; inline <strong>+ Create</strong></span></li>
-              <li><span><strong>5-Day &amp; 7-Day Calendar</strong> + one-click <strong>Auto Add with Undo</strong></span></li>
-              <li><span><strong>Shield Mode</strong> (macOS active app-drift nudges) &amp; <strong>Slack Focus Status Sync</strong></span></li>
-              <li><span><strong>AI Agents</strong> (Gemini, ChatGPT, Claude) for 🤷 Next-Step Picker &amp; subtasks</span></li>
-              <li><span><strong>Pattern Coach</strong> Weekly Review &amp; Peak Focus Window protection</span></li>
-              <li><span><strong>Voice-to-Task Dictation</strong> (<code>⌘ ⇧ V</code>) &amp; <strong>Quarterly Seasons</strong> goal ROI</span></li>
-              <li><span><strong>Zapier Automation</strong> (outgoing triggers + local webhook ingest) &amp; monetary ROI</span></li>
-              <li><span>Active on up to <strong>3 computers</strong> with offline support &amp; Cloud Sync</span></li>
+              <li><span><strong>Encrypted Cloud Sync V3</strong> (<code>AES-256-GCM</code>) &amp; <strong>Helm Mobile</strong> companion across up to <strong>5 devices</strong></span></li>
+              <li><span><strong>2-Way Sync, Multi-Account &amp; Unlimited Integrations</strong> (all 37 apps + Slack + Zapier)</span></li>
+              <li><span><strong>5-Day &amp; 7-Day Calendar</strong> + one-click <strong>Auto Add with Undo</strong> &amp; Quarterly Seasons (<code>^slug</code>)</span></li>
+              <li><span><strong>AI Workflows (BYOK: Gemini/ChatGPT/Claude)</strong> &mdash; Captain Pip Co-Pilot + Memory, AI Input, <strong>Multi-Task AI Voice Brain-Dump</strong> &amp; Weekly Patterns (zero credit caps or markup)</span></li>
+              <li><span><strong>Weekly Patterns</strong>, Historical ROI &amp; Season Goal ROI</span></li>
+              <li><span><strong>Browser Guard Pro &amp; Deep Focus</strong> (Shield Mode, Calm Mode, Captain&rsquo;s Lockdown, Anti-Impulse, Allowlist Only)</span></li>
+              <li><span><strong>Local MCP Server</strong> for Claude Desktop, Cursor &amp; local AI coding agents</span></li>
             </ul>
 
             <button type="button" id="start-stripe-checkout" class="btn btn-gold">
@@ -184,12 +203,47 @@
       </div>
     </section>
 
+    <!-- Neutralizing the Stack Tax -->
+    <section class="section section-alt" aria-labelledby="stack-tax-heading">
+      <div class="container">
+        <div class="section-header centered scroll-reveal">
+          <span class="section-eyebrow">No Stack Tax</span>
+          <h2 id="stack-tax-heading">Why Helm pays for itself in one rescued rabbit hole.</h2>
+          <p>Helm replaces standalone subscriptions instead of adding another $20/mo layer on top of your stack.</p>
+        </div>
+
+        <div class="stack-proof-grid">
+          <article class="stack-proof-card scroll-reveal">
+            <span class="stack-proof-tag">Break-Even Math</span>
+            <h3>11 minutes a month</h3>
+            <p id="break-even-copy">
+              At $50/hr (&pound;40/hr), Helm Pro pays for the entire month if it saves you <strong>11 minutes</strong> &mdash; one rescued tab rabbit hole.
+            </p>
+          </article>
+          <article class="stack-proof-card scroll-reveal">
+            <span class="stack-proof-tag">Subscription Replacement</span>
+            <h3>$27&ndash;$34/mo replaced by <span id="stack-replace-pro">$9/mo</span></h3>
+            <p>
+              Replaces a cloud timeboxer ($15&ndash;$19/mo) + distraction blocker like Freedom/Opal ($7&ndash;$10/mo) + ambient focus HUD ($5/mo) in one local-first app.
+            </p>
+          </article>
+          <article class="stack-proof-card scroll-reveal">
+            <span class="stack-proof-tag">Anti-Stack-Tax AI</span>
+            <h3>Zero AI Double-Tax</h3>
+            <p>
+              You already pay for Gemini, ChatGPT, or Claude. Helm never charges an AI wrapper markup or caps your prompts behind artificial credits.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- Full Comparison Table (modern-web-guidance: responsive-table) -->
     <section class="section">
       <div class="container">
         <div class="section-header scroll-reveal">
           <h2>Compare Helm Free vs. Helm Pro</h2>
-          <p>Every feature verified against the live Helm desktop app.</p>
+          <p>Every capability mapped cleanly to the live Helm Desktop &amp; Mobile apps.</p>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="compare-caption" class="table-wrapper scroll-reveal">
@@ -199,84 +253,64 @@
               <tr>
                 <th scope="col">Feature</th>
                 <th scope="col" id="compare-free-heading">Helm Free ($0)</th>
-                <th scope="col" id="compare-pro-heading">Helm Pro ($12/mo)</th>
+                <th scope="col" id="compare-pro-heading">Helm Pro ($9/mo)</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Local storage, offline mode &amp; optional Cloud Sync</th>
-                <td class="yes">Included</td>
-                <td class="pro-yes">Included</td>
+                <th scope="row">Storage &amp; Backups</th>
+                <td>Local Desktop SQLite + opt-in local <code>helm-backup.db</code></td>
+                <td class="pro-yes">Local + Encrypted Cloud Sync V3 (<code>AES-256-GCM</code>)</td>
               </tr>
               <tr>
-                <th scope="row">Natural-language capture &amp; rapid-add tokens</th>
-                <td class="yes">Included</td>
-                <td class="pro-yes">Included</td>
+                <th scope="row">Helm Mobile Companion (iOS &amp; Android)</th>
+                <td class="no">&mdash;</td>
+                <td class="pro-yes">Included (up to 5 devices)</td>
               </tr>
               <tr>
-                <th scope="row">Calendar views</th>
+                <th scope="row">Calendar &amp; Task Integrations</th>
+                <td>1 primary calendar + <code>.ics</code> + up to 2 read-only task imports</td>
+                <td class="pro-yes">2-Way Sync, Multi-Account &amp; Unlimited (37 apps + Slack + Zapier)</td>
+              </tr>
+              <tr>
+                <th scope="row">Calendar Views</th>
                 <td>1-Day &amp; 3-Day</td>
                 <td class="pro-yes">1-, 3-, 5- &amp; 7-Day</td>
               </tr>
               <tr>
-                <th scope="row">One-click Auto Add with Undo &amp; Peak Focus protection</th>
-                <td class="no">—</td>
+                <th scope="row">One-Click Auto Add with Undo &amp; Quarterly Seasons (<code>^slug</code>)</th>
+                <td class="no">&mdash;</td>
                 <td class="pro-yes">Included</td>
               </tr>
               <tr>
-                <th scope="row">Connected App Integrations</th>
-                <td>Up to 3 apps (2-way sync)</td>
-                <td class="pro-yes">All 37 apps unlimited</td>
+                <th scope="row">Voice Capture (<code>⌘ ⇧ V</code>)</th>
+                <td>Single-task dictation into rapid-add tokens</td>
+                <td class="pro-yes">Multi-Task AI Voice Brain-Dump</td>
               </tr>
               <tr>
-                <th scope="row">Inline + Create &amp; Multi-App Sync</th>
-                <td>Up to 3 connected apps</td>
-                <td class="pro-yes">Unlimited across 37 apps</td>
+                <th scope="row">Monetary Focus ROI</th>
+                <td class="yes">TopBar + End-of-Day Shutdown Monetary ROI</td>
+                <td class="pro-yes">Live + Weekly Patterns, Historical ROI &amp; Season Goal ROI</td>
               </tr>
               <tr>
-                <th scope="row">Mini Timer + PIP + 2-Minute Start + Ambient Audio</th>
-                <td class="yes">Included</td>
-                <td class="pro-yes">Included</td>
+                <th scope="row">Browser Guard &amp; Deep Focus</th>
+                <td>Scheduled blocking, Daily Allowance, path/<code>!exception</code>, Sad Pip</td>
+                <td class="pro-yes">Shield Mode, Calm Mode, Captain&rsquo;s Lockdown, Anti-Impulse, Allowlist Only</td>
               </tr>
               <tr>
-                <th scope="row">Shield Mode (macOS app-drift detection &amp; nudges)</th>
-                <td class="no">—</td>
-                <td class="pro-yes">Included</td>
+                <th scope="row">AI Workflows (BYOK: Gemini / ChatGPT / Claude)</th>
+                <td>Local heuristic planner</td>
+                <td class="pro-yes">Captain Pip Co-Pilot + Memory, AI Input, AI Voice Brain-Dump, AI Weekly Patterns</td>
               </tr>
               <tr>
-                <th scope="row">Slack Focus Status Sync</th>
-                <td class="no">—</td>
-                <td class="pro-yes">Included</td>
-              </tr>
-              <tr>
-                <th scope="row">AI Agents (Gemini, ChatGPT, Claude) &amp; Next-Step Picker</th>
-                <td>Built-in smart planner</td>
-                <td class="pro-yes">Full AI Agents</td>
-              </tr>
-              <tr>
-                <th scope="row">Pattern Coach Weekly Review</th>
-                <td class="no">—</td>
-                <td class="pro-yes">Included</td>
-              </tr>
-              <tr>
-                <th scope="row">Voice-to-Task Dictation (<code>⌘ ⇧ V</code>)</th>
-                <td class="no">—</td>
-                <td class="pro-yes">Included</td>
-              </tr>
-              <tr>
-                <th scope="row">Quarterly “Seasons” (3 Big Goals) &amp; Monetary ROI</th>
-                <td>Time Saved only</td>
-                <td class="pro-yes">Seasons + Multi-Currency ROI</td>
-              </tr>
-              <tr>
-                <th scope="row">Zapier Webhooks &amp; Local Ingest</th>
-                <td class="no">—</td>
-                <td class="pro-yes">Included</td>
+                <th scope="row">Local MCP Server</th>
+                <td class="no">&mdash;</td>
+                <td class="pro-yes">Included (localhost MCP for Claude &amp; Cursor)</td>
               </tr>
               <tr>
                 <th scope="row">Device Activations</th>
-                <td>Unlimited local</td>
-                <td class="pro-yes">Up to 3 devices</td>
+                <td>Local Desktop</td>
+                <td class="pro-yes">Up to 5 Desktop &amp; Mobile devices</td>
               </tr>
             </tbody>
           </table>
@@ -289,14 +323,14 @@
       <div class="container">
         <div class="security-strip">
           <div>
-            <h2>Private by default. Ready to sync when you are.</h2>
+            <h2>Private by default. Encrypted sync when you upgrade.</h2>
             <p>
-              Payments are handled securely by <strong>Stripe</strong>. Run Helm entirely on your own computer, or turn on encrypted <strong>Cloud Sync</strong> to keep your workspace up to date across your Macs and PCs — with full offline support for flights and trains.
+              Payments are handled securely by <strong>Stripe</strong>. Run Helm locally on your computer for free forever, or upgrade to Helm Pro to unlock end-to-end <code>AES-256-GCM</code> Encrypted Cloud Sync V3 across up to 5 Desktop and Mobile devices &mdash; with full offline support for flights and trains.
             </p>
           </div>
           <div class="security-meta">
             <div class="sec-pill"><strong>Stripe Checkout:</strong> Manage or cancel in 2 clicks</div>
-            <div class="sec-pill pro"><strong>Local or Cloud Sync:</strong> Encrypted &amp; works offline</div>
+            <div class="sec-pill pro"><strong>Cloud Sync V3:</strong> AES-256-GCM &middot; Up to 5 devices</div>
           </div>
         </div>
       </div>
@@ -312,25 +346,31 @@
           <details>
             <summary>How does the 30-day free trial work?</summary>
             <p>
-              Start a 30-day Helm Pro trial inside the app (no card required) or via Stripe on this page. If you don’t subscribe, Helm smoothly reverts to Helm Free — you never lose your tasks or calendar history.
+              Start a 30-day Helm Pro trial inside the app (no card required) or via Stripe on this page. If you don&rsquo;t subscribe, Helm smoothly reverts to Helm Free &mdash; you never lose your local tasks or calendar history.
             </p>
           </details>
           <details>
-            <summary>Can I run Helm locally or sync across computers?</summary>
+            <summary>How does the Founding Member offer ($79/yr / &pound;64/yr) work?</summary>
             <p>
-              Both! Helm works fast and offline on your computer out of the box, and you can turn on encrypted Cloud Sync anytime to keep your tasks, settings, and integrations in sync across up to 3 computers.
+              Our first 500 Founding Members lock in Helm Pro Annual at <strong>$79/yr (&pound;64/yr inc. VAT)</strong> for life &mdash; keeping that exact renewal rate as long as your subscription stays active.
             </p>
           </details>
           <details>
-            <summary>Why is Helm $12/mo when Sunsama is $17–$22/mo and Akiflow is $19–$34/mo?</summary>
+            <summary>Why are Cloud Sync V3 and Helm Mobile included in Pro?</summary>
             <p>
-              Helm is built as a lightweight native desktop app instead of a heavy cloud platform, so our overhead stays low and we pass those savings straight to you.
+              Helm Free runs 100% locally on your computer with zero cloud infrastructure cost (plus opt-in local <code>helm-backup.db</code> backups). Encrypted Cloud Sync V3 and the Helm Mobile companion app sync across up to 5 devices via our cloud infrastructure, so they are part of Helm Pro.
             </p>
           </details>
           <details>
-            <summary>Can I move my Helm Pro license to a new Mac or PC?</summary>
+            <summary>Why is Helm $9&ndash;$12/mo when Sunsama is $16&ndash;$20/mo and Akiflow is $19&ndash;$34/mo?</summary>
             <p>
-              Yes. Every Helm Pro license supports up to 3 computers at once, and you can switch machines in one click from Settings &rarr; Billing &amp; License.
+              Helm is a fast native desktop workspace using your own AI keys instead of charging an AI wrapper markup or penalizing monthly subscribers with a 2&times; lock-in tax.
+            </p>
+          </details>
+          <details>
+            <summary>Can I move my Helm Pro license to a new Mac, PC, or phone?</summary>
+            <p>
+              Yes. Every Helm Pro license supports up to 5 Desktop and Mobile devices at once, and you can deactivate older machines anytime from Settings &rarr; Billing &amp; License.
             </p>
           </details>
         </div>
@@ -345,7 +385,7 @@
           <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
           <span class="brand-wordmark-text">helm</span>
         </a>
-        <p class="footer-tagline">Warm, local-first time-blocking and focus workspace for macOS, Windows, and Linux — with Captain Pip by your side.</p>
+        <p class="footer-tagline">Warm, local-first time-blocking and focus workspace for macOS, Windows, and Linux &mdash; with Captain Pip by your side.</p>
       </div>
       <div class="footer-col">
         <h3>Product</h3>
@@ -376,11 +416,11 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <span>&copy; 2026 Helm Productivity. Private on your device &middot; Optional Cloud Sync.</span>
+      <span>&copy; 2026 Helm Productivity. Private on your device &middot; Pro Cloud Sync V3 across 5 devices.</span>
       <span>Built for calm, finished workdays.</span>
     </div>
   </footer>
 
-  <script type="module" src="/site.js?v=20261132"></script>
+  <script type="module" src="/site.js?v=20261201"></script>
 </body>
 </html>

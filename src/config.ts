@@ -24,6 +24,8 @@ export interface AppConfig {
   stripePriceProAnnual: string;
   defaultCurrency: SupportedCurrency;
   pricing: Record<SupportedCurrency, CurrencyPricingConfig>;
+  foundingOfferEnabled: boolean;
+  foundingMemberCap: number;
   licenseSigningPrivateKey: string;
   licenseSigningPublicKey: string;
   trialDays: number;
@@ -74,11 +76,6 @@ function parseCurrency(raw: string | undefined, fallback: SupportedCurrency): Su
   return fallback;
 }
 
-const usdStripeMonthly =
-  process.env.STRIPE_PRICE_PRO_USD_MONTHLY ?? process.env.STRIPE_PRICE_PRO_MONTHLY ?? '';
-const usdStripeAnnual =
-  process.env.STRIPE_PRICE_PRO_USD_ANNUAL ?? process.env.STRIPE_PRICE_PRO_ANNUAL ?? '';
-
 function parseAppEnv(rawAppEnv: string | undefined, nodeEnv: string, appBaseUrl: string): AppEnv {
   const normalized = rawAppEnv?.trim().toLowerCase();
   if (normalized === 'dev' || normalized === 'development') return 'dev';
@@ -96,75 +93,94 @@ export function renderEnvBadgeHtml(env: AppEnv = config.appEnv): string {
   return `<span class="helm-env-badge helm-env-badge--${env}" data-env="${env}" title="${title}">${label}</span>`;
 }
 
-const resolvedNodeEnv = process.env.NODE_ENV ?? 'development';
-const resolvedAppBaseUrl = (process.env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const usdStripeMonthly =
+    env.STRIPE_PRICE_PRO_USD_MONTHLY ?? env.STRIPE_PRICE_PRO_MONTHLY ?? '';
+  const usdStripeAnnual =
+    env.STRIPE_PRICE_PRO_USD_ANNUAL ?? env.STRIPE_PRICE_PRO_ANNUAL ?? '';
+  const resolvedNodeEnv = env.NODE_ENV ?? 'development';
+  const resolvedAppBaseUrl = (env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
 
-export const config: AppConfig = {
-  port: parsePort(process.env.PORT, 8080),
-  defaultCallbackPort: parsePort(process.env.DEFAULT_CALLBACK_PORT, 13791),
-  nodeEnv: resolvedNodeEnv,
-  appEnv: parseAppEnv(process.env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl),
-  isProd: resolvedNodeEnv === 'production',
-  stateSigningSecret: process.env.STATE_SIGNING_SECRET ?? '',
-  adminUser: process.env.ADMIN_USER ?? '',
-  adminPassword: process.env.ADMIN_PASSWORD ?? '',
-  gcpProjectId: process.env.GOOGLE_CLOUD_PROJECT || undefined,
-  firestoreDatabaseId: process.env.FIRESTORE_DATABASE_ID || undefined,
-  claimTtlSeconds: 60,
-  stateTtlSeconds: 600,
-  appBaseUrl: (process.env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, ''),
-  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? '',
-  stripePublishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? '',
-  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? '',
-  stripePriceProMonthly: usdStripeMonthly,
-  stripePriceProAnnual: usdStripeAnnual,
-  defaultCurrency: parseCurrency(process.env.DEFAULT_CURRENCY, 'USD'),
-  pricing: {
-    USD: {
-      code: 'USD',
-      symbol: '$',
-      monthly: parsePositiveNumber(process.env.PRICE_USD_MONTHLY, 15),
-      annual: parsePositiveNumber(process.env.PRICE_USD_ANNUAL, 144),
-      stripePriceIds: {
-        monthly: usdStripeMonthly,
-        annual: usdStripeAnnual,
+  return {
+    port: parsePort(env.PORT, 8080),
+    defaultCallbackPort: parsePort(env.DEFAULT_CALLBACK_PORT, 13791),
+    nodeEnv: resolvedNodeEnv,
+    appEnv: parseAppEnv(env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl),
+    isProd: resolvedNodeEnv === 'production',
+    stateSigningSecret: env.STATE_SIGNING_SECRET ?? '',
+    adminUser: env.ADMIN_USER ?? '',
+    adminPassword: env.ADMIN_PASSWORD ?? '',
+    gcpProjectId: env.GOOGLE_CLOUD_PROJECT || undefined,
+    firestoreDatabaseId: env.FIRESTORE_DATABASE_ID || undefined,
+    claimTtlSeconds: 60,
+    stateTtlSeconds: 600,
+    appBaseUrl: resolvedAppBaseUrl,
+    stripeSecretKey: (env.STRIPE_SECRET_KEY ?? '').trim(),
+    stripePublishableKey: (env.STRIPE_PUBLISHABLE_KEY ?? '').trim(),
+    stripeWebhookSecret: (env.STRIPE_WEBHOOK_SECRET ?? '').trim(),
+    stripePriceProMonthly: usdStripeMonthly,
+    stripePriceProAnnual: usdStripeAnnual,
+    defaultCurrency: parseCurrency(env.DEFAULT_CURRENCY, 'USD'),
+    pricing: {
+      USD: {
+        code: 'USD',
+        symbol: '$',
+        monthly: parsePositiveNumber(env.PRICE_USD_MONTHLY, 12),
+        annual: parsePositiveNumber(env.PRICE_USD_ANNUAL, 108),
+        foundingAnnual: parsePositiveNumber(env.PRICE_USD_FOUNDING, 79),
+        vatIncluded: false,
+        stripePriceIds: {
+          monthly: usdStripeMonthly,
+          annual: usdStripeAnnual,
+          founding: env.STRIPE_PRICE_PRO_USD_FOUNDING ?? '',
+        },
+      },
+      GBP: {
+        code: 'GBP',
+        symbol: '£',
+        monthly: parsePositiveNumber(env.PRICE_GBP_MONTHLY, 9),
+        annual: parsePositiveNumber(env.PRICE_GBP_ANNUAL, 84),
+        foundingAnnual: parsePositiveNumber(env.PRICE_GBP_FOUNDING, 64),
+        vatIncluded: true,
+        stripePriceIds: {
+          monthly: env.STRIPE_PRICE_PRO_GBP_MONTHLY ?? '',
+          annual: env.STRIPE_PRICE_PRO_GBP_ANNUAL ?? '',
+          founding: env.STRIPE_PRICE_PRO_GBP_FOUNDING ?? '',
+        },
+      },
+      EUR: {
+        code: 'EUR',
+        symbol: '€',
+        monthly: parsePositiveNumber(env.PRICE_EUR_MONTHLY, 10),
+        annual: parsePositiveNumber(env.PRICE_EUR_ANNUAL, 96),
+        foundingAnnual: parsePositiveNumber(env.PRICE_EUR_FOUNDING, 72),
+        vatIncluded: false,
+        stripePriceIds: {
+          monthly: env.STRIPE_PRICE_PRO_EUR_MONTHLY ?? '',
+          annual: env.STRIPE_PRICE_PRO_EUR_ANNUAL ?? '',
+          founding: env.STRIPE_PRICE_PRO_EUR_FOUNDING ?? '',
+        },
       },
     },
-    GBP: {
-      code: 'GBP',
-      symbol: '£',
-      monthly: parsePositiveNumber(process.env.PRICE_GBP_MONTHLY, 12),
-      annual: parsePositiveNumber(process.env.PRICE_GBP_ANNUAL, 120),
-      stripePriceIds: {
-        monthly: process.env.STRIPE_PRICE_PRO_GBP_MONTHLY ?? '',
-        annual: process.env.STRIPE_PRICE_PRO_GBP_ANNUAL ?? '',
-      },
-    },
-    EUR: {
-      code: 'EUR',
-      symbol: '€',
-      monthly: parsePositiveNumber(process.env.PRICE_EUR_MONTHLY, 14),
-      annual: parsePositiveNumber(process.env.PRICE_EUR_ANNUAL, 132),
-      stripePriceIds: {
-        monthly: process.env.STRIPE_PRICE_PRO_EUR_MONTHLY ?? '',
-        annual: process.env.STRIPE_PRICE_PRO_EUR_ANNUAL ?? '',
-      },
-    },
-  },
-  licenseSigningPrivateKey: process.env.LICENSE_SIGNING_PRIVATE_KEY ?? '',
-  licenseSigningPublicKey: process.env.LICENSE_SIGNING_PUBLIC_KEY ?? '',
-  trialDays: parsePositiveInt(process.env.TRIAL_DAYS, 30),
-  maxDevicesPerLicense: parsePositiveInt(process.env.MAX_DEVICES_PER_LICENSE, 5),
-  licenseLeaseSeconds: parsePositiveInt(process.env.LICENSE_LEASE_SECONDS, 7 * 24 * 60 * 60),
-  firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? process.env.GOOGLE_CLOUD_PROJECT ?? '',
-  firebaseWebApiKey: process.env.FIREBASE_WEB_API_KEY ?? '',
-  firebaseAuthDomain: process.env.FIREBASE_AUTH_DOMAIN ?? '',
-  firebaseAppId: process.env.FIREBASE_APP_ID ?? '',
-  firebaseServiceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '',
-  cloudSyncEncryptionKey: process.env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
-  resendApiKey: process.env.RESEND_API_KEY ?? '',
-  emailFrom: process.env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
-};
+    foundingOfferEnabled: env.FOUNDING_OFFER_ENABLED !== 'false',
+    foundingMemberCap: parsePositiveInt(env.FOUNDING_MEMBER_CAP, 500),
+    licenseSigningPrivateKey: env.LICENSE_SIGNING_PRIVATE_KEY ?? '',
+    licenseSigningPublicKey: env.LICENSE_SIGNING_PUBLIC_KEY ?? '',
+    trialDays: parsePositiveInt(env.TRIAL_DAYS, 30),
+    maxDevicesPerLicense: parsePositiveInt(env.MAX_DEVICES_PER_LICENSE, 5),
+    licenseLeaseSeconds: parsePositiveInt(env.LICENSE_LEASE_SECONDS, 7 * 24 * 60 * 60),
+    firebaseProjectId: env.FIREBASE_PROJECT_ID ?? env.GOOGLE_CLOUD_PROJECT ?? '',
+    firebaseWebApiKey: env.FIREBASE_WEB_API_KEY ?? '',
+    firebaseAuthDomain: env.FIREBASE_AUTH_DOMAIN ?? '',
+    firebaseAppId: env.FIREBASE_APP_ID ?? '',
+    firebaseServiceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '',
+    cloudSyncEncryptionKey: env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
+    resendApiKey: env.RESEND_API_KEY ?? '',
+    emailFrom: env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
+  };
+}
+
+export const config: AppConfig = buildAppConfig();
 
 export function requireStateSigningSecret(): string {
   if (!config.stateSigningSecret) {

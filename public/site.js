@@ -686,13 +686,13 @@ function initSavingsCalculator() {
         selectedCount += 1;
       }
     }
-    const annualSavings = Math.max(0, (monthlyTotal - 12) * 12);
+    const annualSavings = Math.max(0, (monthlyTotal - 9) * 12);
     savingsEl.textContent = `$${annualSavings} / yr`;
     if (breakdownEl) {
       breakdownEl.textContent =
         selectedCount > 0
-          ? `You’d spend $${monthlyTotal}/mo across ${selectedCount} ${selectedCount === 1 ? 'tool' : 'tools'} vs. $12/mo for Helm Pro (or $0 on Helm Free).`
-          : 'Check any tools you use to compare against Helm Pro ($12/mo) or Helm Free ($0).';
+          ? `You’d spend $${monthlyTotal}/mo across ${selectedCount} ${selectedCount === 1 ? 'tool' : 'tools'} vs. $9/mo for Helm Pro (or $0 on Helm Free).`
+          : 'Check any tools you use to compare against Helm Pro ($9/mo) or Helm Free ($0).';
     }
     if (hoursEl) {
       hoursEl.textContent = `${Math.max(1.5, weeklyHours).toFixed(1)} hrs / wk`;
@@ -935,16 +935,25 @@ function initPricingPage() {
   const homeProPriceEl = document.getElementById('home-pro-price');
   const checkoutBtn = document.getElementById('start-stripe-checkout');
   const promoLinkEl = document.getElementById('pricing-promo-link');
+  const fairBillingNoteEl = document.getElementById('fair-billing-note');
+  const foundingBannerEl = document.getElementById('founding-offer-banner');
+  const foundingHeadlineEl = document.getElementById('founding-price-headline');
+  const foundingMonthlyEquivEl = document.getElementById('founding-monthly-equiv');
+  const foundingLinkEl = document.getElementById('founding-checkout-link');
+  const breakEvenCopyEl = document.getElementById('break-even-copy');
+  const stackReplaceProEl = document.getElementById('stack-replace-pro');
 
   if (!toggleBtns.length && !homeProPriceEl) return;
 
   let catalog = {
     defaultCurrency: 'USD',
     trialDays: 30,
+    foundingOfferEnabled: true,
+    foundingMemberCap: 500,
     currencies: {
-      USD: { code: 'USD', symbol: '$', monthly: 15, annual: 144, annualMonthly: 12, savePercent: 20 },
-      GBP: { code: 'GBP', symbol: '£', monthly: 12, annual: 120, annualMonthly: 10, savePercent: 17 },
-      EUR: { code: 'EUR', symbol: '€', monthly: 14, annual: 132, annualMonthly: 11, savePercent: 21 },
+      USD: { code: 'USD', symbol: '$', monthly: 12, annual: 108, annualMonthly: 9, foundingAnnual: 79, foundingMonthly: 6.58, vatIncluded: false, savePercent: 25 },
+      GBP: { code: 'GBP', symbol: '£', monthly: 9, annual: 84, annualMonthly: 7, foundingAnnual: 64, foundingMonthly: 5.33, vatIncluded: true, savePercent: 22 },
+      EUR: { code: 'EUR', symbol: '€', monthly: 10, annual: 96, annualMonthly: 8, foundingAnnual: 72, foundingMonthly: 6, vatIncluded: false, savePercent: 20 },
     },
   };
 
@@ -1016,18 +1025,56 @@ function initPricingPage() {
     if (priceEl && noteEl) {
       if (originalPriceEl) originalPriceEl.hidden = true;
       priceEl.textContent = formattedPrice;
-      if (periodEl) periodEl.textContent = '/ month';
+      const vatSuffix = tier.vatIncluded ? ' (inc. VAT)' : '';
+      if (periodEl) periodEl.textContent = `/ month${vatSuffix}`;
       if (selectedInterval === 'annual') {
         const savePart = tier.savePercent > 0 ? ` · Save ${tier.savePercent}%` : '';
-        noteEl.textContent = `Billed ${formattedAnnualTotal}/year${savePart} · ${trialDays}-day free trial included`;
+        noteEl.textContent = `Billed ${formattedAnnualTotal}/year${vatSuffix}${savePart} · ${trialDays}-day free trial included`;
       } else {
-        noteEl.textContent = `Billed monthly · Cancel anytime · ${trialDays}-day free trial included`;
+        noteEl.textContent = `Billed monthly${vatSuffix} · Cancel anytime · ${trialDays}-day free trial included`;
       }
       if (checkoutBtn) {
         checkoutBtn.textContent = isAlreadyUpgraded
           ? 'Manage Your Billing'
           : `Start ${trialDays}-Day Free Trial`;
       }
+    }
+
+    if (fairBillingNoteEl) {
+      const vatNote = tier.vatIncluded ? ' All GBP prices include UK VAT.' : '';
+      fairBillingNoteEl.textContent =
+        `Fair monthly billing: no 2× lock-in penalty. Try Pro free for ${trialDays} days, pay monthly if you prefer flexibility, or save ${tier.savePercent}% annually.${vatNote}`;
+    }
+
+    if (foundingBannerEl) {
+      foundingBannerEl.hidden = catalog.foundingOfferEnabled === false;
+      const formattedFoundingAnnual = formatMoney(tier.foundingAnnual || 79, tier.symbol);
+      const foundingMonthlyVal = tier.foundingMonthly || Math.round(((tier.foundingAnnual || 79) / 12) * 100) / 100;
+      const formattedFoundingMonthly = formatMoney(foundingMonthlyVal, tier.symbol);
+      const vatTag = tier.vatIncluded ? ' inc. VAT' : '';
+      if (foundingHeadlineEl) {
+        foundingHeadlineEl.textContent = `${formattedFoundingAnnual}/yr${vatTag}`;
+      }
+      if (foundingMonthlyEquivEl) {
+        foundingMonthlyEquivEl.textContent = `${formattedFoundingMonthly}/mo`;
+      }
+      if (foundingLinkEl) {
+        const foundingParams = new URLSearchParams();
+        foundingParams.set('interval', 'founding');
+        foundingParams.set('currency', selectedCurrency);
+        foundingLinkEl.setAttribute('href', `/billing?${foundingParams.toString()}`);
+      }
+    }
+
+    if (breakEvenCopyEl) {
+      const assumedRate = selectedCurrency === 'GBP' ? 40 : selectedCurrency === 'EUR' ? 45 : 50;
+      const breakEvenMins = Math.max(1, Math.round((tier.annualMonthly / assumedRate) * 60));
+      breakEvenCopyEl.innerHTML =
+        `At ${tier.symbol}${assumedRate}/hr, Helm Pro (${formattedAnnualMonthly}/mo) pays for the entire month if it saves you <strong>${breakEvenMins} minutes</strong> &mdash; one rescued tab rabbit hole.`;
+    }
+
+    if (stackReplaceProEl) {
+      stackReplaceProEl.textContent = `${formattedAnnualMonthly}/mo`;
     }
 
     if (promoLinkEl) {

@@ -634,20 +634,38 @@
                 </div>
 
                 <div class="plan-options" role="radiogroup" aria-label="Billing interval">
+                  <label class="plan-option" id="billing-founding-option">
+                    <div class="plan-option-left">
+                      <input type="radio" name="billing-interval" value="founding" />
+                      <div>
+                        <div class="plan-option-title">
+                          Founding Member Annual
+                          <span class="plan-save-tag" id="billing-founding-badge">Locked for life</span>
+                        </div>
+                        <div class="plan-option-sub" id="billing-founding-sub">Billed $79/year &middot; First 500 buyers &middot; 30-day free trial</div>
+                      </div>
+                    </div>
+                    <div class="plan-option-price">
+                      <s id="billing-founding-orig">$9</s>
+                      <strong id="billing-founding-price">$6.58</strong>
+                      <span>/ month</span>
+                    </div>
+                  </label>
+
                   <label class="plan-option">
                     <div class="plan-option-left">
                       <input type="radio" name="billing-interval" value="annual" checked />
                       <div>
                         <div class="plan-option-title">
                           Annual
-                          <span class="plan-save-tag" id="billing-save-badge">Save 20%</span>
+                          <span class="plan-save-tag" id="billing-save-badge">Save 25%</span>
                         </div>
-                        <div class="plan-option-sub" id="billing-annual-sub">Billed $144/year &middot; 30-day free trial</div>
+                        <div class="plan-option-sub" id="billing-annual-sub">Billed $108/year &middot; 30-day free trial</div>
                       </div>
                     </div>
                     <div class="plan-option-price">
                       <s id="billing-annual-orig" hidden></s>
-                      <strong id="billing-annual-price">$12</strong>
+                      <strong id="billing-annual-price">$9</strong>
                       <span>/ month</span>
                     </div>
                   </label>
@@ -662,7 +680,7 @@
                     </div>
                     <div class="plan-option-price">
                       <s id="billing-monthly-orig" hidden></s>
-                      <strong id="billing-monthly-price">$15</strong>
+                      <strong id="billing-monthly-price">$12</strong>
                       <span>/ month</span>
                     </div>
                   </label>
@@ -851,6 +869,10 @@
     const intervalRadios = Array.from(document.querySelectorAll('input[name="billing-interval"]'));
     const trialClarityEl = document.getElementById('billing-trial-clarity');
     const saveBadgeEl = document.getElementById('billing-save-badge');
+    const foundingOptionEl = document.getElementById('billing-founding-option');
+    const foundingPriceEl = document.getElementById('billing-founding-price');
+    const foundingOrigEl = document.getElementById('billing-founding-orig');
+    const foundingSubEl = document.getElementById('billing-founding-sub');
     const annualPriceEl = document.getElementById('billing-annual-price');
     const annualOrigEl = document.getElementById('billing-annual-orig');
     const annualSubEl = document.getElementById('billing-annual-sub');
@@ -888,11 +910,13 @@
     let pricingCatalog = {
       defaultCurrency: 'USD',
       trialDays: 30,
+      foundingOfferEnabled: true,
+      foundingMemberCap: 500,
       stripePublishableKey: null,
       currencies: {
-        USD: { code: 'USD', symbol: '$', monthly: 15, annual: 144, annualMonthly: 12, savePercent: 20 },
-        GBP: { code: 'GBP', symbol: '£', monthly: 12, annual: 120, annualMonthly: 10, savePercent: 17 },
-        EUR: { code: 'EUR', symbol: '€', monthly: 14, annual: 132, annualMonthly: 11, savePercent: 21 },
+        USD: { code: 'USD', symbol: '$', monthly: 12, annual: 108, annualMonthly: 9, foundingAnnual: 79, foundingMonthly: 6.58, vatIncluded: false, savePercent: 25 },
+        GBP: { code: 'GBP', symbol: '£', monthly: 9, annual: 84, annualMonthly: 7, foundingAnnual: 64, foundingMonthly: 5.33, vatIncluded: true, savePercent: 22 },
+        EUR: { code: 'EUR', symbol: '€', monthly: 10, annual: 96, annualMonthly: 8, foundingAnnual: 72, foundingMonthly: 6, vatIncluded: false, savePercent: 20 },
       },
     };
 
@@ -1047,17 +1071,32 @@
       }
 
       // Default prices
+      const vatSuffix = tier.vatIncluded ? ' (inc. VAT)' : '';
+      if (foundingOptionEl) {
+        const foundingEnabled = pricingCatalog.foundingOfferEnabled !== false;
+        foundingOptionEl.hidden = !foundingEnabled;
+        const fAnnual = tier.foundingAnnual || 79;
+        const fMonthly = tier.foundingMonthly || Math.round((fAnnual / 12) * 100) / 100;
+        if (foundingPriceEl) foundingPriceEl.textContent = formatMoney(fMonthly, tier.symbol);
+        if (foundingOrigEl) foundingOrigEl.textContent = formatMoney(tier.annualMonthly, tier.symbol);
+        if (foundingSubEl) {
+          foundingSubEl.textContent = skipTrial
+            ? `Billed ${formatMoney(fAnnual, tier.symbol)}/year${vatSuffix} · Locked for life`
+            : `Billed ${formatMoney(fAnnual, tier.symbol)}/year${vatSuffix} · First ${pricingCatalog.foundingMemberCap || 500} buyers · ${trialDays}-day free trial`;
+        }
+      }
+
       annualPriceEl.textContent = formatMoney(tier.annualMonthly, tier.symbol);
       annualOrigEl.hidden = true;
       annualSubEl.textContent = skipTrial
-        ? `Billed ${formatMoney(tier.annual, tier.symbol)}/year · Cancel anytime`
-        : `Billed ${formatMoney(tier.annual, tier.symbol)}/year · ${trialDays}-day free trial`;
+        ? `Billed ${formatMoney(tier.annual, tier.symbol)}/year${vatSuffix} · Cancel anytime`
+        : `Billed ${formatMoney(tier.annual, tier.symbol)}/year${vatSuffix} · ${trialDays}-day free trial`;
 
       monthlyPriceEl.textContent = formatMoney(tier.monthly, tier.symbol);
       monthlyOrigEl.hidden = true;
       monthlySubEl.textContent = skipTrial
-        ? 'Billed monthly · Cancel anytime'
-        : `Billed monthly · Cancel anytime · ${trialDays}-day free trial`;
+        ? `Billed monthly${vatSuffix} · Cancel anytime`
+        : `Billed monthly${vatSuffix} · Cancel anytime · ${trialDays}-day free trial`;
 
       if (isDiscountPromo) {
         const preview = activePromo.preview;
@@ -1380,7 +1419,8 @@
     intervalRadios.forEach((radio) => {
       radio.addEventListener('change', () => {
         if (!radio.checked) return;
-        selectedInterval = radio.value === 'monthly' ? 'monthly' : 'annual';
+        selectedInterval =
+          radio.value === 'monthly' || radio.value === 'founding' ? radio.value : 'annual';
         renderPricingOptions();
         if (activePromo && activePromo.kind === 'discount') {
           void validatePromo(activePromo.code);
@@ -1521,7 +1561,12 @@
           sessionStorage.setItem(
             'helm_billing_prefs',
             JSON.stringify({
-              interval: incomingInterval === 'monthly' || incomingInterval === 'annual' ? incomingInterval : '',
+              interval:
+                incomingInterval === 'monthly' ||
+                incomingInterval === 'annual' ||
+                incomingInterval === 'founding'
+                  ? incomingInterval
+                  : '',
               currency: ['USD', 'GBP', 'EUR'].includes(incomingCurrency) ? incomingCurrency : '',
               promo: incomingPromo,
             }),
@@ -1582,7 +1627,11 @@
           }
         } catch {}
 
-        if (prefs.interval === 'monthly' || prefs.interval === 'annual') {
+        if (
+          prefs.interval === 'monthly' ||
+          prefs.interval === 'annual' ||
+          prefs.interval === 'founding'
+        ) {
           selectedInterval = prefs.interval;
         }
         if (prefs.currency && pricingCatalog.currencies[prefs.currency]) {

@@ -226,7 +226,7 @@ function renderComparisonMatrixSection(focusCompetitor?: CompetitorId): string {
 
   const bannerCopy = focusCompetitor
     ? `Switch from ${COMPETITORS[focusCompetitor].name} in 3 minutes — start free forever or try Helm Pro for 30 days.`
-    : 'Start free forever with 3 two-way integrations — or try Helm Pro free for 30 days ($12/mo annual).';
+    : 'Start free forever — or try Helm Pro free for 30 days ($9/mo annual, $12/mo monthly).';
 
   return `
     <div class="cmp-card scroll-reveal">
@@ -251,7 +251,7 @@ function renderComparisonMatrixSection(focusCompetitor?: CompetitorId): string {
                     <img src="/assets/helm-logo.svg" alt="" width="24" height="24" />
                     <span class="cmp-helm-wordmark">helm</span>
                   </div>
-                  <span class="cmp-helm-price">Free / $12/mo</span>
+                  <span class="cmp-helm-price">Free / $9/mo</span>
                 </div>
               </th>
               ${headerCells}
@@ -458,9 +458,9 @@ function renderCompetitorDetailPage(comp: CompetitorProfile): string {
             <div class="cmp-price-row is-helm">
               <div>
                 <strong>Helm Free &amp; Pro</strong>
-                <span>Free forever · Pro $12/mo annual (30-day trial)</span>
+                <span>Free forever · Pro $9/mo annual (30-day trial)</span>
               </div>
-              <span class="cmp-price-figure">$0–$12<small>/mo</small></span>
+              <span class="cmp-price-figure">$0–$9<small>/mo</small></span>
             </div>
             <div class="cmp-price-row">
               <div>

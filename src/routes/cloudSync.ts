@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { getLicenseByEmail, getLicenseByUserId } from '../db/licenses.js';
 import {
   CloudBackupConflictError,
   deleteCloudBackup,
@@ -9,6 +10,7 @@ import {
   setUserCloudSyncPreference,
 } from '../db/users.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/requireAuth.js';
+import type { AuthUserProfile, LicenseDocument } from '../types.js';
 
 const preferenceSchema = z.object({
   enabled: z.boolean(),
@@ -48,16 +50,73 @@ const uploadBackupSchema = z.object({
     }),
 });
 
-export function createCloudSyncApiRouter(): Router {
-  const router = Router();
+export function isLicenseEntitledForCloudSync(
+  license: LicenseDocument | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!license || license.plan === 'free') return false;
+  if (license.status !== 'active' && license.status !== 'trialing' && license.status !== 'past_due') {
+    return false;
+  }
+  if (license.plan === 'pro_trial' && license.trialEndsAt) {
+    const trialEndMs = new Date(license.trialEndsAt).getTime();
+    if (Number.isFinite(trialEndMs) && trialEndMs < nowMs) {
+      return false;
+    }
+  }
+  if (license.promoExpiresAt) {
+    const promoEndMs = new Date(license.promoExpiresAt).getTime();
+    if (Number.isFinite(promoEndMs) && promoEndMs < nowMs) {
+      return false;
+    }
+  }
+  return true;
+}
 
-  router.get('/backup/meta', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+export interface CloudSyncApiDependencies {
+  isUserEntitledToCloudSync?: (user: AuthUserProfile) => Promise<boolean>;
+  getCloudBackupMeta?: typeof getCloudBackupMeta;
+  setUserCloudSyncPreference?: typeof setUserCloudSyncPreference;
+  saveCloudBackup?: typeof saveCloudBackup;
+  loadCloudBackup?: typeof loadCloudBackup;
+  deleteCloudBackup?: typeof deleteCloudBackup;
+  requireAuthMiddleware?: typeof requireAuth;
+}
+
+async function defaultIsUserEntitledToCloudSync(user: AuthUserProfile): Promise<boolean> {
+  const license =
+    (await getLicenseByUserId(user.uid)) ??
+    (user.email ? await getLicenseByEmail(user.email) : null);
+  return isLicenseEntitledForCloudSync(license);
+}
+
+export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): Router {
+  const router = Router();
+  const checkEntitled = deps.isUserEntitledToCloudSync ?? defaultIsUserEntitledToCloudSync;
+  const fetchMeta = deps.getCloudBackupMeta ?? getCloudBackupMeta;
+  const setPreference = deps.setUserCloudSyncPreference ?? setUserCloudSyncPreference;
+  const persistBackup = deps.saveCloudBackup ?? saveCloudBackup;
+  const fetchBackup = deps.loadCloudBackup ?? loadCloudBackup;
+  const removeBackup = deps.deleteCloudBackup ?? deleteCloudBackup;
+  const authMiddleware = deps.requireAuthMiddleware ?? requireAuth;
+
+  const sendProRequired = (res: Response): void => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(403).json({
+      error: 'pro_required',
+      feature: 'cloud_sync',
+      message: 'Encrypted Cloud Sync V3 requires Helm Pro.',
+    });
+  };
+
+  router.get('/backup/meta', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
     const user = req.authUser!;
     try {
-      const meta = await getCloudBackupMeta(user.uid);
+      const [meta, entitled] = await Promise.all([fetchMeta(user.uid), checkEntitled(user)]);
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         cloudSyncEnabled: user.cloudSyncEnabled,
+        requiresPro: !entitled,
         meta,
       });
     } catch (err) {
@@ -66,7 +125,7 @@ export function createCloudSyncApiRouter(): Router {
     }
   });
 
-  router.put('/backup/preference', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/backup/preference', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = preferenceSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_request', message: 'Invalid cloud backup preference.' });
@@ -75,11 +134,19 @@ export function createCloudSyncApiRouter(): Router {
 
     const user = req.authUser!;
     try {
-      await setUserCloudSyncPreference(user.uid, parsed.data.enabled);
-      if (!parsed.data.enabled && parsed.data.deleteExisting) {
-        await deleteCloudBackup(user.uid);
+      if (parsed.data.enabled) {
+        const entitled = await checkEntitled(user);
+        if (!entitled) {
+          sendProRequired(res);
+          return;
+        }
       }
-      const meta = await getCloudBackupMeta(user.uid);
+
+      await setPreference(user.uid, parsed.data.enabled);
+      if (!parsed.data.enabled && parsed.data.deleteExisting) {
+        await removeBackup(user.uid);
+      }
+      const meta = await fetchMeta(user.uid);
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         cloudSyncEnabled: parsed.data.enabled,
@@ -91,7 +158,7 @@ export function createCloudSyncApiRouter(): Router {
     }
   });
 
-  router.put('/backup', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/backup', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = uploadBackupSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -103,7 +170,13 @@ export function createCloudSyncApiRouter(): Router {
 
     const user = req.authUser!;
     try {
-      const meta = await saveCloudBackup({
+      const entitled = await checkEntitled(user);
+      if (!entitled) {
+        sendProRequired(res);
+        return;
+      }
+
+      const meta = await persistBackup({
         uid: user.uid,
         deviceName: parsed.data.deviceName,
         expectedUpdatedAt: parsed.data.expectedUpdatedAt,
@@ -136,10 +209,16 @@ export function createCloudSyncApiRouter(): Router {
     }
   });
 
-  router.get('/backup', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/backup', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
     const user = req.authUser!;
     try {
-      const result = await loadCloudBackup(user.uid);
+      const entitled = await checkEntitled(user);
+      if (!entitled) {
+        sendProRequired(res);
+        return;
+      }
+
+      const result = await fetchBackup(user.uid);
       if (!result) {
         res.status(404).json({
           error: 'backup_not_found',
@@ -159,11 +238,11 @@ export function createCloudSyncApiRouter(): Router {
     }
   });
 
-  router.delete('/backup', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  router.delete('/backup', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
     const user = req.authUser!;
     try {
-      await deleteCloudBackup(user.uid);
-      const meta = await getCloudBackupMeta(user.uid);
+      await removeBackup(user.uid);
+      const meta = await fetchMeta(user.uid);
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
         cloudSyncEnabled: user.cloudSyncEnabled,

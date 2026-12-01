@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import express, { Router, type Request, type Response } from 'express';
 import Stripe from 'stripe';
 import { z } from 'zod';
-import { config } from '../config.js';
+import { config, type AppConfig } from '../config.js';
 import {
   LicenseDomainError,
   activateLicenseDevice,
@@ -55,7 +55,7 @@ const currencySchema = z.preprocess(
 );
 
 const checkoutSchema = z.object({
-  interval: z.enum(['monthly', 'annual']).default('annual'),
+  interval: z.enum(['monthly', 'annual', 'founding']).default('annual'),
   currency: currencySchema.optional(),
   email: z.string().email().optional(),
   includeTrial: z.boolean().optional().default(true),
@@ -69,7 +69,7 @@ const checkoutSchema = z.object({
 
 const validatePromoSchema = z.object({
   code: z.string().trim().min(1, 'Please enter a promo code.').max(40),
-  interval: z.enum(['monthly', 'annual']).optional().default('annual'),
+  interval: z.enum(['monthly', 'annual', 'founding']).optional().default('annual'),
   currency: currencySchema.optional(),
 });
 
@@ -485,7 +485,7 @@ export function createStripeWebhookHandler(): express.RequestHandler {
   };
 }
 
-export function createBillingApiRouter(): Router {
+export function createBillingApiRouter(cfg: AppConfig = config): Router {
   const router = Router();
 
   // Public Ed25519 key for desktop verification pinning
@@ -502,17 +502,22 @@ export function createBillingApiRouter(): Router {
     }
   });
 
-  // Public multi-currency pricing catalog (USD, GBP, EUR — monthly & annual) with geo detection
+  // Public multi-currency pricing catalog (USD, GBP, EUR — monthly, annual & founding) with geo detection
   router.get('/billing/pricing', (req: Request, res: Response) => {
-    const detected = detectCurrencyFromRequest(req, config.defaultCurrency);
+    const detected = detectCurrencyFromRequest(req, cfg.defaultCurrency);
     const currencies = Object.fromEntries(
       SUPPORTED_CURRENCIES.map((code: SupportedCurrency) => {
-        const entry = config.pricing[code];
+        const entry = cfg.pricing[code];
         const annualMonthly = Math.round((entry.annual / 12) * 100) / 100;
+        const foundingMonthly = Math.round((entry.foundingAnnual / 12) * 100) / 100;
         const yearlyAtMonthlyRate = entry.monthly * 12;
         const savePercent =
           yearlyAtMonthlyRate > 0
             ? Math.max(0, Math.round((1 - entry.annual / yearlyAtMonthlyRate) * 100))
+            : 0;
+        const monthlyMarkupPercent =
+          annualMonthly > 0
+            ? Math.max(0, Math.round(((entry.monthly - annualMonthly) / annualMonthly) * 1000) / 10)
             : 0;
 
         return [
@@ -523,10 +528,15 @@ export function createBillingApiRouter(): Router {
             monthly: entry.monthly,
             annual: entry.annual,
             annualMonthly,
+            foundingAnnual: entry.foundingAnnual,
+            foundingMonthly,
+            vatIncluded: entry.vatIncluded,
             savePercent,
+            monthlyMarkupPercent,
             checkoutConfigured: {
               monthly: Boolean(entry.stripePriceIds.monthly),
               annual: Boolean(entry.stripePriceIds.annual),
+              founding: Boolean(entry.stripePriceIds.founding),
             },
           },
         ];
@@ -535,12 +545,15 @@ export function createBillingApiRouter(): Router {
 
     res.setHeader('Cache-Control', 'private, no-store');
     res.status(200).json({
-      defaultCurrency: config.defaultCurrency,
+      defaultCurrency: cfg.defaultCurrency,
       detectedCurrency: detected.currency,
       detectedCountry: detected.country,
       detectionSource: detected.source,
-      trialDays: config.trialDays,
-      stripePublishableKey: config.stripePublishableKey || null,
+      trialDays: cfg.trialDays,
+      maxDevices: cfg.maxDevicesPerLicense,
+      foundingOfferEnabled: cfg.foundingOfferEnabled,
+      foundingMemberCap: cfg.foundingMemberCap,
+      stripePublishableKey: cfg.stripePublishableKey || null,
       currencies,
     });
   });
@@ -557,7 +570,8 @@ export function createBillingApiRouter(): Router {
     }
 
     try {
-      const { code, interval, currency: requestedCurrency } = parsed.data;
+      const { code, interval: rawInterval, currency: requestedCurrency } = parsed.data;
+      const interval = rawInterval === 'founding' ? 'annual' : rawInterval;
       const currency: SupportedCurrency =
         requestedCurrency ?? detectCurrencyFromRequest(req, config.defaultCurrency).currency;
       const promo = await getPromoCode(code);
@@ -702,6 +716,17 @@ export function createBillingApiRouter(): Router {
       uiMode,
     } = parsed.data;
 
+    const isFounding = interval === 'founding';
+    const billingInterval = isFounding ? 'annual' : interval;
+
+    if (isFounding && !config.foundingOfferEnabled) {
+      res.status(410).json({
+        error: 'founding_offer_ended',
+        message: 'The Founding Member launch offer is no longer available.',
+      });
+      return;
+    }
+
     let currency: SupportedCurrency;
     if (requestedCurrency) {
       currency = requestedCurrency;
@@ -729,7 +754,7 @@ export function createBillingApiRouter(): Router {
     if (rawPromoCode && rawPromoCode.trim()) {
       try {
         const promo = await getPromoCode(rawPromoCode);
-        appliedPromo = validatePromoForUse(promo, { interval, currency });
+        appliedPromo = validatePromoForUse(promo, { interval: billingInterval, currency });
         if (appliedPromo.kind === 'free_pro') {
           res.status(400).json({
             error: 'promo_no_card_required',
@@ -806,7 +831,8 @@ export function createBillingApiRouter(): Router {
         subscription_data: {
           ...(effectiveIncludeTrial ? { trial_period_days: config.trialDays } : {}),
           metadata: {
-            interval,
+            interval: billingInterval,
+            ...(isFounding ? { foundingMember: 'true' } : {}),
             currency,
             ...(checkoutUserId ? { userId: checkoutUserId } : {}),
             ...(appliedPromo ? { promoCode: appliedPromo.code } : {}),
@@ -814,7 +840,8 @@ export function createBillingApiRouter(): Router {
           },
         },
         metadata: {
-          interval,
+          interval: billingInterval,
+          ...(isFounding ? { foundingMember: 'true' } : {}),
           currency,
           ...(checkoutUserId ? { userId: checkoutUserId } : {}),
           ...(appliedPromo ? { promoCode: appliedPromo.code } : {}),

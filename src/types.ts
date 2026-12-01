@@ -73,6 +73,7 @@ export interface OAuthStateClaims {
 
 export type SupportedCurrency = 'USD' | 'GBP' | 'EUR';
 export type BillingInterval = 'monthly' | 'annual';
+export type CheckoutInterval = 'monthly' | 'annual' | 'founding';
 
 export const SUPPORTED_CURRENCIES: readonly SupportedCurrency[] = ['USD', 'GBP', 'EUR'] as const;
 
@@ -81,9 +82,12 @@ export interface CurrencyPricingConfig {
   symbol: string;
   monthly: number;
   annual: number;
+  foundingAnnual: number;
+  vatIncluded: boolean;
   stripePriceIds: {
     monthly: string;
     annual: string;
+    founding: string;
   };
 }
 
@@ -102,7 +106,9 @@ export type ProFeatureFlag =
   | 'voice_capture'
   | 'seasons_goals'
   | 'zapier_automation'
-  | 'monetary_roi';
+  | 'monetary_roi'
+  | 'cloud_sync'
+  | 'local_mcp';
 
 export const ALL_PRO_FEATURES: readonly ProFeatureFlag[] = [
   'unlimited_integrations',
@@ -117,6 +123,8 @@ export const ALL_PRO_FEATURES: readonly ProFeatureFlag[] = [
   'seasons_goals',
   'zapier_automation',
   'monetary_roi',
+  'cloud_sync',
+  'local_mcp',
 ] as const;
 
 export interface LicenseDeviceBinding {
