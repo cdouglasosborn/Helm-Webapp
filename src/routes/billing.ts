@@ -102,7 +102,7 @@ const refreshSchema = z.object({
 const portalSchema = z.object({
   licenseKey: z.string().trim().min(8).max(64).optional(),
   returnPath: z.string().trim().max(120).optional(),
-  flow: z.enum(['payment_method_update', 'subscription_update']).optional(),
+  flow: z.enum(['payment_method_update', 'subscription_update', 'subscription_cancel']).optional(),
 });
 
 const changeIntervalSchema = z.object({
@@ -485,8 +485,25 @@ export function createStripeWebhookHandler(): express.RequestHandler {
   };
 }
 
-export function createBillingApiRouter(cfg: AppConfig = config): Router {
+export interface BillingApiDependencies {
+  stripeClient?: Stripe | null;
+  optionalAuthMiddleware?: typeof optionalAuth;
+  getLicenseByUserId?: typeof getLicenseByUserId;
+  getLicenseByEmail?: typeof getLicenseByEmail;
+  getLicenseByKey?: typeof getLicenseByKey;
+}
+
+export function createBillingApiRouter(
+  cfg: AppConfig = config,
+  deps: BillingApiDependencies = {},
+): Router {
   const router = Router();
+  const resolveStripe = (): Stripe | null =>
+    deps.stripeClient !== undefined ? deps.stripeClient : getStripe();
+  const optionalAuthMw = deps.optionalAuthMiddleware ?? optionalAuth;
+  const lookupLicenseByUserId = deps.getLicenseByUserId ?? getLicenseByUserId;
+  const lookupLicenseByEmail = deps.getLicenseByEmail ?? getLicenseByEmail;
+  const lookupLicenseByKey = deps.getLicenseByKey ?? getLicenseByKey;
 
   // Public Ed25519 key for desktop verification pinning
   router.get('/license/public-key', (_req: Request, res: Response) => {
@@ -550,6 +567,7 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
       detectedCountry: detected.country,
       detectionSource: detected.source,
       trialDays: cfg.trialDays,
+      trialRequiresCard: false,
       maxDevices: cfg.maxDevicesPerLicense,
       foundingOfferEnabled: cfg.foundingOfferEnabled,
       foundingMemberCap: cfg.foundingMemberCap,
@@ -691,8 +709,8 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
     }
   });
 
-  // Create Stripe Checkout Session for Helm Pro (Monthly or Annual, USD / GBP / EUR)
-  router.post('/billing/checkout', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
+  // Create Stripe Checkout Session for Helm Pro (Monthly, Annual, or Founding Member — USD / GBP / EUR)
+  router.post('/billing/checkout', optionalAuthMw, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = checkoutSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -702,7 +720,7 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
       return;
     }
 
-    const stripe = getStripe();
+    const stripe = resolveStripe();
     const {
       interval,
       currency: requestedCurrency,
@@ -719,7 +737,7 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
     const isFounding = interval === 'founding';
     const billingInterval = isFounding ? 'annual' : interval;
 
-    if (isFounding && !config.foundingOfferEnabled) {
+    if (isFounding && !cfg.foundingOfferEnabled) {
       res.status(410).json({
         error: 'founding_offer_ended',
         message: 'The Founding Member launch offer is no longer available.',
@@ -731,13 +749,13 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
     if (requestedCurrency) {
       currency = requestedCurrency;
     } else {
-      const detected = detectCurrencyFromRequest(req, config.defaultCurrency);
-      currency = config.pricing[detected.currency].stripePriceIds[interval]
+      const detected = detectCurrencyFromRequest(req, cfg.defaultCurrency);
+      currency = cfg.pricing[detected.currency].stripePriceIds[interval]
         ? detected.currency
-        : config.defaultCurrency;
+        : cfg.defaultCurrency;
     }
 
-    const priceId = config.pricing[currency].stripePriceIds[interval];
+    const priceId = cfg.pricing[currency].stripePriceIds[interval];
 
     if (!stripe || !priceId) {
       const envVarName = `STRIPE_PRICE_PRO_${currency}_${interval.toUpperCase()}`;
@@ -779,7 +797,7 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
     }
 
     try {
-      const origin = config.appBaseUrl || `${req.protocol}://${req.get('host')}`;
+      const origin = cfg.appBaseUrl || `${req.protocol}://${req.get('host')}`;
       const safeReturnPath =
         returnPath && returnPath.startsWith('/') && !returnPath.startsWith('//')
           ? returnPath
@@ -798,8 +816,8 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
       let existingStripeCustomerId: string | null = null;
       if (authUser) {
         const existingLicense =
-          (await getLicenseByUserId(authUser.uid)) ??
-          (await getLicenseByEmail(authUser.email));
+          (await lookupLicenseByUserId(authUser.uid)) ??
+          (await lookupLicenseByEmail(authUser.email));
         if (existingLicense?.stripeCustomerId) {
           existingStripeCustomerId = existingLicense.stripeCustomerId;
         }
@@ -812,7 +830,7 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
       const cancelUrl = new URL(`${origin}${safeCancelPath}`);
       cancelUrl.searchParams.set('checkout', 'canceled');
 
-      const useEmbedded = uiMode === 'embedded' && Boolean(config.stripePublishableKey);
+      const useEmbedded = uiMode === 'embedded' && Boolean(cfg.stripePublishableKey);
       const formattedReturnUrl = successUrl
         .toString()
         .replace('%7BCHECKOUT_SESSION_ID%7D', '{CHECKOUT_SESSION_ID}');
@@ -820,6 +838,9 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
       const baseSessionParams: Stripe.Checkout.SessionCreateParams = {
         mode: 'subscription',
         line_items: [{ price: priceId, quantity: 1 }],
+        // Zero-trap 30-day trial: never require a credit card up front when starting a free trial;
+        // if no payment method is added before day 30, Stripe cleanly cancels so the user reverts to Helm Free.
+        ...(effectiveIncludeTrial ? { payment_method_collection: 'if_required' } : {}),
         ...(stripeCouponId
           ? { discounts: [{ coupon: stripeCouponId }] }
           : { allow_promotion_codes: true }),
@@ -829,7 +850,16 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
             ? { customer_email: checkoutEmail }
             : {}),
         subscription_data: {
-          ...(effectiveIncludeTrial ? { trial_period_days: config.trialDays } : {}),
+          ...(effectiveIncludeTrial
+            ? {
+                trial_period_days: cfg.trialDays,
+                trial_settings: {
+                  end_behavior: {
+                    missing_payment_method: 'cancel',
+                  },
+                },
+              }
+            : {}),
           metadata: {
             interval: billingInterval,
             ...(isFounding ? { foundingMember: 'true' } : {}),
@@ -960,14 +990,14 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
   });
 
   // Create Stripe Billing Portal session (authenticated user OR legacy licenseKey)
-  router.post('/billing/portal', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/billing/portal', optionalAuthMw, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = portalSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_request', message: 'Invalid billing portal request.' });
       return;
     }
 
-    const stripe = getStripe();
+    const stripe = resolveStripe();
     if (!stripe) {
       res.status(503).json({
         error: 'stripe_not_configured',
@@ -980,11 +1010,11 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
       let license: LicenseDocument | null = null;
       if (req.authUser) {
         license =
-          (await getLicenseByUserId(req.authUser.uid)) ??
-          (await getLicenseByEmail(req.authUser.email));
+          (await lookupLicenseByUserId(req.authUser.uid)) ??
+          (await lookupLicenseByEmail(req.authUser.email));
       }
       if (!license && parsed.data.licenseKey) {
-        license = await getLicenseByKey(parsed.data.licenseKey);
+        license = await lookupLicenseByKey(parsed.data.licenseKey);
       }
       if (!license || !license.stripeCustomerId) {
         res.status(404).json({
@@ -994,7 +1024,7 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
         return;
       }
 
-      const origin = config.appBaseUrl || `${req.protocol}://${req.get('host')}`;
+      const origin = cfg.appBaseUrl || `${req.protocol}://${req.get('host')}`;
       const rawReturnPath = parsed.data.returnPath;
       const safeReturnPath =
         rawReturnPath && rawReturnPath.startsWith('/') && !rawReturnPath.startsWith('//')
@@ -1030,6 +1060,29 @@ export function createBillingApiRouter(cfg: AppConfig = config): Router {
             flow_data: {
               type: 'subscription_update',
               subscription_update: {
+                subscription: license.stripeSubscriptionId,
+              },
+              after_completion: {
+                type: 'redirect',
+                redirect: { return_url: returnUrl },
+              },
+            },
+          });
+        } catch {
+          portalSession = await stripe.billingPortal.sessions.create({
+            customer: license.stripeCustomerId,
+            return_url: returnUrl,
+          });
+        }
+      } else if (parsed.data.flow === 'subscription_cancel' && license.stripeSubscriptionId) {
+        // Direct 1-click cancellation deep-link with zero retention loops
+        try {
+          portalSession = await stripe.billingPortal.sessions.create({
+            customer: license.stripeCustomerId,
+            return_url: returnUrl,
+            flow_data: {
+              type: 'subscription_cancel',
+              subscription_cancel: {
                 subscription: license.stripeSubscriptionId,
               },
               after_completion: {

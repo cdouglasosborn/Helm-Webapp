@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>Account — helm</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta
     name="description"
     content="Sign in or manage your Helm account, Helm Pro subscription, billing cycle, and payment details."
@@ -640,13 +641,13 @@
                       <div>
                         <div class="plan-option-title">
                           Annual
-                          <span class="plan-save-tag" id="upgrade-save-badge">Save 20%</span>
+                          <span class="plan-save-tag" id="upgrade-save-badge">Save 25%</span>
                         </div>
-                        <div class="plan-option-sub" id="upgrade-annual-sub">Billed $144/year · 30-day free trial</div>
+                        <div class="plan-option-sub" id="upgrade-annual-sub">Billed $108/year · 30-day free trial (no card required)</div>
                       </div>
                     </div>
                     <div class="plan-option-price">
-                      <span id="upgrade-annual-price" style="font-size:1rem;color:var(--ink);font-weight:800">$12</span>
+                      <span id="upgrade-annual-price" style="font-size:1rem;color:var(--ink);font-weight:800">$9</span>
                       <span>/ month</span>
                     </div>
                   </label>
@@ -656,11 +657,11 @@
                       <input type="radio" name="upgrade-interval" value="monthly" />
                       <div>
                         <div class="plan-option-title">Monthly</div>
-                        <div class="plan-option-sub" id="upgrade-monthly-sub">Billed monthly · Cancel anytime · 30-day free trial</div>
+                        <div class="plan-option-sub" id="upgrade-monthly-sub">Billed monthly · Cancel anytime · 30-day free trial (no card required)</div>
                       </div>
                     </div>
                     <div class="plan-option-price">
-                      <span id="upgrade-monthly-price" style="font-size:1rem;color:var(--ink);font-weight:800">$15</span>
+                      <span id="upgrade-monthly-price" style="font-size:1rem;color:var(--ink);font-weight:800">$12</span>
                       <span>/ month</span>
                     </div>
                   </label>
@@ -724,6 +725,9 @@
                 </div>
                 <button type="button" id="manage-billing-portal-btn" class="btn btn-ghost btn-sm" style="inline-size:100%">
                   Manage subscription &amp; invoices in Stripe &rarr;
+                </button>
+                <button type="button" id="cancel-subscription-btn" class="btn btn-ghost btn-sm" style="inline-size:100%;color:var(--rose)">
+                  Cancel subscription (1-click in Stripe)
                 </button>
               </div>
             </div>
@@ -921,6 +925,7 @@
     const switchIntervalBtn = document.getElementById('switch-interval-btn');
     const updateCardBtn = document.getElementById('update-card-btn');
     const manageBillingPortalBtn = document.getElementById('manage-billing-portal-btn');
+    const cancelSubscriptionBtn = document.getElementById('cancel-subscription-btn');
 
     const emailSubmitBtn = document.getElementById('email-submit-btn');
     const toggleModeBtn = document.getElementById('toggle-mode-btn');
@@ -955,9 +960,9 @@
       defaultCurrency: 'USD',
       trialDays: 30,
       currencies: {
-        USD: { code: 'USD', symbol: '$', monthly: 15, annual: 144, annualMonthly: 12, savePercent: 20 },
-        GBP: { code: 'GBP', symbol: '£', monthly: 12, annual: 120, annualMonthly: 10, savePercent: 17 },
-        EUR: { code: 'EUR', symbol: '€', monthly: 14, annual: 132, annualMonthly: 11, savePercent: 21 },
+        USD: { code: 'USD', symbol: '$', monthly: 12, annual: 108, annualMonthly: 9, savePercent: 25, vatIncluded: false },
+        GBP: { code: 'GBP', symbol: '£', monthly: 9, annual: 84, annualMonthly: 7, savePercent: 22, vatIncluded: true },
+        EUR: { code: 'EUR', symbol: '€', monthly: 10, annual: 96, annualMonthly: 8, savePercent: 20, vatIncluded: false },
       },
     };
 
@@ -1045,17 +1050,18 @@
           upgradeSaveBadge.hidden = true;
         }
       }
+      const vatSuffix = tier.vatIncluded ? ' (inc. VAT)' : '';
       if (upgradeAnnualPrice) {
         upgradeAnnualPrice.textContent = formatMoney(tier.annualMonthly, tier.symbol);
       }
       if (upgradeAnnualSub) {
-        upgradeAnnualSub.textContent = `Billed ${formatMoney(tier.annual, tier.symbol)}/year · ${trialDays}-day free trial`;
+        upgradeAnnualSub.textContent = `Billed ${formatMoney(tier.annual, tier.symbol)}/year${vatSuffix} · ${trialDays}-day free trial (no card required)`;
       }
       if (upgradeMonthlyPrice) {
         upgradeMonthlyPrice.textContent = formatMoney(tier.monthly, tier.symbol);
       }
       if (upgradeMonthlySub) {
-        upgradeMonthlySub.textContent = `Billed monthly · Cancel anytime · ${trialDays}-day free trial`;
+        upgradeMonthlySub.textContent = `Billed monthly${vatSuffix} · Cancel anytime · ${trialDays}-day free trial (no card required)`;
       }
       if (startAccountCheckoutBtn) {
         startAccountCheckoutBtn.textContent = `Start ${trialDays}-Day Free Trial via Stripe`;
@@ -1171,8 +1177,12 @@
               ? 'Switch to Monthly'
               : `Switch to Annual${tier.savePercent > 0 ? ` (Save ${tier.savePercent}%)` : ''}`;
             switchIntervalBtn.dataset.targetInterval = isAnnual ? 'monthly' : 'annual';
+            if (cancelSubscriptionBtn) {
+              cancelSubscriptionBtn.hidden = Boolean(license.cancelAtPeriodEnd);
+            }
           } else {
             switchIntervalBtn.hidden = true;
+            if (cancelSubscriptionBtn) cancelSubscriptionBtn.hidden = true;
           }
         } else {
           subStripeActions.hidden = true;
@@ -1553,6 +1563,10 @@
 
     manageBillingPortalBtn?.addEventListener('click', () => {
       void openBillingPortal(undefined, manageBillingPortalBtn, 'Manage subscription & invoices in Stripe →');
+    });
+
+    cancelSubscriptionBtn?.addEventListener('click', () => {
+      void openBillingPortal('subscription_cancel', cancelSubscriptionBtn, 'Cancel subscription (1-click in Stripe)');
     });
 
     continueDesktopBtn?.addEventListener('click', async () => {

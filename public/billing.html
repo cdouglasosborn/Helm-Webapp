@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>Billing — helm</title>
+  <meta name="robots" content="noindex, nofollow" />
   <meta
     name="description"
     content="Set up or manage your Helm Pro billing, apply a promo code, and choose your currency and billing cycle."
@@ -630,7 +631,9 @@
                 <div id="billing-trial-clarity" class="trial-clarity-strip">
                   <span>&#10003; 30-day free trial</span>
                   <span>&middot;</span>
-                  <span>&#10003; Cancel anytime</span>
+                  <span>&#10003; No credit card required</span>
+                  <span>&middot;</span>
+                  <span>&#10003; Cancel in 1 click anytime</span>
                 </div>
 
                 <div class="plan-options" role="radiogroup" aria-label="Billing interval">
@@ -690,7 +693,7 @@
                   Start 30-Day Free Trial
                 </button>
                 <p class="billing-fineprint" id="billing-fineprint">
-                  Secured by Stripe. You won&rsquo;t be charged until your 30-day free trial ends, and you can cancel anytime.
+                  No credit card required to start your 30-day trial. If you don&rsquo;t add a payment method before day 30, Helm smoothly reverts to Free with zero charges.
                 </p>
               </div>
 
@@ -796,6 +799,9 @@
                 <button type="button" id="pro-manage-portal-btn" class="btn btn-ghost btn-sm" style="inline-size:100%">
                   Manage subscription &amp; invoices in Stripe &rarr;
                 </button>
+                <button type="button" id="pro-cancel-sub-btn" class="btn btn-ghost btn-sm" style="inline-size:100%;color:var(--rose)">
+                  Cancel subscription (1-click in Stripe)
+                </button>
               </div>
 
               <div class="sub-actions-row">
@@ -898,6 +904,7 @@
     const proSwitchIntervalBtn = document.getElementById('pro-switch-interval-btn');
     const proUpdateCardBtn = document.getElementById('pro-update-card-btn');
     const proManagePortalBtn = document.getElementById('pro-manage-portal-btn');
+    const proCancelSubBtn = document.getElementById('pro-cancel-sub-btn');
 
     const stripeDialog = document.getElementById('stripe-checkout-dialog');
     const stripeEmbedMount = document.getElementById('stripe-embed-mount');
@@ -1065,9 +1072,9 @@
 
       const skipTrial = Boolean(activePromo?.skipTrial);
       if (skipTrial) {
-        trialClarityEl.innerHTML = '<span>&#10003; Promo discount applied</span><span>&middot;</span><span>&#10003; Cancel anytime</span>';
+        trialClarityEl.innerHTML = '<span>&#10003; Promo discount applied</span><span>&middot;</span><span>&#10003; Cancel in 1 click anytime</span>';
       } else {
-        trialClarityEl.innerHTML = `<span>&#10003; ${trialDays}-day free trial</span><span>&middot;</span><span>&#10003; Cancel anytime</span>`;
+        trialClarityEl.innerHTML = `<span>&#10003; ${trialDays}-day free trial</span><span>&middot;</span><span>&#10003; No credit card required</span><span>&middot;</span><span>&#10003; Cancel in 1 click anytime</span>`;
       }
 
       // Default prices
@@ -1132,8 +1139,8 @@
       }
 
       fineprintEl.textContent = skipTrial
-        ? 'Secured by Stripe. Cancel anytime in two clicks.'
-        : `Secured by Stripe. You won't be charged until your ${trialDays}-day free trial ends, and you can cancel anytime.`;
+        ? 'Secured by Stripe. Cancel anytime in 1 click via Stripe Billing Portal.'
+        : `No credit card required to start your ${trialDays}-day trial. If you don't add a payment method before day ${trialDays}, Helm smoothly reverts to Free with zero charges.`;
     }
 
     function renderProView(license, { justUpgraded = false } = {}) {
@@ -1216,8 +1223,12 @@
             ? 'Switch to Monthly'
             : `Switch to Annual${tier.savePercent > 0 ? ` (Save ${tier.savePercent}%)` : ''}`;
           proSwitchIntervalBtn.dataset.targetInterval = isAnnual ? 'monthly' : 'annual';
+          if (proCancelSubBtn) {
+            proCancelSubBtn.hidden = Boolean(license.cancelAtPeriodEnd);
+          }
         } else {
           proSwitchIntervalBtn.hidden = true;
+          if (proCancelSubBtn) proCancelSubBtn.hidden = true;
         }
       } else {
         proStripeActions.hidden = true;
@@ -1228,7 +1239,7 @@
       proView.hidden = true;
       setupView.hidden = false;
       headingEl.textContent = 'Set up Helm Pro';
-      subtitleEl.textContent = '30-day free trial included. Cancel anytime in two clicks.';
+      subtitleEl.textContent = '30-day free trial with no credit card required. Cancel in 1 click anytime.';
 
       if (license?.plan === 'pro_trial' && license.status === 'trialing') {
         planPillEl.textContent = '30-Day Pro Trial';
@@ -1548,6 +1559,10 @@
 
     proManagePortalBtn.addEventListener('click', () => {
       void openBillingPortal(undefined, proManagePortalBtn, 'Manage subscription & invoices in Stripe →');
+    });
+
+    proCancelSubBtn?.addEventListener('click', () => {
+      void openBillingPortal('subscription_cancel', proCancelSubBtn, 'Cancel subscription (1-click in Stripe)');
     });
 
     async function bootstrap() {

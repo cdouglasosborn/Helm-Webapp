@@ -179,6 +179,8 @@ function renderIntegrationsIndexPage(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>Integrations — Connect All 37 Tools to helm</title>
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.helmplanner.com/integrations" />
   <meta
     name="description"
     content="Explore all 37 official Helm integrations across Tasks & PM, Calendars, Comms, Docs & Files, CRM, and Zapier — with 2-way sync, unified search, and local or Cloud Sync."
@@ -240,8 +242,8 @@ function renderIntegrationsIndexPage(): string {
     <section class="section">
       <div class="container">
         <div class="cta-box centered">
-          <h2>Connect 3 apps free with 2-way sync, or unlock all 37 with Helm Pro</h2>
-          <p>Start with Helm Free forever, or try Helm Pro free for 30 days with unlimited integrations, inline + Create, Shield Mode, and Zapier automation.</p>
+          <h2>Start free with 1 calendar + 2 task imports, or unlock all 37 with Helm Pro</h2>
+          <p>Start with Helm Free forever (no card required), or try Helm Pro free for 30 days with 2-way sync across all 37 apps, inline + Create, Shield Mode, Cloud Sync V3, and Zapier automation.</p>
           <div class="hero-actions">
             <a href="/pricing" class="btn btn-primary">Compare Free vs. Pro</a>
             <a href="/#download" class="btn btn-secondary">Download Helm</a>
@@ -300,6 +302,8 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>${escapeHtml(item.name)} + helm — Time-Blocking &amp; Focus Integration</title>
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.helmplanner.com/integrations/${escapeHtml(item.slug)}" />
   <meta
     name="description"
     content="${escapeHtml(item.tagline)} Connect ${escapeHtml(item.name)} to Helm — private on your computer or synced across devices with Cloud Sync."
@@ -428,7 +432,7 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
             </p>
           </div>
           <div class="security-meta">
-            <div class="sec-pill"><strong>Free plan:</strong> Up to 3 connected apps with 2-way sync</div>
+            <div class="sec-pill"><strong>Free plan:</strong> 1 primary calendar + .ics feeds + 2 read-only task imports</div>
             <div class="sec-pill pro"><strong>Helm Pro:</strong> All 37 apps + 2-Way Sync &amp; Inline Create</div>
           </div>
         </div>

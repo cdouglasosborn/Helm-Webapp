@@ -713,11 +713,11 @@ function initPipCornerWidget() {
   const answers = {
     free: {
       mood: 'happy',
-      text: 'Helm Free is free forever — no card needed! You get Task Planning, 1 & 3-Day Calendar, Mini Timer with me (Pip!), 2-Minute Starts, focus audio, and up to 3 integrations with 2-way sync.',
+      text: 'Helm Free is free forever — no card needed! You get Task Planning, 1 & 3-Day Calendar, Mini Timer with me (Pip!), 2-Minute Starts, single-task voice capture, live Monetary Focus ROI, Free Browser Guard, 1 primary calendar + .ics feeds, and up to 2 read-only task imports.',
     },
     sync: {
       mood: 'wink',
-      text: 'Your choice! Keep everything private on your own computer (with full offline support), or sign in and turn on encrypted Cloud Sync to stay in sync across your Macs and PCs.',
+      text: 'Helm Free runs 100% locally on your computer with full offline support. Upgrade to Helm Pro to unlock AES-256-GCM Encrypted Cloud Sync V3 and the Helm Mobile companion across up to 5 devices.',
     },
     chrome: {
       mood: 'sad',
@@ -725,7 +725,7 @@ function initPipCornerWidget() {
     },
     price: {
       mood: 'celebrate',
-      text: 'Helm is a lightweight native desktop app, so we keep overhead low and pass the savings on — $12/mo billed annually (with a 30-day free trial) instead of $22–$34/mo.',
+      text: 'Helm Pro is $9/mo billed annually ($12/mo monthly, or $79/yr Founding Member locked for life) — starting with a 30-day no-card free trial, instead of $16–$34/mo.',
     },
   };
 
