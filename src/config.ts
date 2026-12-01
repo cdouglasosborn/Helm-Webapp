@@ -37,6 +37,10 @@ export interface AppConfig {
   cloudSyncEncryptionKey: string;
   resendApiKey: string;
   emailFrom: string;
+  entraAssociatedAppIds: string[];
+  entraApplicationObjectId: string;
+  entraMpnId: string;
+  entraPublisherVerified: boolean;
 }
 
 function parsePort(raw: string | undefined, fallback: number): number {
@@ -164,6 +168,13 @@ export const config: AppConfig = {
   cloudSyncEncryptionKey: process.env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   emailFrom: process.env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
+  entraAssociatedAppIds: (process.env.ENTRA_ASSOCIATED_APP_IDS ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean),
+  entraApplicationObjectId: (process.env.ENTRA_APPLICATION_OBJECT_ID ?? '').trim(),
+  entraMpnId: (process.env.ENTRA_MPN_ID ?? '').trim(),
+  entraPublisherVerified: process.env.ENTRA_PUBLISHER_VERIFIED === 'true',
 };
 
 export function requireStateSigningSecret(): string {

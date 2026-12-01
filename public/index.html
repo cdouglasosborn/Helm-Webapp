@@ -7,14 +7,14 @@
   <meta name="color-scheme" content="light" />
   <title>helm — Close your laptop at 5pm with your real work done</title>
   <meta name="description"
-    content="One calm daily plan for your tasks and calendar — with Captain Pip gently keeping you on track." />
+    content="A calm daily planner for knowledge workers, founders, engineers, and designers — balancing deep work, meetings, and async messages with Captain Pip as an optional AI co-pilot." />
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261131" />
+  <link rel="stylesheet" href="/styles.css?v=20261201" />
 </head>
 
 <body>
@@ -84,8 +84,8 @@
             </div>
             <h1 class="editorial-display">Close your laptop at 5pm with your real work done.</h1>
             <p class="hero-sub">
-              One calm daily plan for your tasks and calendar — with Captain Pip gently keeping you on track. Private on
-              your computer by default, or synced across devices.
+              Built for knowledge workers, founders, engineers, and designers balancing deep work with meetings and
+              async messages. Private on your computer by default, with optional encrypted sync across devices.
             </p>
             <div class="hero-actions">
               <a href="#download" id="hero-download-btn" class="btn btn-primary" data-mobile-email-cta>Download Helm
@@ -106,7 +106,7 @@
                 <span class="stage-live-dot" aria-hidden="true"></span>
                 <span class="pane-title">Today &middot; try it live</span>
               </div>
-              <span class="streak-badge" id="demo-streak-badge">🔥 6-day streak</span>
+              <span class="streak-badge" id="demo-streak-badge">4.5h / 6h planned</span>
             </div>
 
             <div class="hero-stage-body">
@@ -174,9 +174,9 @@
               </div>
 
               <div class="hero-stage-triggers">
-                <button type="button" class="mini-action-btn gold" id="demo-surprise-btn">🧭 Surprise me (2m
-                  win)</button>
-                <span class="stage-hint-text" id="demo-stage-hint">Pick any task or let Pip choose</span>
+                <button type="button" class="mini-action-btn gold" id="demo-surprise-btn">🧭 I don&rsquo;t know what to
+                  do</button>
+                <span class="stage-hint-text" id="demo-stage-hint">Pick a task or let Pip suggest a 2-minute win</span>
               </div>
 
               <!-- Inline 02:00 Mini Focus HUD Preview (opens on 2m Start or Surprise me) -->
@@ -292,13 +292,21 @@
       </div>
     </section>
 
-    <!-- 4. Meet Captain Pip (Interactive 4-Moment Timeline) -->
+    <!-- 4. Meet Captain Pip (Optional AI Co-Pilot 4-Moment Timeline) -->
     <section id="meet-pip" class="section">
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Meet Captain Pip</span>
-          <h2 class="editorial-heading">A friendly co-pilot, to get work done.</h2>
-          <p>Tap a moment in your workday to see how Pip keeps momentum light and focused.</p>
+          <h2 class="editorial-heading">Meet Pip&mdash;a quiet co-pilot when you&rsquo;re stuck, invisible when you&rsquo;re in flow</h2>
+          <p>
+            Click <strong>&ldquo;I don&rsquo;t know what to do&rdquo;</strong> and Pip suggests a 2-minute win, helps
+            split overwhelming tasks into concrete steps using your own AI key (Gemini, Claude, or ChatGPT) or local
+            heuristics, summarizes your day, and reminds you to wrap up at 5pm.
+          </p>
+          <p class="pip-control-callout">
+            Pip is completely configurable&mdash;switch between <strong>Full</strong>, <strong>Minimal</strong>, or
+            <strong>Quiet (Off)</strong> anytime in Settings.
+          </p>
         </div>
 
         <div class="pip-timeline-grid">
@@ -307,46 +315,46 @@
             <button type="button" class="pip-scenario-btn" data-pip-scene="stuck" aria-pressed="true">
               <span class="pip-time-tag">9:00</span>
               <div class="pip-scenario-copy">
-                <strong>Stuck at the start</strong>
-                <span>Breaks blank-page paralysis with a single 2-minute win.</span>
+                <strong>&ldquo;I don&rsquo;t know what to do&rdquo;</strong>
+                <span>Suggests one concrete 2-minute win from your open tasks.</span>
               </div>
             </button>
-            <button type="button" class="pip-scenario-btn" data-pip-scene="drift" aria-pressed="false">
+            <button type="button" class="pip-scenario-btn" data-pip-scene="split" aria-pressed="false">
               <span class="pip-time-tag">10:40</span>
               <div class="pip-scenario-copy">
-                <strong>Drifted to YouTube or Slack</strong>
-                <span>Gentle Sad Pip nudges pull you back without harsh site locks.</span>
+                <strong>Split overwhelming tasks</strong>
+                <span>Breaks vague work into steps with your AI key or local heuristics.</span>
               </div>
             </button>
-            <button type="button" class="pip-scenario-btn" data-pip-scene="streak" aria-pressed="false">
+            <button type="button" class="pip-scenario-btn" data-pip-scene="flow" aria-pressed="false">
               <span class="pip-time-tag">11:15</span>
               <div class="pip-scenario-copy">
-                <strong>15-minute streak</strong>
-                <span>Flow Chain multipliers climb up to 2.0&times; as you stay locked in.</span>
+                <strong>Invisible when you&rsquo;re in flow</strong>
+                <span>Stays out of your sight during deep work&mdash;or off completely in Quiet mode.</span>
               </div>
             </button>
             <button type="button" class="pip-scenario-btn" data-pip-scene="wrapup" aria-pressed="false">
               <span class="pip-time-tag">4:55 PM</span>
               <div class="pip-scenario-copy">
-                <strong>Wrap-up</strong>
-                <span>Guilt-free rollover parks unfinished items for tomorrow.</span>
+                <strong>5pm wrap-up &amp; summary</strong>
+                <span>Summarizes what you shipped and rolls leftovers over without guilt.</span>
               </div>
             </button>
           </div>
 
           <!-- Right column: Dynamic Captain Pip card -->
           <div class="pip-stage pip-dynamic-card" aria-live="polite">
-            <div class="pip-mechanic-badge" id="playground-badge">2-Minute Warm-Up</div>
+            <div class="pip-mechanic-badge" id="playground-badge">2-Minute Win</div>
             <div id="playground-pip-wrap" data-pip-slot="playground" data-pip-mood="curious" data-pip-size="136"></div>
             <blockquote class="pip-stage-bubble" id="playground-bubble">
-              &ldquo;Staring at a huge list? Let&rsquo;s just do 2 minutes on one small thing. You can stop right after
-              if you want.&rdquo;
+              &ldquo;Not sure where to start? Click &lsquo;I don&rsquo;t know what to do&rsquo; and let&rsquo;s spend 2
+              minutes on one small, concrete step.&rdquo;
             </blockquote>
             <div class="pip-mechanic-explain">
-              <strong id="playground-mech-title">How 2-Minute Warm-Up works</strong>
+              <strong id="playground-mech-title">How &ldquo;I don&rsquo;t know what to do&rdquo; works</strong>
               <p class="pip-stage-note" id="playground-note">
-                Tap 2m Start and Pip picks a tiny, concrete step. Once the 2-minute timer ends, keeping
-                momentum is effortless.
+                Pip scans your open tasks and calendar gaps to suggest a low-friction 2-minute entry point&mdash;no
+                nagging, no mandatory virtual pet.
               </p>
             </div>
           </div>
@@ -360,7 +368,7 @@
         <div class="section-header centered">
           <span class="section-eyebrow">Why Helm</span>
           <h2 class="editorial-heading">Less planning friction. More finished work.</h2>
-          <p>Everything you need to start fast, stay in flow, and log off cleanly — in one calm desktop app.</p>
+          <p>Built for knowledge workers, founders, engineers, and designers managing deep work alongside meetings and async messages.</p>
         </div>
 
         <div class="bento-grid">
@@ -368,9 +376,8 @@
           <article class="bento-card bento-wide">
             <div class="bento-copy">
               <span class="bento-kicker">Start Faster</span>
-              <h3>Beat procrastination in 2 minutes.</h3>
-              <p>Start small with 2-Minute Warm-Ups, let Pip pick your next win, and keep your day moving
-              </p>
+              <h3>Start heavy work in two minutes.</h3>
+              <p>Between meetings and async threads, starting is the hardest step. Click &ldquo;I don&rsquo;t know what to do&rdquo; for a 2-minute win and keep daily load realistic.</p>
             </div>
             <div class="bento-micro" aria-label="Start Faster UI preview">
               <div class="vignette-head">
@@ -417,10 +424,10 @@
                 <span class="token-chip violet">Brown Noise</span>
               </div>
               <div class="chrome-nudge-card compact">
-                <span data-pip-slot="sad-vignette" data-pip-mood="sad" data-pip-size="48"></span>
+                <span data-pip-slot="drift-vignette" data-pip-mood="curious" data-pip-size="48"></span>
                 <div class="chrome-nudge-copy">
                   <strong>YouTube &middot; 18s</strong>
-                  <p>&ldquo;Ready to hop back to <em>Polish onboarding copy</em>?&rdquo;</p>
+                  <p>&ldquo;Still in your deep-work block &mdash; hop back to <em>Polish onboarding copy</em>?&rdquo;</p>
                 </div>
               </div>
               <div class="slack-sync-row">
@@ -484,9 +491,9 @@
           <article class="bento-card bento-wide">
             <div class="bento-copy">
               <span class="bento-kicker">Momentum Without Burnout</span>
-              <h3>Protect your peak hours &amp; streaks.</h3>
-              <p>Track your weekly Focus Score, let Pip guard your best deep-work window, and bank Streaks for
-                motivation</p>
+              <h3>Protect your peak deep-work hours.</h3>
+              <p>Track your weekly Focus Score, spot your best deep-work window in Weekly Patterns, and let Auto Add
+                reserve it around meetings.</p>
             </div>
             <div class="bento-micro" aria-label="Momentum and Weekly Focus Score preview">
               <div class="vignette-head">
@@ -535,10 +542,10 @@
                 </div>
                 <div class="vignette-item">
                   <div>
-                    <strong>2 Streak Freezes banked</strong>
-                    <span>Earned every 5 focus days</span>
+                    <strong>4.5 hrs deep work reclaimed</strong>
+                    <span>Measured from completed blocks</span>
                   </div>
-                  <span class="token-chip emerald">Banked</span>
+                  <span class="token-chip emerald">Focus ROI</span>
                 </div>
               </div>
             </div>
@@ -553,6 +560,7 @@
         <div class="section-header centered">
           <span class="section-eyebrow">Built for your day</span>
           <h2 class="editorial-heading">How people use Helm.</h2>
+          <p>Designed for knowledge workers, founders, engineers, and designers juggling deep work, meetings, and async messages.</p>
         </div>
 
         <div class="role-tabs-wrap">
@@ -660,7 +668,7 @@
               <input type="checkbox" class="calc-check" data-cost="6" data-hours="0.5" />
               <div>
                 <strong>Habit tracker</strong>
-                <span>Daily streaks (~$6/mo)</span>
+                <span>Daily routine &amp; check-ins (~$6/mo)</span>
               </div>
             </label>
             <label class="calc-option">
@@ -940,7 +948,7 @@
     </div>
   </footer>
 
-  <script type="module" src="/site.js?v=20261131"></script>
+  <script type="module" src="/site.js?v=20261201"></script>
 </body>
 
 </html>

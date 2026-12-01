@@ -568,7 +568,7 @@ function initHeroDemo() {
     }
     setRainAudio(false);
     if (hudWrap) hudWrap.hidden = true;
-    if (stageHint) stageHint.textContent = 'Pick any task or let Pip choose';
+    if (stageHint) stageHint.textContent = 'Pick a task or let Pip suggest a 2-minute win';
   });
 }
 
@@ -583,31 +583,31 @@ function initPipPlayground() {
   const scenes = {
     stuck: {
       mood: 'curious',
-      badge: '2-Minute Warm-Up',
-      speech: '“Staring at a huge list? Let’s just do 2 minutes on one small thing. You can stop right after if you want.”',
-      mechTitle: 'How 2-Minute Warm-Up works',
-      note: 'Tap 2m Start or hit ⌘6 and Pip picks a tiny, concrete step. Once the 2-minute timer ends, keeping momentum is effortless.',
+      badge: '2-Minute Win',
+      speech: '“Not sure where to start? Click ‘I don’t know what to do’ and let’s spend 2 minutes on one small, concrete step.”',
+      mechTitle: 'How "I don’t know what to do" works',
+      note: 'Pip scans your open tasks and calendar gaps to suggest a low-friction 2-minute entry point—no nagging, no mandatory virtual pet.',
     },
-    drift: {
-      mood: 'sad',
-      badge: 'Gentle Sad Pip Nudge',
-      speech: '“Hey captain… I noticed YouTube opened for 18 seconds. Ready to hop back to your focus block?”',
-      mechTitle: 'How Gentle Drift Nudges work',
-      note: 'Shield Mode & the Chrome Companion show Sad Pip instead of harsh site locks — pulling you back to flow without breaking your mood.',
+    split: {
+      mood: 'happy',
+      badge: 'BYO AI or Local Rules',
+      speech: '“Want to split this spec into three 20-minute steps? Outline goals, draft trade-offs, and post for review.”',
+      mechTitle: 'Bring your own key—or run 100% locally',
+      note: 'Split overwhelming tasks into manageable steps using your own AI key (Gemini, Claude, or ChatGPT) or built-in local heuristics with zero cloud calls.',
     },
-    streak: {
-      mood: 'celebrate',
-      badge: 'Flow Chain 2.0×',
-      speech: '“15 minutes locked in! Your Flow Chain multiplier just hit 2.0× — keep sailing!”',
-      mechTitle: 'How Flow Chain Multipliers work',
-      note: 'Uninterrupted focus streaks escalate your multiplier from 1.0× up to 2.0× and build your daily Focus Score automatically.',
+    flow: {
+      mood: 'focus',
+      badge: 'Full · Minimal · Quiet (Off)',
+      speech: '“You’re in a focus block—stay in flow with zero interruptions. Adjust me anytime or turn me off in Settings.”',
+      mechTitle: 'Configurable to match your workday',
+      note: 'Switch between Full, Minimal, or Quiet (Off) in Settings. Optional drift nudges gently point you back to your focus block without harsh site locks.',
     },
     wrapup: {
       mood: 'sleep',
-      badge: 'Guilt-Free Rollover',
-      speech: '“It’s 4:55 PM. You put in 4h 20m of real deep work — let’s park the leftovers for tomorrow and close the laptop.”',
-      mechTitle: 'How Guilt-Free Rollover works',
-      note: 'A calm end-of-day ritual moves unfinished tasks to tomorrow in one click so you actually disconnect at 5pm.',
+      badge: '5pm Wrap-Up',
+      speech: '“It’s 4:55 PM—you finished 4h 20m across 3 deep-work blocks. Ready to summarize your day and park leftovers for tomorrow?”',
+      mechTitle: 'Calm end-of-day summary',
+      note: 'At 5pm, Pip summarizes what you completed and rolls unfinished tasks to tomorrow in one click so you can close your laptop cleanly.',
     },
   };
 
@@ -720,8 +720,8 @@ function initPipCornerWidget() {
       text: 'Your choice! Keep everything private on your own computer (with full offline support), or sign in and turn on encrypted Cloud Sync to stay in sync across your Macs and PCs.',
     },
     chrome: {
-      mood: 'sad',
-      text: 'Pair Helm with the Chrome Extension and I’ll gently pop up with puppy-dog eyes whenever you wander onto a procrastination site during a focus block.',
+      mood: 'curious',
+      text: 'Pair Helm with the Browser Extension for quiet, non-punitive drift reminders if you open an off-track site during a focus block.',
     },
     price: {
       mood: 'celebrate',

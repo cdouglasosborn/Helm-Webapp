@@ -602,7 +602,14 @@ export function createOAuthRouter(): Router {
       }
 
       const authType = claimed.tokens.raw?.auth_type === 'api_key' ? 'api_key' : 'oauth2';
-      await recordProviderConnection(claimed.providerId, authType).catch((err) => {
+      let workspaceHash: string | undefined;
+      if (claimed.providerId === 'slack') {
+        const teamObj = claimed.tokens.raw?.team as { id?: unknown } | undefined;
+        if (typeof teamObj?.id === 'string' && teamObj.id.trim().length > 0) {
+          workspaceHash = createHash('sha256').update(teamObj.id.trim()).digest('hex');
+        }
+      }
+      await recordProviderConnection(claimed.providerId, authType, workspaceHash).catch((err) => {
         console.error('[oauth/claim] Failed to record provider connection metric:', err);
       });
 

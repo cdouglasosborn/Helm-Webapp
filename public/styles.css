@@ -1181,6 +1181,17 @@ kbd {
   color: var(--ink-soft);
 }
 
+.section-header .pip-control-callout {
+  margin: 1rem auto 0;
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--paper-alt);
+  border: 1px solid var(--border-strong);
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
 /* ---------- Meet Captain Pip Interactive Playground ---------- */
 .pip-playground {
   display: grid;
@@ -1387,28 +1398,28 @@ kbd {
   color: var(--muted);
 }
 
-/* Vignette: Shield Mode & Sad Pip Chrome */
+/* Vignette: Shield Mode & Gentle Drift Reminder */
 .chrome-nudge-card {
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.1rem;
   border-radius: 14px;
-  background: var(--rose-soft);
-  border: 1px solid #fecdd3;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
   margin-block-end: 0.85rem;
 }
 
 .chrome-nudge-copy strong {
   display: block;
   font-size: 0.92rem;
-  color: #881337;
+  color: var(--ink);
 }
 
 .chrome-nudge-copy p {
   margin: 0.2rem 0 0;
   font-size: 0.82rem;
-  color: #9f1239;
+  color: var(--ink-soft);
 }
 
 .slack-sync-row {

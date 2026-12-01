@@ -40,6 +40,7 @@ export interface ConnectionMetricsSummary {
   totalConnections: number;
   last7Days: number;
   last30Days: number;
+  slackUniqueWorkspaces?: number;
 }
 
 export interface NormalizedTokens {
