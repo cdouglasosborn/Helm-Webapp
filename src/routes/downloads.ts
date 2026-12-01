@@ -346,7 +346,7 @@ export function createDownloadsRouter(): Router {
     });
   });
 
-  // Auto-update feed (latest-mac.yml, latest.yml, latest-linux.yml, .blockmap, .zip, .dmg, .exe, .AppImage)
+  // Auto-update feed (latest-mac.yml, latest-mac.yml.sig, latest.yml, latest-linux.yml, .blockmap, .zip, .dmg, .exe, .AppImage)
   // When RELEASES_BASE_URL is configured (GCS), redirect /releases/:file to the external bucket
   // so existing desktop auto-update clients pointing at /releases continue working seamlessly.
   router.get('/releases/:filename', (req: Request, res: Response, next) => {
@@ -363,7 +363,7 @@ export function createDownloadsRouter(): Router {
       return;
     }
 
-    if (/\.(ya?ml|json)$/i.test(safeName)) {
+    if (/\.(ya?ml|json|sig)$/i.test(safeName)) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     } else {
       res.setHeader('Cache-Control', 'public, max-age=3600');
@@ -377,7 +377,7 @@ export function createDownloadsRouter(): Router {
     express.static(releasesDir, {
       fallthrough: false,
       setHeaders: (res, filePath) => {
-        if (/\.(ya?ml|json)$/i.test(filePath)) {
+        if (/\.(ya?ml|json|sig)$/i.test(filePath)) {
           res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         } else {
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
