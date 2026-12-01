@@ -185,6 +185,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   landingRouter.get('/billing/success', (_req: Request, res: Response) => {
     sendHtmlPage(res, path.join(publicDir, 'billing-success.html'));
   });
+  landingRouter.get(['/privacy', '/privacy/extension'], (_req: Request, res: Response) => {
+    sendHtmlPage(res, path.join(publicDir, 'privacy.html'));
+  });
   // Inject env badge on any other static HTML pages (pricing, privacy, terms, etc.) when non-prod
   landingRouter.use((req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET' || config.appEnv === 'production') {
