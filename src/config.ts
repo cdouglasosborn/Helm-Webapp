@@ -96,15 +96,38 @@ export function renderEnvBadgeHtml(env: AppEnv = config.appEnv): string {
   return `<span class="helm-env-badge helm-env-badge--${env}" data-env="${env}" title="${title}">${label}</span>`;
 }
 
+export const PROD_OAUTH_CALLBACK_PORT = 13791;
+export const DEV_OAUTH_CALLBACK_PORT = 23791;
+
+export function resolveDefaultCallbackPort(
+  rawPort: string | undefined,
+  appEnv: AppEnv,
+  isProd: boolean,
+): number {
+  if (isProd || appEnv === 'production') {
+    return PROD_OAUTH_CALLBACK_PORT;
+  }
+  if (appEnv === 'dev') {
+    return parsePort(rawPort, DEV_OAUTH_CALLBACK_PORT);
+  }
+  return parsePort(rawPort, PROD_OAUTH_CALLBACK_PORT);
+}
+
 const resolvedNodeEnv = process.env.NODE_ENV ?? 'development';
 const resolvedAppBaseUrl = (process.env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+const resolvedAppEnv = parseAppEnv(process.env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl);
+const resolvedIsProd = resolvedNodeEnv === 'production';
 
 export const config: AppConfig = {
   port: parsePort(process.env.PORT, 8080),
-  defaultCallbackPort: parsePort(process.env.DEFAULT_CALLBACK_PORT, 13791),
+  defaultCallbackPort: resolveDefaultCallbackPort(
+    process.env.DEFAULT_CALLBACK_PORT,
+    resolvedAppEnv,
+    resolvedIsProd,
+  ),
   nodeEnv: resolvedNodeEnv,
-  appEnv: parseAppEnv(process.env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl),
-  isProd: resolvedNodeEnv === 'production',
+  appEnv: resolvedAppEnv,
+  isProd: resolvedIsProd,
   stateSigningSecret: process.env.STATE_SIGNING_SECRET ?? '',
   adminUser: process.env.ADMIN_USER ?? '',
   adminPassword: process.env.ADMIN_PASSWORD ?? '',
