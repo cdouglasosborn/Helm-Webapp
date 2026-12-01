@@ -92,7 +92,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
     ],
     chooseHelmIf: [
       'You want guided Daily Planning, Wrap Up Day, and Begin Again — plus active app-drift and browser distraction blocking.',
-      'You prefer a local-first desktop app that works offline with optional end-to-end encrypted Cloud Sync.',
+      'You prefer a local-first desktop app that works offline with optional AES-256-GCM encrypted Cloud Sync.',
       'You want to bring your own AI (Google Gemini, ChatGPT, or Claude) — or use zero AI at all.',
       'You want a generous Free Forever plan or Pro at $12/mo instead of $16–$20/mo.',
     ],

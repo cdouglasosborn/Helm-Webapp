@@ -3455,9 +3455,9 @@ body.is-mobile-device .os-alt-links {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.85rem 1.25rem;
-  align-items: center;
+  align-items: start;
 }
 
 .trust-strip-item {
@@ -3898,7 +3898,7 @@ body.is-mobile-device .os-alt-links {
   }
 
   .trust-strip-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .pip-timeline-grid {
