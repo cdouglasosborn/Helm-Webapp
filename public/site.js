@@ -367,6 +367,15 @@ function parseRapidTask(raw) {
   return { title: title.replace(/\s+/g, ' ').trim(), mins, app, season, tokens };
 }
 
+function formatCapacityMinutes(totalMins) {
+  const safe = Math.max(0, Math.round(totalMins));
+  const hours = Math.floor(safe / 60);
+  const mins = safe % 60;
+  if (hours === 0) return `${mins}m`;
+  if (mins === 0) return `${hours}h`;
+  return `${hours}h ${mins}m`;
+}
+
 function initHeroDemo() {
   const form = document.getElementById('demo-rapid-form');
   const input = document.getElementById('demo-rapid-input');
@@ -376,17 +385,124 @@ function initHeroDemo() {
   const hudTitle = document.getElementById('demo-hud-title');
   const hudSub = document.getElementById('demo-hud-sub');
   const hudTimer = document.getElementById('demo-hud-timer');
+  const hudPause = document.getElementById('demo-hud-pause');
   const rainToggle = document.getElementById('demo-rain-toggle');
   const hudClose = document.getElementById('demo-hud-close');
   const surpriseBtn = document.getElementById('demo-surprise-btn');
+  const beginAgainBtn = document.getElementById('demo-begin-again-btn');
   const stageHint = document.getElementById('demo-stage-hint');
+  const timeline = document.getElementById('demo-timeline');
+  const scheduledSlotsWrap = document.getElementById('demo-scheduled-slots');
+  const dropZone = document.getElementById('demo-drop-zone');
+  const nextSlotHourEl = document.getElementById('demo-next-slot-hour');
+  const scheduledCountEl = document.getElementById('demo-scheduled-count');
+  const capacityPill = document.getElementById('demo-capacity-pill');
+  const capacityStatus = document.getElementById('demo-capacity-status');
+  const capacityBar = document.getElementById('demo-capacity-bar');
+  const loadFill = document.getElementById('demo-load-fill');
+  const rolloverBanner = document.getElementById('demo-rollover-banner');
+  const rolloverTitle = document.getElementById('demo-rollover-title');
+  const rolloverSub = document.getElementById('demo-rollover-sub');
+  const rolloverList = document.getElementById('demo-rollover-list');
+  const rolloverUndoBtn = document.getElementById('demo-rollover-undo');
+  const guidePills = Array.from(document.querySelectorAll('[data-demo-guide]'));
 
   if (!form || !input || !taskList) return;
 
+  const BASELINE_MINS = 150; // 09:00 Daily Plan (30m) + 09:30 Deep Work (90m) + 11:00 Sync (30m)
+  const DAILY_LIMIT_MINS = 360; // 6h calm daily guardrail
+  const SLOT_HOURS = ['13:00', '14:00', '15:00', '16:00', '16:30'];
+
+  const scheduledTasks = new Map();
+  let rolledOverCards = [];
+  let draggedTaskId = null;
+  let taskCounter = 4;
+  let surpriseCursor = 0;
+
   let timerInterval = null;
+  let timerSecondsLeft = 120;
+  let timerPaused = false;
+  let activeHudTask = '';
+  let activeHudApp = '#Helm';
   let rainCtx = null;
   let rainGain = null;
   let rainActive = false;
+
+  const prefersReducedMotion = () =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setStatusMessage(text) {
+    if (stageHint) stageHint.textContent = text;
+  }
+
+  function pulseElement(el) {
+    if (!el) return;
+    el.classList.remove('is-just-updated');
+    void el.offsetWidth;
+    el.classList.add('is-just-updated');
+    window.setTimeout(() => {
+      el.classList.remove('is-just-updated');
+    }, 900);
+  }
+
+  function markGuideStep(stepKey) {
+    guidePills.forEach((pill) => {
+      const key = pill.getAttribute('data-demo-guide');
+      const isMatch = key === stepKey;
+      pill.setAttribute('aria-pressed', String(isMatch));
+      if (isMatch) pill.classList.add('is-completed');
+    });
+  }
+
+  function getNextOpenSlotHour() {
+    const used = new Set(Array.from(scheduledTasks.values()).map((item) => item.slotHour));
+    return SLOT_HOURS.find((slot) => !used.has(slot)) || '16:45';
+  }
+
+  function updateCapacityUI() {
+    let addedMins = 0;
+    scheduledTasks.forEach((entry) => {
+      addedMins += entry.mins;
+    });
+
+    const totalMins = BASELINE_MINS + addedMins;
+    const ratio = Math.min(1, totalMins / DAILY_LIMIT_MINS);
+    const formatted = formatCapacityMinutes(totalMins);
+    const isOver = totalMins > DAILY_LIMIT_MINS;
+    const isRolledOver = rolledOverCards.length > 0 && taskList.querySelectorAll('.demo-task-card:not(.is-done):not([hidden])').length === 0;
+
+    let paceText = 'Calm pace';
+    if (isRolledOver) {
+      paceText = 'Clean 5pm wrap-up';
+    } else if (isOver) {
+      paceText = 'Near limit · try Begin Again';
+    } else if (totalMins >= 240) {
+      paceText = 'Focused & realistic';
+    }
+
+    if (capacityPill) {
+      capacityPill.textContent = `${formatted} / 6h planned`;
+      capacityPill.classList.toggle('is-warn', isOver);
+    }
+    if (capacityStatus) {
+      capacityStatus.textContent = `${formatted} / 6h · ${paceText}`;
+    }
+    if (capacityBar) {
+      capacityBar.setAttribute('aria-valuenow', String(Math.min(totalMins, DAILY_LIMIT_MINS)));
+      capacityBar.setAttribute('aria-valuetext', `${formatted} of 6 hours planned — ${paceText}`);
+    }
+    if (loadFill) {
+      loadFill.style.transform = `scaleX(${Math.max(0.06, ratio).toFixed(3)})`;
+      loadFill.classList.toggle('is-warn', isOver);
+    }
+    if (scheduledCountEl) {
+      const totalBlocks = 3 + scheduledTasks.size;
+      scheduledCountEl.textContent = `${totalBlocks} blocks`;
+    }
+    if (nextSlotHourEl) {
+      nextSlotHourEl.textContent = getNextOpenSlotHour();
+    }
+  }
 
   function setRainAudio(enabled) {
     rainActive = enabled;
@@ -446,110 +562,505 @@ function initHeroDemo() {
   function renderParsedTokens() {
     if (!tokensWrap) return;
     const parsed = parseRapidTask(input.value);
+    tokensWrap.textContent = '';
     if (!parsed.tokens.length) {
-      tokensWrap.innerHTML = '';
       tokensWrap.hidden = true;
       return;
     }
     tokensWrap.hidden = false;
-    tokensWrap.innerHTML = parsed.tokens
-      .map((t) => `<span class="token-chip ${t.tone}">${t.label}</span>`)
-      .join('');
+    parsed.tokens.forEach((token) => {
+      const chip = document.createElement('span');
+      chip.className = token.tone ? `token-chip ${token.tone}` : 'token-chip';
+      chip.textContent = token.label;
+      tokensWrap.appendChild(chip);
+    });
   }
 
-  function startTwoMinuteFocus(title, appTag) {
-    if (timerInterval) clearInterval(timerInterval);
-    let secs = 120;
-    if (hudWrap) hudWrap.hidden = false;
-    if (hudTitle) hudTitle.textContent = `2m Warm-up: ${title}`;
-    if (hudSub) {
-      hudSub.textContent = `Mini Focus HUD · ${appTag || '#Helm'} · ${rainActive ? 'Soft Rain on' : 'Toggle Soft Rain anytime'}`;
-    }
-    if (hudTimer) hudTimer.textContent = '02:00';
-    if (stageHint) stageHint.textContent = `Focusing on "${title}"`;
-    setPipSlot('hud', 'focus');
+  function updateHudTimerDisplay() {
+    if (!hudTimer) return;
+    const m = String(Math.floor(timerSecondsLeft / 60)).padStart(2, '0');
+    const s = String(timerSecondsLeft % 60).padStart(2, '0');
+    hudTimer.textContent = `${m}:${s}`;
+  }
 
+  function runTimerLoop() {
+    if (timerInterval) clearInterval(timerInterval);
     timerInterval = setInterval(() => {
-      secs -= 1;
-      if (secs <= 0) {
+      if (timerPaused) return;
+      timerSecondsLeft -= 1;
+      if (timerSecondsLeft <= 0) {
         clearInterval(timerInterval);
         timerInterval = null;
         if (hudTimer) hudTimer.textContent = 'Done!';
         if (hudSub) hudSub.textContent = '2-minute win complete · Keep rolling for the full block!';
+        if (hudPause) hudPause.hidden = true;
         setPipSlot('hud', 'celebrate');
+        setStatusMessage(`2-minute warm-up complete on "${activeHudTask}"`);
         return;
       }
-      const m = String(Math.floor(secs / 60)).padStart(2, '0');
-      const s = String(secs % 60).padStart(2, '0');
-      if (hudTimer) hudTimer.textContent = `${m}:${s}`;
+      updateHudTimerDisplay();
     }, 1000);
+  }
+
+  function startTwoMinuteFocus(title, appTag) {
+    activeHudTask = title;
+    activeHudApp = appTag || '#Helm';
+    timerSecondsLeft = 120;
+    timerPaused = false;
+
+    if (hudWrap) {
+      hudWrap.hidden = false;
+      pulseElement(hudWrap);
+    }
+    if (hudTitle) hudTitle.textContent = `2m Warm-up: ${title}`;
+    if (hudSub) {
+      hudSub.textContent = `Mini Focus HUD · ${activeHudApp} · ${rainActive ? 'Soft Rain on' : 'Low-friction start'}`;
+    }
+    if (hudPause) {
+      hudPause.hidden = false;
+      hudPause.textContent = 'Pause';
+    }
+    updateHudTimerDisplay();
+    setPipSlot('hud', 'focus');
+    markGuideStep('warmup');
+    setStatusMessage(`2-minute warm-up started for "${title}"`);
+    runTimerLoop();
+  }
+
+  function unscheduleTask(taskId, announce = true) {
+    const entry = scheduledTasks.get(taskId);
+    if (!entry) return;
+    entry.slotEl.remove();
+    scheduledTasks.delete(taskId);
+
+    const card = taskList.querySelector(`.demo-task-card[data-task-id="${CSS.escape(taskId)}"]`);
+    if (card) {
+      card.classList.remove('is-scheduled');
+      const btn = card.querySelector('[data-action="timebox"]');
+      if (btn) {
+        btn.textContent = '+ Timebox';
+        btn.classList.remove('is-scheduled-btn');
+        btn.setAttribute('aria-label', `Timebox ${entry.title}`);
+      }
+    }
+
+    updateCapacityUI();
+    if (announce) {
+      setStatusMessage(`Removed "${entry.title}" from ${entry.slotHour} — capacity updated`);
+    }
+  }
+
+  function timeboxTaskCard(card) {
+    if (!card || !scheduledSlotsWrap) return;
+    const taskId = card.dataset.taskId;
+    if (!taskId) return;
+
+    const title = card.querySelector('.demo-task-title')?.textContent?.trim() || 'Task';
+    const mins = Number(card.dataset.mins) || 30;
+    const app = (card.dataset.app || '#Helm').replace(/^#/, '');
+
+    if (scheduledTasks.has(taskId)) {
+      const existing = scheduledTasks.get(taskId);
+      pulseElement(existing.slotEl);
+      markGuideStep('timebox');
+      setStatusMessage(`"${title}" is already timeboxed at ${existing.slotHour}`);
+      return;
+    }
+
+    const slotHour = getNextOpenSlotHour();
+    const slotEl = document.createElement('div');
+    slotEl.className = 'timeline-slot is-dynamic-slot';
+    slotEl.dataset.taskId = taskId;
+
+    const hourSpan = document.createElement('span');
+    hourSpan.className = 'slot-hour';
+    hourSpan.textContent = slotHour;
+
+    const block = document.createElement('div');
+    block.className = 'cal-block is-scheduled';
+    if (card.classList.contains('is-done')) {
+      block.classList.add('is-done');
+    }
+
+    const row = document.createElement('div');
+    row.className = 'cal-block-row';
+
+    const blockTitle = document.createElement('span');
+    blockTitle.className = 'cal-block-title';
+    blockTitle.textContent = title;
+
+    const rightWrap = document.createElement('div');
+    rightWrap.className = 'cal-block-right';
+
+    const badge = document.createElement('span');
+    badge.className = 'cal-block-badge';
+    badge.textContent = `${mins}m · ${app}`;
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'cal-block-remove';
+    removeBtn.setAttribute('aria-label', `Remove ${title} from timeline`);
+    removeBtn.textContent = '×';
+    removeBtn.addEventListener('click', () => unscheduleTask(taskId, true));
+
+    rightWrap.append(badge, removeBtn);
+    row.append(blockTitle, rightWrap);
+    block.appendChild(row);
+    slotEl.append(hourSpan, block);
+    scheduledSlotsWrap.appendChild(slotEl);
+
+    scheduledTasks.set(taskId, { title, mins, app, slotHour, slotEl });
+
+    card.classList.add('is-scheduled');
+    const timeboxBtn = card.querySelector('[data-action="timebox"]');
+    if (timeboxBtn) {
+      timeboxBtn.textContent = slotHour;
+      timeboxBtn.classList.add('is-scheduled-btn');
+      timeboxBtn.setAttribute('aria-label', `Scheduled ${title} at ${slotHour} (click to unschedule)`);
+    }
+
+    updateCapacityUI();
+    markGuideStep('timebox');
+    pulseElement(block);
+    pulseElement(capacityPill);
+    setStatusMessage(`Timeboxed "${title}" (${mins}m) at ${slotHour} · capacity updated`);
+  }
+
+  function restoreRolledOverTasks(announce = true) {
+    if (!rolledOverCards.length) return;
+    rolledOverCards.forEach((card) => {
+      card.hidden = false;
+    });
+    rolledOverCards = [];
+    if (rolloverBanner) rolloverBanner.hidden = true;
+    if (rolloverList) rolloverList.textContent = '';
+    if (beginAgainBtn) beginAgainBtn.textContent = '🌅 Begin Again';
+    updateCapacityUI();
+    if (announce) {
+      setStatusMessage('Restored tasks to Today — ready to plan or timebox');
+    }
+  }
+
+  function triggerBeginAgain() {
+    const openCards = Array.from(taskList.querySelectorAll('.demo-task-card:not(.is-done):not([hidden])'));
+
+    if (!openCards.length && rolledOverCards.length > 0) {
+      pulseElement(rolloverBanner);
+      markGuideStep('rollover');
+      setStatusMessage('Unfinished items are calmly parked for tomorrow — click Restore to Today to reset');
+      return;
+    }
+
+    if (!openCards.length) {
+      if (rolloverBanner) rolloverBanner.hidden = false;
+      if (rolloverTitle) rolloverTitle.textContent = 'All clear for today!';
+      if (rolloverSub) {
+        rolloverSub.textContent = 'Every task is already checked off — zero overdue badges, ready for 5pm.';
+      }
+      if (rolloverList) rolloverList.textContent = '';
+      setPipSlot('rollover', 'celebrate');
+      markGuideStep('rollover');
+      pulseElement(rolloverBanner);
+      setStatusMessage('All tasks finished — calm 5pm wrap-up complete');
+      return;
+    }
+
+    rolledOverCards = openCards;
+    if (rolloverList) rolloverList.textContent = '';
+
+    openCards.forEach((card) => {
+      const taskId = card.dataset.taskId;
+      if (taskId && scheduledTasks.has(taskId)) {
+        unscheduleTask(taskId, false);
+      }
+      card.hidden = true;
+
+      if (rolloverList) {
+        const title = card.querySelector('.demo-task-title')?.textContent?.trim() || 'Task';
+        const mins = Number(card.dataset.mins) || 30;
+        const li = document.createElement('li');
+        li.className = 'demo-rollover-item';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = title;
+
+        const tagSpan = document.createElement('span');
+        tagSpan.className = 'token-chip emerald';
+        tagSpan.textContent = `Tomorrow · ${mins}m`;
+
+        li.append(nameSpan, tagSpan);
+        rolloverList.appendChild(li);
+      }
+    });
+
+    const count = openCards.length;
+    if (rolloverTitle) {
+      rolloverTitle.textContent = `${count} unfinished ${count === 1 ? 'task' : 'tasks'} calmly parked for tomorrow`;
+    }
+    if (rolloverSub) {
+      rolloverSub.textContent = 'Zero red overdue badges — close your laptop at 5pm and start fresh tomorrow.';
+    }
+    if (rolloverBanner) {
+      rolloverBanner.hidden = false;
+      pulseElement(rolloverBanner);
+    }
+    if (beginAgainBtn) beginAgainBtn.textContent = '🌅 Parked for Tomorrow';
+    setPipSlot('rollover', 'sleep');
+    updateCapacityUI();
+    markGuideStep('rollover');
+    setStatusMessage(`Begin Again: parked ${count} unfinished ${count === 1 ? 'task' : 'tasks'} for tomorrow with zero overdue guilt`);
+  }
+
+  function createTaskCard(parsed) {
+    const taskId = `t${taskCounter}`;
+    taskCounter += 1;
+
+    const card = document.createElement('div');
+    card.className = 'demo-task-card';
+    card.dataset.taskId = taskId;
+    card.dataset.mins = String(parsed.mins);
+    card.dataset.app = parsed.app || '#Helm';
+    card.draggable = true;
+
+    const main = document.createElement('div');
+    main.className = 'demo-task-main';
+
+    const grip = document.createElement('span');
+    grip.className = 'demo-drag-grip';
+    grip.setAttribute('aria-hidden', 'true');
+    grip.textContent = '⋮⋮';
+
+    const checkBtn = document.createElement('button');
+    checkBtn.type = 'button';
+    checkBtn.className = 'demo-check-btn';
+    checkBtn.setAttribute('aria-label', `Mark ${parsed.title} done`);
+    checkBtn.textContent = '✓';
+
+    const copy = document.createElement('div');
+    copy.className = 'demo-task-copy';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'demo-task-title';
+    titleEl.textContent = parsed.title;
+
+    const meta = document.createElement('div');
+    meta.className = 'demo-task-meta';
+
+    const durChip = document.createElement('span');
+    durChip.className = 'token-chip violet';
+    durChip.textContent = `${parsed.mins}m`;
+    meta.appendChild(durChip);
+
+    if (parsed.app) {
+      const appChip = document.createElement('span');
+      appChip.className = 'token-chip';
+      appChip.textContent = parsed.app.replace(/^#/, '');
+      meta.appendChild(appChip);
+    }
+    if (parsed.season) {
+      const seasonChip = document.createElement('span');
+      seasonChip.className = 'token-chip gold';
+      seasonChip.textContent = parsed.season;
+      meta.appendChild(seasonChip);
+    }
+
+    copy.append(titleEl, meta);
+    main.append(grip, checkBtn, copy);
+
+    const actions = document.createElement('div');
+    actions.className = 'demo-task-actions';
+
+    const timeboxBtn = document.createElement('button');
+    timeboxBtn.type = 'button';
+    timeboxBtn.className = 'mini-action-btn';
+    timeboxBtn.dataset.action = 'timebox';
+    timeboxBtn.setAttribute('aria-label', `Timebox ${parsed.title}`);
+    timeboxBtn.textContent = '+ Timebox';
+
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 'mini-action-btn primary';
+    startBtn.dataset.action = 'start2m';
+    startBtn.setAttribute('aria-label', `2m Start: ${parsed.title}`);
+    startBtn.textContent = '2m Start';
+
+    actions.append(timeboxBtn, startBtn);
+    card.append(main, actions);
+    return card;
   }
 
   input.addEventListener('input', renderParsedTokens);
   renderParsedTokens();
+  updateCapacityUI();
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const parsed = parseRapidTask(input.value);
     if (!parsed.title) return;
 
-    const card = document.createElement('div');
-    card.className = 'demo-task-card';
-    card.dataset.mins = String(parsed.mins);
-    card.dataset.app = parsed.app || '#Helm';
+    if (rolledOverCards.length > 0 && rolloverBanner && !rolloverBanner.hidden) {
+      restoreRolledOverTasks(false);
+    }
 
-    const metaChips = [`<span class="token-chip violet">${parsed.mins}m</span>`];
-    if (parsed.app) metaChips.push(`<span class="token-chip">${parsed.app}</span>`);
-    if (parsed.season) metaChips.push(`<span class="token-chip gold">${parsed.season}</span>`);
-
-    card.innerHTML = `
-      <div class="demo-task-main">
-        <button type="button" class="demo-check-btn" aria-label="Mark task done">✓</button>
-        <div class="demo-task-copy">
-          <div class="demo-task-title"></div>
-          <div class="demo-task-meta">${metaChips.join('')}</div>
-        </div>
-      </div>
-      <div class="demo-task-actions">
-        <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
-      </div>
-    `;
-    card.querySelector('.demo-task-title').textContent = parsed.title;
+    const card = createTaskCard(parsed);
     taskList.prepend(card);
+    pulseElement(card);
 
     input.value = '';
     renderParsedTokens();
-    if (stageHint) stageHint.textContent = `Added "${parsed.title}" — hit 2m Start to begin`;
+    setStatusMessage(`Added "${parsed.title}" (${parsed.mins}m) — drag onto timeline or hit + Timebox`);
   });
 
   taskList.addEventListener('click', (e) => {
     const card = e.target.closest('.demo-task-card');
     if (!card) return;
-    const title = card.querySelector('.demo-task-title')?.textContent || 'Task';
+    const taskId = card.dataset.taskId;
+    const title = card.querySelector('.demo-task-title')?.textContent?.trim() || 'Task';
     const app = card.dataset.app || '#Helm';
 
     if (e.target.closest('.demo-check-btn')) {
       const done = card.classList.toggle('is-done');
-      if (done && stageHint) {
-        stageHint.textContent = `Checked off "${title}" ✓`;
+      if (taskId && scheduledTasks.has(taskId)) {
+        const entry = scheduledTasks.get(taskId);
+        entry.slotEl.querySelector('.cal-block')?.classList.toggle('is-done', done);
+      }
+      setStatusMessage(done ? `Checked off "${title}" ✓` : `Reopened "${title}"`);
+      return;
+    }
+
+    if (e.target.closest('[data-action="timebox"]')) {
+      if (taskId && scheduledTasks.has(taskId)) {
+        unscheduleTask(taskId, true);
+      } else {
+        timeboxTaskCard(card);
       }
       return;
     }
 
-    const actionBtn = e.target.closest('[data-action="start2m"]');
-    if (actionBtn) {
+    if (e.target.closest('[data-action="start2m"]')) {
       startTwoMinuteFocus(title, app);
     }
   });
 
+  taskList.addEventListener('dragstart', (e) => {
+    const card = e.target.closest('.demo-task-card');
+    if (!card || !card.dataset.taskId) return;
+    draggedTaskId = card.dataset.taskId;
+    card.classList.add('is-dragging');
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', draggedTaskId);
+    }
+    if (dropZone) dropZone.classList.add('is-drop-ready');
+  });
+
+  taskList.addEventListener('dragend', () => {
+    taskList.querySelectorAll('.demo-task-card.is-dragging').forEach((el) => {
+      el.classList.remove('is-dragging');
+    });
+    draggedTaskId = null;
+    if (timeline) timeline.classList.remove('is-drop-active');
+    if (dropZone) dropZone.classList.remove('is-drop-ready', 'is-drop-active');
+  });
+
+  if (timeline) {
+    timeline.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      timeline.classList.add('is-drop-active');
+      if (dropZone) dropZone.classList.add('is-drop-active');
+    });
+
+    timeline.addEventListener('dragleave', (e) => {
+      if (e.relatedTarget && timeline.contains(e.relatedTarget)) return;
+      timeline.classList.remove('is-drop-active');
+      if (dropZone) dropZone.classList.remove('is-drop-active');
+    });
+
+    timeline.addEventListener('drop', (e) => {
+      e.preventDefault();
+      timeline.classList.remove('is-drop-active');
+      if (dropZone) dropZone.classList.remove('is-drop-ready', 'is-drop-active');
+      const taskId = e.dataTransfer?.getData('text/plain') || draggedTaskId;
+      if (!taskId) return;
+      const card = taskList.querySelector(`.demo-task-card[data-task-id="${CSS.escape(taskId)}"]`);
+      if (card) timeboxTaskCard(card);
+    });
+  }
+
+  function scheduleNextOpenTask() {
+    if (rolledOverCards.length > 0) {
+      restoreRolledOverTasks(false);
+    }
+    const openUnscheduled = Array.from(
+      taskList.querySelectorAll('.demo-task-card:not(.is-done):not(.is-scheduled):not([hidden])'),
+    );
+    if (openUnscheduled.length > 0) {
+      timeboxTaskCard(openUnscheduled[0]);
+      return;
+    }
+    const lastScheduled = Array.from(scheduledTasks.values()).at(-1);
+    if (lastScheduled) {
+      pulseElement(lastScheduled.slotEl);
+      markGuideStep('timebox');
+      setStatusMessage('All open tasks are timeboxed — add another above or start a 2m warm-up');
+      return;
+    }
+    const fallbackCard = taskList.querySelector('.demo-task-card:not([hidden])');
+    if (fallbackCard) timeboxTaskCard(fallbackCard);
+  }
+
+  dropZone?.addEventListener('click', scheduleNextOpenTask);
+
+  guidePills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const action = pill.getAttribute('data-demo-guide');
+      if (action === 'timebox') {
+        scheduleNextOpenTask();
+        if (timeline && window.innerWidth < 768) {
+          timeline.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+      } else if (action === 'warmup') {
+        if (rolledOverCards.length > 0) restoreRolledOverTasks(false);
+        const target =
+          taskList.querySelector('.demo-task-card.is-scheduled:not(.is-done):not([hidden])') ||
+          taskList.querySelector('.demo-task-card:not(.is-done):not([hidden])');
+        const title = target?.querySelector('.demo-task-title')?.textContent?.trim() || 'Review Q4 roadmap spec';
+        const app = target?.dataset.app || '#Notion';
+        startTwoMinuteFocus(title, app);
+        if (hudWrap && window.innerWidth < 768) {
+          hudWrap.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }
+      } else if (action === 'rollover') {
+        triggerBeginAgain();
+      }
+    });
+  });
+
   surpriseBtn?.addEventListener('click', () => {
-    const openCards = Array.from(taskList.querySelectorAll('.demo-task-card:not(.is-done)'));
-    const chosen = openCards.length
-      ? openCards[Math.floor(Math.random() * openCards.length)]
-      : null;
-    const title = chosen?.querySelector('.demo-task-title')?.textContent || 'Share Friday demo clip';
+    if (rolledOverCards.length > 0) restoreRolledOverTasks(false);
+    const openCards = Array.from(taskList.querySelectorAll('.demo-task-card:not(.is-done):not([hidden])'));
+    // Pick deterministically starting with shortest quick win
+    const sorted = [...openCards].sort((a, b) => (Number(a.dataset.mins) || 30) - (Number(b.dataset.mins) || 30));
+    const chosen = sorted.length ? sorted[surpriseCursor % sorted.length] : null;
+    surpriseCursor += 1;
+    const title = chosen?.querySelector('.demo-task-title')?.textContent?.trim() || 'Reply to design feedback';
     const app = chosen?.dataset.app || '#Slack';
     startTwoMinuteFocus(title, app);
+  });
+
+  beginAgainBtn?.addEventListener('click', triggerBeginAgain);
+  rolloverUndoBtn?.addEventListener('click', () => restoreRolledOverTasks(true));
+
+  hudPause?.addEventListener('click', () => {
+    timerPaused = !timerPaused;
+    hudPause.textContent = timerPaused ? 'Resume' : 'Pause';
+    if (hudSub) {
+      hudSub.textContent = timerPaused
+        ? `Mini Focus HUD · Paused on "${activeHudTask}"`
+        : `Mini Focus HUD · ${activeHudApp} · ${rainActive ? 'Soft Rain on' : 'Low-friction start'}`;
+    }
+    setStatusMessage(timerPaused ? '2-minute warm-up paused' : '2-minute warm-up resumed');
   });
 
   rainToggle?.addEventListener('click', () => {
@@ -566,9 +1077,10 @@ function initHeroDemo() {
       clearInterval(timerInterval);
       timerInterval = null;
     }
+    timerPaused = false;
     setRainAudio(false);
     if (hudWrap) hudWrap.hidden = true;
-    if (stageHint) stageHint.textContent = 'Pick any task or let Pip choose';
+    setStatusMessage('Mini Focus HUD closed · drag a task or try another step');
   });
 }
 
