@@ -1166,24 +1166,30 @@ function initMobileEmailLinkDialog() {
     });
   }
 
+  function openEmailLinkDialog(e) {
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    e.preventDefault();
+    if (statusEl) {
+      statusEl.textContent = '';
+      statusEl.classList.remove('is-success', 'is-error');
+    }
+    if (fallbackWrap) fallbackWrap.hidden = true;
+    setPipSlot('email-dialog', 'wink');
+    dialog.showModal();
+  }
+
   const mobile = isMobileVisitor();
   if (mobile) {
     document.body.classList.add('is-mobile-device');
     document.querySelectorAll('[data-mobile-email-cta]').forEach((cta) => {
       cta.textContent = 'Email me a link';
-      cta.addEventListener('click', (e) => {
-        if (!dialog || typeof dialog.showModal !== 'function') return;
-        e.preventDefault();
-        if (statusEl) {
-          statusEl.textContent = '';
-          statusEl.classList.remove('is-success', 'is-error');
-        }
-        if (fallbackWrap) fallbackWrap.hidden = true;
-        setPipSlot('email-dialog', 'wink');
-        dialog.showModal();
-      });
+      cta.addEventListener('click', openEmailLinkDialog);
     });
   }
+
+  document.querySelectorAll('[data-open-email-dialog]').forEach((trigger) => {
+    trigger.addEventListener('click', openEmailLinkDialog);
+  });
 
   if (!form || !input) return;
 
@@ -1288,30 +1294,66 @@ function initMobileEmailLinkDialog() {
 }
 
 function initDownloadLinks() {
-  if (isMobileVisitor()) return;
+  const mobile = isMobileVisitor();
   const primaryBtn = document.getElementById('download-primary-btn');
   const heroBtn = document.getElementById('hero-download-btn');
+  const heroOsBtns = Array.from(document.querySelectorAll('[data-hero-os]'));
   const macBtn = document.getElementById('download-mac-btn');
   const winBtn = document.getElementById('download-win-btn');
   const linuxBtn = document.getElementById('download-linux-btn');
   const metaEl = document.getElementById('download-release-meta');
 
-  if (!primaryBtn && !macBtn && !winBtn && !linuxBtn) return;
+  if (!primaryBtn && !heroBtn && !macBtn && !winBtn && !linuxBtn) return;
 
   const detectedOs = detectVisitorOs();
   const osLabels = {
-    mac: { label: 'Download Helm for macOS', href: '/downloads/latest/mac' },
-    win: { label: 'Download Helm for Windows', href: '/downloads/latest/win' },
-    linux: { label: 'Download Helm for Linux', href: '/downloads/latest/linux' },
+    mac: { name: 'macOS', label: 'Download Helm for macOS', href: '/downloads/latest/mac' },
+    win: { name: 'Windows', label: 'Download Helm for Windows', href: '/downloads/latest/win' },
+    linux: { name: 'Linux', label: 'Download Helm for Linux', href: '/downloads/latest/linux' },
   };
-  const chosen = osLabels[detectedOs] || osLabels.mac;
+  let selectedHeroOs = osLabels[detectedOs] ? detectedOs : 'mac';
+  let latestDownloads = null;
+
+  function resolveHeroAssetUrl(os) {
+    const fallback = (osLabels[os] || osLabels.mac).href;
+    if (!latestDownloads) return fallback;
+    const asset =
+      os === 'win'
+        ? latestDownloads.win
+        : os === 'linux'
+          ? latestDownloads.linux
+          : latestDownloads.mac || latestDownloads.macArm64 || latestDownloads.macX64;
+    return asset?.url || fallback;
+  }
+
+  function applyHeroOs(os) {
+    selectedHeroOs = osLabels[os] ? os : 'mac';
+    const meta = osLabels[selectedHeroOs];
+    if (heroBtn) {
+      heroBtn.setAttribute('href', resolveHeroAssetUrl(selectedHeroOs));
+      heroBtn.setAttribute('aria-label', `Download Helm for Free (${meta.name})`);
+      heroBtn.title = `Download for ${meta.name}`;
+    }
+    heroOsBtns.forEach((btn) => {
+      const isSelected = btn.dataset.heroOs === selectedHeroOs;
+      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    });
+  }
+
+  applyHeroOs(selectedHeroOs);
+  heroOsBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyHeroOs(btn.dataset.heroOs || 'mac');
+    });
+  });
+
+  if (mobile) return;
+
+  const chosen = osLabels[selectedHeroOs] || osLabels.mac;
 
   if (primaryBtn) {
     primaryBtn.textContent = chosen.label;
     primaryBtn.setAttribute('href', chosen.href);
-  }
-  if (heroBtn) {
-    heroBtn.setAttribute('href', chosen.href);
   }
 
   fetch('/api/releases/latest')
@@ -1320,6 +1362,8 @@ function initDownloadLinks() {
       if (!data || !data.downloads) return;
       const versionLabel = data.version ? `v${data.version}` : '';
       const downloads = data.downloads;
+      latestDownloads = downloads;
+      applyHeroOs(selectedHeroOs);
 
       if (macBtn) {
         const macAsset = downloads.mac || downloads.macArm64 || downloads.macX64;

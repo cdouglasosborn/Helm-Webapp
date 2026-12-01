@@ -570,6 +570,56 @@ kbd {
   text-decoration-color: var(--ink);
 }
 
+.hero-os-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.3rem;
+  margin-block-start: 0.85rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.hero-os-label {
+  font-weight: 500;
+  margin-inline-end: 0.15rem;
+}
+
+.hero-os-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 0.2rem 0.45rem;
+  min-block-size: 28px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hero-os-btn:hover {
+  color: var(--ink);
+  background: var(--paper-alt);
+}
+
+.hero-os-btn[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+.hero-trial-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 .hero-proof-strip {
   display: flex;
   flex-wrap: wrap;
@@ -1847,6 +1897,33 @@ kbd {
   color: var(--ink);
 }
 
+.download-email-utility {
+  margin-block-start: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  padding: 1rem 1.35rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--paper-alt);
+}
+
+.download-email-utility-copy h3 {
+  margin: 0 0 0.2rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.download-email-utility-copy p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
 /* ---------- Floating Captain Pip Corner Co-Pilot Widget ---------- */
 .pip-corner-widget {
   position: fixed;
@@ -2987,7 +3064,9 @@ dialog::backdrop {
   gap: 0.75rem;
 }
 
-.dialog-brand-row h1 {
+.dialog-brand-row h1,
+.dialog-brand-row h2,
+.dialog-brand-row h3 {
   margin: 0 0 0.25rem;
   font-size: 1.18rem;
   line-height: 1.25;
@@ -3200,6 +3279,12 @@ dialog::backdrop {
     text-align: center;
     justify-items: center;
     padding: 1.75rem 1.25rem;
+  }
+
+  .download-email-utility {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
   }
 
   .pip-corner-widget {

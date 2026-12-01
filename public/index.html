@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="light" />
   <title>helm — Close your laptop at 5pm with your real work done</title>
   <meta name="description"
-    content="One calm daily plan for your tasks and calendar — with Captain Pip gently keeping you on track." />
+    content="Helm is a local-first desktop planner that merges Google Calendar with Linear, Notion, and Slack into one realistic daily timebox—then gently keeps you on track so you finish on time." />
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -79,24 +79,25 @@
         <div class="hero-split">
           <!-- Left Column (45%) -->
           <div class="hero-copy">
-            <div class="hero-kicker" style="display:none">
-              Calm daily time-blocking &middot; Mac, Windows &amp; Linux
-            </div>
             <h1 class="editorial-display">Close your laptop at 5pm with your real work done.</h1>
             <p class="hero-sub">
-              One calm daily plan for your tasks and calendar — with Captain Pip gently keeping you on track. Private on
-              your computer by default, or synced across devices.
+              Helm is a local-first desktop planner that merges Google Calendar with Linear, Notion, and Slack into
+              one realistic daily timebox&mdash;then gently keeps you on track so you finish on time.
             </p>
             <div class="hero-actions">
-              <a href="#download" id="hero-download-btn" class="btn btn-primary" data-mobile-email-cta>Download Helm
-                for Free</a>
-              <a href="/pricing" class="hero-secondary-link">Or try Pro for 30 days &rarr;</a>
+              <a href="/downloads/latest/mac" id="hero-download-btn" class="btn btn-primary">Download Helm for Free</a>
             </div>
-            <div class="hero-proof-strip" aria-label="Key assurances">
-              <span><span class="proof-check" aria-hidden="true">✓</span> Free forever plan</span>
-              <span><span class="proof-check" aria-hidden="true">✓</span> No card required</span>
-              <span><span class="proof-check" aria-hidden="true">✓</span> Works offline</span>
+            <div class="hero-os-switcher" id="hero-os-switcher" role="group" aria-label="Choose desktop platform">
+              <span class="hero-os-label">Platform:</span>
+              <button type="button" class="hero-os-btn" data-hero-os="mac" aria-pressed="true">macOS</button>
+              <span class="hero-os-sep" aria-hidden="true">&middot;</span>
+              <button type="button" class="hero-os-btn" data-hero-os="win" aria-pressed="false">Windows</button>
+              <span class="hero-os-sep" aria-hidden="true">&middot;</span>
+              <button type="button" class="hero-os-btn" data-hero-os="linux" aria-pressed="false">Linux</button>
             </div>
+            <p class="hero-trial-note">
+              Free forever &middot; Includes a 30-day Pro trial inside &middot; No credit card required
+            </p>
           </div>
 
           <!-- Right Column (55% — Interactive Product Stage) -->
@@ -138,15 +139,15 @@
                   </div>
                 </div>
 
-                <div class="demo-task-card" data-task-id="t2" data-mins="30" data-app="#Gmail">
+                <div class="demo-task-card" data-task-id="t2" data-mins="30" data-app="#Notion">
                   <div class="demo-task-main">
                     <button type="button" class="demo-check-btn"
-                      aria-label="Mark Reply to Sarah's customer thread done">✓</button>
+                      aria-label="Mark Review Q4 launch spec done">✓</button>
                     <div class="demo-task-copy">
-                      <div class="demo-task-title">Reply to Sarah's customer thread</div>
+                      <div class="demo-task-title">Review Q4 launch spec</div>
                       <div class="demo-task-meta">
                         <span class="token-chip violet">30m</span>
-                        <span class="token-chip">Gmail</span>
+                        <span class="token-chip">Notion</span>
                       </div>
                     </div>
                   </div>
@@ -163,6 +164,7 @@
                       <div class="demo-task-title">Share Friday demo clip</div>
                       <div class="demo-task-meta">
                         <span class="token-chip violet">15m</span>
+                        <span class="token-chip">Slack</span>
                         <span class="token-chip emerald">Quick win</span>
                       </div>
                     </div>
@@ -224,7 +226,7 @@
                     <div class="cal-block is-meeting">
                       <div class="cal-block-row">
                         <span class="cal-block-title">Product Design Sync</span>
-                        <span class="cal-block-badge">Calendar</span>
+                        <span class="cal-block-badge">Google Calendar</span>
                       </div>
                     </div>
                   </div>
@@ -841,6 +843,13 @@
             </p>
           </div>
         </div>
+        <div class="download-email-utility">
+          <div class="download-email-utility-copy">
+            <h3>Email yourself a download link</h3>
+            <p>Browsing on your phone? Send yourself Mac, Windows &amp; Linux links for when you&rsquo;re back at your desk.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-open-email-dialog>Email me a link</button>
+        </div>
       </div>
     </section>
   </main>
@@ -851,7 +860,7 @@
       <div class="dialog-brand-row">
         <span data-pip-slot="email-dialog" data-pip-mood="wink" data-pip-size="48"></span>
         <div>
-          <h1 id="email-link-title">Email yourself a download link</h1>
+          <h3 id="email-link-title">Email yourself a download link</h3>
           <p class="dialog-subtitle">Helm is a desktop app for Mac, Windows &amp; Linux. Open this link when
             you&rsquo;re back at your computer.</p>
         </div>
