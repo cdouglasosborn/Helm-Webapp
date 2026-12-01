@@ -16,7 +16,10 @@ import {
   exchangeAuthorizationCode,
   refreshAccessToken,
 } from '../services/oauthExchange.js';
-import { resolveAllowedProviderScopes } from '../services/googleScopes.js';
+import {
+  isGoogleOAuthProvider,
+  resolveAllowedProviderScopes,
+} from '../services/googleScopes.js';
 import { signOAuthState, verifyOAuthState } from '../services/stateJwt.js';
 import type { OAuthProviderConfig } from '../types.js';
 
@@ -410,6 +413,13 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       }
 
       for (const [key, value] of Object.entries(provider.extraAuthParams)) {
+        if (
+          !isRestrictedGoogleEnabled() &&
+          isGoogleOAuthProvider(provider) &&
+          key.trim().toLowerCase() === 'scope'
+        ) {
+          continue;
+        }
         authorizeUrl.searchParams.set(key, value);
       }
 

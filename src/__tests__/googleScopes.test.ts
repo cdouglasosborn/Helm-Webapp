@@ -10,6 +10,7 @@ import { createOAuthRouter } from '../routes/oauth.js';
 import { parseProvidersCsv } from '../services/csv.js';
 import {
   findRestrictedGoogleScopes,
+  findRestrictedGoogleScopesInExtraParams,
   isRestrictedGoogleProviderId,
   isRestrictedGoogleScope,
   resolveAllowedProviderScopes,
@@ -189,6 +190,11 @@ describe('OAuth broker HTTP enforcement for Restricted Google scopes', () => {
           'https://www.googleapis.com/auth/gmail.readonly',
           'https://www.googleapis.com/auth/userinfo.email',
         ],
+        extraAuthParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+          scope: 'https://www.googleapis.com/auth/drive https://mail.google.com/',
+        },
       }),
     ],
     [
@@ -285,6 +291,13 @@ describe('OAuth broker HTTP enforcement for Restricted Google scopes', () => {
       'https://www.googleapis.com/auth/userinfo.email',
     ]);
     assert.deepEqual(findRestrictedGoogleScopes(calScopes), []);
+    assert.deepEqual(
+      findRestrictedGoogleScopesInExtraParams({
+        access_type: 'offline',
+        scope: 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/calendar.events',
+      }),
+      ['https://www.googleapis.com/auth/drive'],
+    );
 
     const tasksRes = await fetch(`${baseUrlOff}/oauth/start?provider=google_tasks`, {
       redirect: 'manual',

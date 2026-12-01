@@ -26,6 +26,7 @@ import {
 } from '../services/csv.js';
 import {
   findRestrictedGoogleScopes,
+  findRestrictedGoogleScopesInExtraParams,
   isRestrictedGoogleProviderId,
 } from '../services/googleScopes.js';
 import type {
@@ -1588,7 +1589,10 @@ export function createAdminRouter(): Router {
             : row.data.enabled;
 
         if (!config.enableRestrictedGoogleScopes) {
-          const restrictedScopes = findRestrictedGoogleScopes(row.data.scopes);
+          const restrictedScopes = [
+            ...findRestrictedGoogleScopes(row.data.scopes),
+            ...findRestrictedGoogleScopesInExtraParams(row.data.extraAuthParams),
+          ];
           if (restrictedScopes.length > 0) {
             parsed.errors.push({
               rowNumber: row.rowNumber,
@@ -1721,7 +1725,10 @@ export function createAdminRouter(): Router {
 
       const isEnabled = input.enabled === 'on' || input.enabled === 'true';
       if (!config.enableRestrictedGoogleScopes) {
-        const restrictedScopes = findRestrictedGoogleScopes(scopes);
+        const restrictedScopes = [
+          ...findRestrictedGoogleScopes(scopes),
+          ...findRestrictedGoogleScopesInExtraParams(extraAuthParams),
+        ];
         if (restrictedScopes.length > 0) {
           res.redirect(
             303,

@@ -67,6 +67,22 @@ export function stripRestrictedGoogleScopes(scopes: readonly string[]): string[]
   return scopes.filter((scope) => !isRestrictedGoogleScope(scope));
 }
 
+export function findRestrictedGoogleScopesInExtraParams(
+  extraAuthParams: Record<string, string> | undefined,
+): string[] {
+  if (!extraAuthParams) return [];
+  const found: string[] = [];
+  for (const [key, value] of Object.entries(extraAuthParams)) {
+    if (key.trim().toLowerCase() !== 'scope') continue;
+    const tokens = value
+      .split(/[\s,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    found.push(...findRestrictedGoogleScopes(tokens));
+  }
+  return found;
+}
+
 export function isGoogleOAuthProvider(
   provider: Pick<OAuthProviderConfig, 'id' | 'authorizeUrl'>,
 ): boolean {
