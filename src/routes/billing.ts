@@ -262,18 +262,54 @@ function mapStripeSubscriptionStatus(status: Stripe.Subscription.Status): Licens
 }
 
 function inferPlanFromSubscription(sub: Stripe.Subscription): LicensePlan {
-  const item = sub.items.data[0];
+  const item = sub.items?.data?.[0];
   const interval = item?.price?.recurring?.interval;
   if (interval === 'year') return 'pro_annual';
   return 'pro_monthly';
 }
 
 function getSubscriptionPeriodEndIso(sub: Stripe.Subscription): string | null {
-  const itemEnd = sub.items.data[0]?.current_period_end;
+  const itemEnd = sub.items?.data?.[0]?.current_period_end;
   if (typeof itemEnd === 'number' && Number.isFinite(itemEnd)) {
     return new Date(itemEnd * 1000).toISOString();
   }
+  // Support older Stripe webhook API versions where current_period_end lived on the Subscription root
+  const legacyEnd = (sub as unknown as { current_period_end?: unknown }).current_period_end;
+  if (typeof legacyEnd === 'number' && Number.isFinite(legacyEnd)) {
+    return new Date(legacyEnd * 1000).toISOString();
+  }
   return null;
+}
+
+function extractInvoiceSubscriptionId(invoice: Stripe.Invoice): string | null {
+  const parentSub = invoice.parent?.subscription_details?.subscription;
+  if (typeof parentSub === 'string' && parentSub) return parentSub;
+  if (parentSub && typeof parentSub === 'object' && 'id' in parentSub && typeof parentSub.id === 'string') {
+    return parentSub.id;
+  }
+  const legacySub = (invoice as unknown as { subscription?: string | { id?: string } | null }).subscription;
+  if (typeof legacySub === 'string' && legacySub) return legacySub;
+  if (legacySub && typeof legacySub === 'object' && typeof legacySub.id === 'string') {
+    return legacySub.id;
+  }
+  return null;
+}
+
+function sanitizeWebhookErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : 'Unknown webhook error';
+  const firstLine = raw.split('\n')[0] ?? 'Unknown webhook error';
+  return firstLine
+    .replace(/\b(?:whsec|sk_live|sk_test|rk_live|rk_test|pk_live|pk_test)_[A-Za-z0-9]+\b/g, '[redacted]')
+    .replace(/\bv\d+=[0-9a-fA-F]+\b/g, 'v1=[redacted]');
+}
+
+export interface StripeWebhookDependencies {
+  getStripe?: () => Stripe | null;
+  webhookSecret?: string;
+  upsertStripeLicense?: typeof upsertStripeLicense;
+  updateUserLicenseLink?: typeof updateUserLicenseLink;
+  recordStripePromoRedemption?: typeof recordStripePromoRedemption;
+  logger?: Pick<Console, 'error' | 'warn'>;
 }
 
 async function resolveStripeCouponForPromo(
@@ -339,10 +375,19 @@ async function resolveStripeCouponForPromo(
  * Stripe Webhook handler — MUST be mounted with `express.raw({ type: 'application/json' })`
  * BEFORE `express.json()` so Stripe signature verification inspects the exact raw bytes.
  */
-export function createStripeWebhookHandler(): express.RequestHandler {
+export function createStripeWebhookHandler(
+  deps: StripeWebhookDependencies = {},
+): express.RequestHandler {
+  const resolveStripe = deps.getStripe ?? getStripe;
+  const upsertLicense = deps.upsertStripeLicense ?? upsertStripeLicense;
+  const linkUserLicense = deps.updateUserLicenseLink ?? updateUserLicenseLink;
+  const recordPromoRedemption = deps.recordStripePromoRedemption ?? recordStripePromoRedemption;
+  const logger = deps.logger ?? console;
+
   return async (req: Request, res: Response) => {
-    const stripe = getStripe();
-    if (!stripe || !config.stripeWebhookSecret) {
+    const stripe = resolveStripe();
+    const webhookSecret = (deps.webhookSecret ?? config.stripeWebhookSecret).trim();
+    if (!stripe || !webhookSecret) {
       res.status(503).json({
         error: 'stripe_not_configured',
         message: 'Stripe webhook secret is not configured on this server.',
@@ -350,17 +395,24 @@ export function createStripeWebhookHandler(): express.RequestHandler {
       return;
     }
 
-    const sig = req.header('stripe-signature');
-    if (!sig || !Buffer.isBuffer(req.body)) {
+    const sig = req.header('stripe-signature')?.trim();
+    if (!sig) {
       res.status(400).json({ error: 'invalid_signature', message: 'Missing Stripe signature.' });
+      return;
+    }
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ error: 'invalid_signature', message: 'Missing raw webhook payload.' });
       return;
     }
 
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(req.body, sig, config.stripeWebhookSecret);
+      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
     } catch (err) {
-      console.error('[stripe/webhook] Signature verification failed:', err);
+      // Log only a sanitized summary — never log STRIPE_WEBHOOK_SECRET, raw stripe-signature header, or raw body bytes.
+      logger.error(
+        `[stripe/webhook] Signature verification failed: ${sanitizeWebhookErrorMessage(err)}`,
+      );
       res.status(400).json({ error: 'invalid_signature', message: 'Webhook signature invalid.' });
       return;
     }
@@ -375,6 +427,9 @@ export function createStripeWebhookHandler(): express.RequestHandler {
             typeof session.subscription === 'string'
               ? session.subscription
               : session.subscription?.id ?? null;
+          if (!customerId && !subscriptionId) {
+            break;
+          }
           const email =
             session.customer_details?.email ?? session.customer_email ?? 'customer@helmplanner.com';
           const interval = session.metadata?.interval === 'monthly' ? 'pro_monthly' : 'pro_annual';
@@ -395,7 +450,7 @@ export function createStripeWebhookHandler(): express.RequestHandler {
           const promoCode = session.metadata?.promoCode || null;
           const userId = session.metadata?.userId || null;
 
-          const createdLicense = await upsertStripeLicense({
+          const createdLicense = await upsertLicense({
             email,
             userId,
             plan,
@@ -408,19 +463,21 @@ export function createStripeWebhookHandler(): express.RequestHandler {
             promoCode,
           });
           if (userId) {
-            await updateUserLicenseLink(userId, {
+            await linkUserLicense(userId, {
               licenseKey: createdLicense.licenseKey,
               stripeCustomerId: customerId,
             }).catch(() => {});
           }
 
           if (promoCode) {
-            await recordStripePromoRedemption({
+            await recordPromoRedemption({
               code: promoCode,
               checkoutSessionId: session.id,
               email,
             }).catch((err) => {
-              console.error('[stripe/webhook] Failed to record promo redemption:', err);
+              logger.error(
+                `[stripe/webhook] Failed to record promo redemption: ${sanitizeWebhookErrorMessage(err)}`,
+              );
             });
           }
           break;
@@ -430,19 +487,24 @@ export function createStripeWebhookHandler(): express.RequestHandler {
         case 'customer.subscription.updated':
         case 'customer.subscription.deleted': {
           const sub = event.data.object as Stripe.Subscription;
-          const customerId = typeof sub.customer === 'string' ? sub.customer : sub.customer.id;
+          const customerId =
+            typeof sub.customer === 'string' ? sub.customer : sub.customer?.id ?? '';
           let email = '';
-          try {
-            const customer = await stripe.customers.retrieve(customerId);
-            if (!customer.deleted && customer.email) {
-              email = customer.email;
+          if (customerId) {
+            try {
+              const customer = await stripe.customers.retrieve(customerId);
+              if (!customer.deleted && customer.email) {
+                email = customer.email;
+              }
+            } catch {
+              // Non-fatal: existing license record keeps its email
             }
-          } catch {
-            // Non-fatal: existing license record keeps its email
           }
 
-          await upsertStripeLicense({
+          const userId = sub.metadata?.userId || null;
+          const license = await upsertLicense({
             email,
+            userId,
             plan: inferPlanFromSubscription(sub),
             status: mapStripeSubscriptionStatus(sub.status),
             stripeCustomerId: customerId,
@@ -451,6 +513,12 @@ export function createStripeWebhookHandler(): express.RequestHandler {
             currentPeriodEnd: getSubscriptionPeriodEndIso(sub),
             trialEndsAt: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
           });
+          if (userId && customerId) {
+            await linkUserLicense(userId, {
+              licenseKey: license.licenseKey,
+              stripeCustomerId: customerId,
+            }).catch(() => {});
+          }
           break;
         }
 
@@ -458,28 +526,30 @@ export function createStripeWebhookHandler(): express.RequestHandler {
           const invoice = event.data.object as Stripe.Invoice;
           const customerId =
             typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id ?? '';
+          const subscriptionId = extractInvoiceSubscriptionId(invoice);
           if (customerId) {
-            await upsertStripeLicense({
+            await upsertLicense({
               email: invoice.customer_email ?? '',
-              plan: 'pro_annual',
               status: 'past_due',
               stripeCustomerId: customerId,
-              stripeSubscriptionId: null,
+              stripeSubscriptionId: subscriptionId,
               stripeCheckoutSessionId: null,
-              currentPeriodEnd: null,
-              trialEndsAt: null,
             });
           }
           break;
         }
 
         default:
+          // Valid, signature-verified Stripe event types that Helm does not act on
+          // (e.g. payout.paid, charge.succeeded) must return HTTP 200 to avoid retry storms.
           break;
       }
 
       res.status(200).json({ received: true });
     } catch (err) {
-      console.error('[stripe/webhook] Handler failed:', err);
+      logger.error(
+        `[stripe/webhook] Handler failed for ${event.type} (${event.id}): ${sanitizeWebhookErrorMessage(err)}`,
+      );
       res.status(500).json({ error: 'webhook_handler_failed' });
     }
   };

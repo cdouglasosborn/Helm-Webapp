@@ -235,13 +235,13 @@ export async function startServerTrial(input: {
 export async function upsertStripeLicense(input: {
   email: string;
   userId?: string | null;
-  plan: LicensePlan;
+  plan?: LicensePlan;
   status: LicenseStatus;
   stripeCustomerId: string;
   stripeSubscriptionId: string | null;
   stripeCheckoutSessionId: string | null;
-  currentPeriodEnd: string | null;
-  trialEndsAt: string | null;
+  currentPeriodEnd?: string | null;
+  trialEndsAt?: string | null;
   promoCode?: string | null;
 }): Promise<LicenseDocument> {
   const db = getFirestore();
@@ -265,13 +265,14 @@ export async function upsertStripeLicense(input: {
       ...existing,
       userId: input.userId ?? existing.userId ?? null,
       email: normalizedEmail || existing.email,
-      plan: input.plan,
+      plan: input.plan ?? existing.plan,
       status: input.status,
       stripeCustomerId: input.stripeCustomerId || existing.stripeCustomerId,
       stripeSubscriptionId: input.stripeSubscriptionId ?? existing.stripeSubscriptionId,
       stripeCheckoutSessionId: input.stripeCheckoutSessionId ?? existing.stripeCheckoutSessionId,
-      currentPeriodEnd: input.currentPeriodEnd,
-      trialEndsAt: input.trialEndsAt,
+      currentPeriodEnd:
+        input.currentPeriodEnd !== undefined ? input.currentPeriodEnd : existing.currentPeriodEnd,
+      trialEndsAt: input.trialEndsAt !== undefined ? input.trialEndsAt : existing.trialEndsAt,
       promoCode: input.promoCode !== undefined ? input.promoCode : (existing.promoCode ?? null),
       updatedAt: nowIso,
     };
@@ -284,13 +285,13 @@ export async function upsertStripeLicense(input: {
     licenseKey,
     userId: input.userId ?? null,
     email: normalizedEmail,
-    plan: input.plan,
+    plan: input.plan ?? 'pro_annual',
     status: input.status,
     stripeCustomerId: input.stripeCustomerId,
     stripeSubscriptionId: input.stripeSubscriptionId,
     stripeCheckoutSessionId: input.stripeCheckoutSessionId,
-    currentPeriodEnd: input.currentPeriodEnd,
-    trialEndsAt: input.trialEndsAt,
+    currentPeriodEnd: input.currentPeriodEnd ?? null,
+    trialEndsAt: input.trialEndsAt ?? null,
     promoCode: input.promoCode ?? null,
     promoExpiresAt: null,
     maxDevices: config.maxDevicesPerLicense,

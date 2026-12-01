@@ -5,7 +5,11 @@ import express, { Router, type Express, type NextFunction, type Request, type Re
 import { config, renderEnvBadgeHtml } from './config.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthApiRouter } from './routes/auth.js';
-import { createBillingApiRouter, createStripeWebhookHandler } from './routes/billing.js';
+import {
+  createBillingApiRouter,
+  createStripeWebhookHandler,
+  type StripeWebhookDependencies,
+} from './routes/billing.js';
 import { createCloudSyncApiRouter } from './routes/cloudSync.js';
 import { createCompareRouter } from './routes/compare.js';
 import { createDownloadsRouter } from './routes/downloads.js';
@@ -29,8 +33,38 @@ function isDirectServiceHostname(hostname: string): boolean {
   );
 }
 
-export function createApp(): Express {
+export const STRIPE_WEBHOOK_PATH = '/api/billing/webhook';
+const APEX_HOSTNAME = 'helmplanner.com';
+const CANONICAL_WWW_HOSTNAME = 'www.helmplanner.com';
+
+export function isStripeWebhookPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '');
+  return normalized === STRIPE_WEBHOOK_PATH;
+}
+
+function isApexHost(hostHeader: string): boolean {
+  const hostWithoutPort = hostHeader.trim().toLowerCase().split(':')[0] ?? '';
+  return hostWithoutPort === APEX_HOSTNAME;
+}
+
+function isHttpForwardedProto(req: Request): boolean {
+  const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  return forwardedProto === 'http';
+}
+
+function normalizeRedirectPath(originalUrl: string): string {
+  const stripped = originalUrl.replace(/^\/+/, '');
+  return `/${stripped}`;
+}
+
+export interface CreateAppOptions {
+  isProd?: boolean;
+  webhookDeps?: StripeWebhookDependencies;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  const isProd = options.isProd ?? config.isProd;
 
   // Trust Cloud Run / GCP Load Balancer proxy headers
   app.set('trust proxy', true);
@@ -49,29 +83,59 @@ export function createApp(): Express {
     res.status(200).json({ status: 'ok' });
   });
 
-  // Enforce HTTPS in production behind load balancer / Cloud Run proxy
+  // Enforce HTTPS and canonical www.helmplanner.com host in production behind Cloud Run / GCP LB.
+  // Bypass redirects for Stripe webhook POST deliveries so 301/302 never drops POST bodies or
+  // converts POST to GET (and Stripe treats any 3xx redirect as a failed delivery).
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (config.isProd && req.header('x-forwarded-proto') === 'http') {
-      const host = req.get('host');
-      if (host) {
-        res.redirect(301, `https://${host}${req.originalUrl}`);
-        return;
-      }
+    if (!isProd) {
+      next();
+      return;
     }
-    next();
+
+    if (req.method === 'POST' && isStripeWebhookPath(req.path)) {
+      next();
+      return;
+    }
+
+    const rawHost = req.get('host');
+    if (!rawHost) {
+      next();
+      return;
+    }
+
+    const needsHttps = isHttpForwardedProto(req);
+    const needsCanonicalWww = isApexHost(rawHost);
+    if (!needsHttps && !needsCanonicalWww) {
+      next();
+      return;
+    }
+
+    const targetHost = needsCanonicalWww
+      ? rawHost.replace(/^helmplanner\.com/i, CANONICAL_WWW_HOSTNAME)
+      : rawHost;
+    const isSafeMethod = req.method === 'GET' || req.method === 'HEAD';
+    const statusCode = isSafeMethod ? 301 : 308;
+    res.redirect(statusCode, `https://${targetHost}${normalizeRedirectPath(req.originalUrl)}`);
   });
 
   // Stripe Webhook MUST receive exact raw body bytes before express.json() parses anything
   app.post(
-    '/api/billing/webhook',
-    express.raw({ type: 'application/json', limit: '256kb' }),
-    createStripeWebhookHandler(),
+    STRIPE_WEBHOOK_PATH,
+    express.raw({ type: 'application/json', limit: '1mb' }),
+    createStripeWebhookHandler(options.webhookDeps),
   );
 
   // Encrypted Cloud Sync & Backup API (allow larger JSON payload for tasks, calendar blocks, goals, focus/detour stats, settings & integrations)
   app.use('/api/cloud', express.json({ limit: '10mb' }), createCloudSyncApiRouter());
 
-  app.use(express.json({ limit: '64kb' }));
+  const defaultJsonParser = express.json({ limit: '64kb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (isStripeWebhookPath(req.path)) {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
 
   // Firebase Account Auth & Desktop Handoff API
   app.use('/api/auth', createAuthApiRouter());
