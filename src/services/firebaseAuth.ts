@@ -9,6 +9,7 @@ import {
 } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { config } from '../config.js';
+import { safeLogError, safeLogWarn } from './safeLogger.js';
 import type { AuthUserProfile } from '../types.js';
 
 let initializedApp: App | null = null;
@@ -22,7 +23,7 @@ function parseServiceAccount(raw: string): ServiceAccount | null {
       : Buffer.from(trimmed, 'base64').toString('utf8');
     return JSON.parse(jsonText) as ServiceAccount;
   } catch (err) {
-    console.error('[firebaseAuth] Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:', err);
+    safeLogError('firebaseAuth', 'Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON', err);
     return null;
   }
 }
@@ -120,8 +121,21 @@ export async function refreshFirebaseIdToken(refreshToken: string): Promise<{
 
 export async function deleteFirebaseUser(uid: string): Promise<void> {
   const app = getFirebaseAdminApp();
+  const auth = getAuth(app);
   try {
-    await getAuth(app).deleteUser(uid);
+    // Invalidate all active Firebase refresh tokens prior to deleting the account
+    await auth.revokeRefreshTokens(uid);
+  } catch (err: unknown) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code)
+        : '';
+    if (code !== 'auth/user-not-found') {
+      safeLogWarn('firebaseAuth', 'Could not revoke Firebase refresh tokens prior to deletion', err);
+    }
+  }
+  try {
+    await auth.deleteUser(uid);
   } catch (err: unknown) {
     const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code) : '';
     if (code === 'auth/user-not-found') {

@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { upsertUserProfile } from '../db/users.js';
 import { verifyFirebaseIdToken } from '../services/firebaseAuth.js';
+import { safeLogError, safeLogWarn } from '../services/safeLogger.js';
 import type { UserDocument } from '../types.js';
 
 export interface AuthenticatedRequest extends Request {
@@ -31,7 +32,7 @@ export async function requireAuth(
   try {
     profile = await verifyFirebaseIdToken(token);
   } catch (err) {
-    console.warn('[requireAuth] Token verification failed:', err instanceof Error ? err.message : err);
+    safeLogWarn('requireAuth', 'Token verification failed', err);
     res.status(401).json({
       error: 'invalid_token',
       message: 'Your session has expired or is invalid. Please sign in again.',
@@ -43,7 +44,7 @@ export async function requireAuth(
     req.authUser = await upsertUserProfile(profile);
     next();
   } catch (err) {
-    console.error('[requireAuth] User profile sync failed:', err instanceof Error ? err.message : err);
+    safeLogError('requireAuth', 'User profile sync failed', err);
     res.status(500).json({
       error: 'profile_sync_failed',
       message: 'Could not connect to Helm account storage. Please try again.',

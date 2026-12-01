@@ -35,6 +35,7 @@ export interface AppConfig {
   firebaseAppId: string;
   firebaseServiceAccountJson: string;
   cloudSyncEncryptionKey: string;
+  oauthTokenEncryptionKey: string;
   resendApiKey: string;
   emailFrom: string;
 }
@@ -162,6 +163,7 @@ export const config: AppConfig = {
   firebaseAppId: process.env.FIREBASE_APP_ID ?? '',
   firebaseServiceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '',
   cloudSyncEncryptionKey: process.env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
+  oauthTokenEncryptionKey: process.env.OAUTH_TOKEN_ENCRYPTION_KEY ?? '',
   resendApiKey: process.env.RESEND_API_KEY ?? '',
   emailFrom: process.env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
 };

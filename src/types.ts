@@ -11,6 +11,7 @@ export interface OAuthProviderData {
   clientSecret: string;
   authorizeUrl: string;
   tokenUrl: string;
+  revokeUrl?: string;
   scopes: string[];
   scopeSeparator: string;
   authMethod: OAuthAuthMethod;
@@ -51,13 +52,19 @@ export interface NormalizedTokens {
 
 export interface ClaimCodeDocument {
   providerId: string;
-  tokens: NormalizedTokens;
+  /** AES-256-GCM encrypted JSON serialization of NormalizedTokens */
+  encryptedTokens?: string;
+  /** Legacy plaintext field (read-only fallback during zero-downtime rollout; never written) */
+  tokens?: NormalizedTokens;
   expiresAt: Timestamp;
 }
 
 export interface PkceVerifierDocument {
   providerId: string;
-  codeVerifier: string;
+  /** AES-256-GCM encrypted PKCE code_verifier */
+  encryptedCodeVerifier?: string;
+  /** Legacy plaintext field (read-only fallback during zero-downtime rollout; never written) */
+  codeVerifier?: string;
   expiresAt: Timestamp;
 }
 
@@ -166,8 +173,11 @@ export interface UserDocument extends AuthUserProfile {
 
 export interface DesktopAuthClaimDocument {
   uid: string;
-  idToken: string;
-  refreshToken: string;
+  /** AES-256-GCM encrypted JSON serialization of { idToken, refreshToken } */
+  encryptedTokens?: string;
+  /** Legacy plaintext fields (read-only fallback during zero-downtime rollout; never written) */
+  idToken?: string;
+  refreshToken?: string;
   expiresIn: number;
   expiresAt: Timestamp;
 }
