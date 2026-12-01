@@ -30,9 +30,17 @@ const { classifyReleaseFiles, isMetadataFile, validateReleasesDirectory } = (awa
   publishReleasesUrl
 )) as PublishReleasesModule;
 
+function sha512Base64(content: string): string {
+  return crypto.createHash('sha512').update(Buffer.from(content, 'utf8')).digest('base64');
+}
+
 function createValidReleaseFixture(version = '2.1.4') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'helm-web-releases-'));
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+  const privateKeyBase64 = Buffer.from(
+    privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    'utf8',
+  ).toString('base64');
   const publicKeyBase64 = Buffer.from(
     publicKey.export({ type: 'spki', format: 'pem' }).toString(),
     'utf8',
@@ -57,13 +65,13 @@ function createValidReleaseFixture(version = '2.1.4') {
     `version: ${version}`,
     'files:',
     `  - url: Helm-${version}-mac-x64.zip`,
-    '    sha512: abc',
+    `    sha512: ${sha512Base64(`fixture:Helm-${version}-mac-x64.zip`)}`,
     `  - url: Helm-${version}-mac-arm64.zip`,
-    '    sha512: def',
+    `    sha512: ${sha512Base64(`fixture:Helm-${version}-mac-arm64.zip`)}`,
     `  - url: Helm-${version}-mac-x64.dmg`,
-    '    sha512: ghi',
+    `    sha512: ${sha512Base64(`fixture:Helm-${version}-mac-x64.dmg`)}`,
     `  - url: Helm-${version}-mac-arm64.dmg`,
-    '    sha512: jkl',
+    `    sha512: ${sha512Base64(`fixture:Helm-${version}-mac-arm64.dmg`)}`,
     `path: Helm-${version}-mac-x64.zip`,
     "releaseDate: '2026-12-01T20:00:00.000Z'",
     '',
@@ -92,7 +100,7 @@ function createValidReleaseFixture(version = '2.1.4') {
     'utf8',
   );
 
-  return { dir, publicKeyBase64 };
+  return { dir, privateKeyBase64, publicKeyBase64 };
 }
 
 test('classifies latest*.yml, latest*.yml.sig, and manifest.json as no-cache metadata files', () => {
@@ -132,7 +140,7 @@ test('classifies latest*.yml, latest*.yml.sig, and manifest.json as no-cache met
 });
 
 test('validateReleasesDirectory passes for complete dual dmg+zip+blockmap+Ed25519 release and rejects gaps', () => {
-  const { dir, publicKeyBase64 } = createValidReleaseFixture('2.1.4');
+  const { dir, privateKeyBase64, publicKeyBase64 } = createValidReleaseFixture('2.1.4');
 
   try {
     const validated = validateReleasesDirectory(dir, {
@@ -144,17 +152,30 @@ test('validateReleasesDirectory passes for complete dual dmg+zip+blockmap+Ed2551
       true,
     );
 
-    // Tampering with latest-mac.yml fails Ed25519 signature verification
+    // Also verifies signature by deriving public key from ELECTRON_BUILDER_UPDATE_SIGN_KEY
+    const validatedViaPrivate = validateReleasesDirectory(dir, {
+      env: { ELECTRON_BUILDER_UPDATE_SIGN_KEY: privateKeyBase64 },
+    });
+    assert.equal(validatedViaPrivate.manifest.version, '2.1.4');
+
+    // Tampering with latest-mac.yml fails Ed25519 signature verification (via public or derived key)
     const origYaml = fs.readFileSync(path.join(dir, 'latest-mac.yml'), 'utf8');
     fs.writeFileSync(path.join(dir, 'latest-mac.yml'), `${origYaml}# tampered\n`, 'utf8');
     assert.throws(
       () =>
         validateReleasesDirectory(dir, {
-          env: { ELECTRON_BUILDER_UPDATE_PUBLIC_KEY: publicKeyBase64 },
+          env: { ELECTRON_BUILDER_UPDATE_SIGN_KEY: privateKeyBase64 },
         }),
       /signature verification FAILED/i,
     );
     fs.writeFileSync(path.join(dir, 'latest-mac.yml'), origYaml, 'utf8');
+
+    // Stale/mutated DMG bytes relative to latest-mac.yml SHA-512 are rejected before GCS upload
+    const dmgPath = path.join(dir, 'Helm-2.1.4-mac-arm64.dmg');
+    const origDmg = fs.readFileSync(dmgPath, 'utf8');
+    fs.writeFileSync(dmgPath, 'stale-dmg-bytes', 'utf8');
+    assert.throws(() => validateReleasesDirectory(dir), /SHA-512 mismatch/i);
+    fs.writeFileSync(dmgPath, origDmg, 'utf8');
 
     // Missing latest-mac.yml.sig fails unless --allow-unsigned
     const origSig = fs.readFileSync(path.join(dir, 'latest-mac.yml.sig'), 'utf8');

@@ -69,7 +69,7 @@ function parseLatestYaml(yamlText) {
   return { version, path: primaryPath, files };
 }
 
-function decodePublicKeyPem(raw) {
+function decodePemOrBase64(raw, label = 'Ed25519 key') {
   const trimmed = String(raw || '').trim();
   if (trimmed.includes('-----BEGIN ')) {
     return `${trimmed.replace(/\r\n/g, '\n')}\n`;
@@ -77,9 +77,68 @@ function decodePublicKeyPem(raw) {
   const normalized = trimmed.replace(/\s+/g, '');
   const decoded = Buffer.from(normalized, 'base64').toString('utf8').trim();
   if (!decoded.includes('-----BEGIN ')) {
-    throw new Error('Invalid Ed25519 public key format.');
+    throw new Error(`Invalid ${label} format.`);
   }
   return `${decoded.replace(/\r\n/g, '\n')}\n`;
+}
+
+function sha512Base64File(filePath) {
+  return crypto.createHash('sha512').update(fs.readFileSync(filePath)).digest('base64');
+}
+
+function resolveExpectedEd25519PublicKey(env = process.env) {
+  const explicitPublicRaw = (
+    env.ELECTRON_BUILDER_UPDATE_PUBLIC_KEY ||
+    env.HELM_UPDATE_SIGN_PUBLIC_KEY ||
+    ''
+  ).trim();
+
+  let privateRaw = (
+    env.ELECTRON_BUILDER_UPDATE_SIGN_KEY ||
+    env.HELM_UPDATE_SIGN_PRIVATE_KEY ||
+    ''
+  ).trim();
+  const privateFile = (
+    env.ELECTRON_BUILDER_UPDATE_SIGN_KEY_FILE ||
+    env.HELM_UPDATE_SIGN_PRIVATE_KEY_FILE ||
+    ''
+  ).trim();
+  if (!privateRaw && privateFile) {
+    if (!fs.existsSync(privateFile)) {
+      throw new Error('ELECTRON_BUILDER_UPDATE_SIGN_KEY_FILE does not exist on disk.');
+    }
+    privateRaw = fs.readFileSync(privateFile, 'utf8').trim();
+  }
+
+  let derivedPublicKey = null;
+  if (privateRaw) {
+    const privKeyObj = crypto.createPrivateKey(decodePemOrBase64(privateRaw, 'Ed25519 private key'));
+    if (privKeyObj.asymmetricKeyType !== 'ed25519') {
+      throw new Error('Configured update manifest signing key is not an Ed25519 key.');
+    }
+    derivedPublicKey = crypto.createPublicKey(privKeyObj);
+  }
+
+  if (explicitPublicRaw) {
+    const pubKeyObj = crypto.createPublicKey(
+      decodePemOrBase64(explicitPublicRaw, 'Ed25519 public key'),
+    );
+    if (pubKeyObj.asymmetricKeyType !== 'ed25519') {
+      throw new Error('Configured update manifest public key is not an Ed25519 key.');
+    }
+    if (derivedPublicKey) {
+      const explicitDer = pubKeyObj.export({ type: 'spki', format: 'der' });
+      const derivedDer = derivedPublicKey.export({ type: 'spki', format: 'der' });
+      if (!explicitDer.equals(derivedDer)) {
+        throw new Error(
+          'Configured update manifest public key does not match the Ed25519 private signing key.',
+        );
+      }
+    }
+    return pubKeyObj;
+  }
+
+  return derivedPublicKey;
 }
 
 function detectArchBucket(filename) {
@@ -177,6 +236,15 @@ export function validateReleasesDirectory(
       if ((lower.endsWith('.zip') || lower.endsWith('.dmg')) && !entries.includes(`${name}.blockmap`)) {
         throw new Error(`Missing differential .blockmap for macOS artifact: ${name}.blockmap`);
       }
+
+      if (fileEntry.sha512) {
+        const actualSha512 = sha512Base64File(path.join(sourceDir, name));
+        if (actualSha512 !== fileEntry.sha512) {
+          throw new Error(
+            `SHA-512 mismatch for ${name} in latest-mac.yml (on-disk binary differs from manifest).`,
+          );
+        }
+      }
     }
 
     const hasCoverage = (set) => set.has('universal') || (set.has('arm64') && set.has('x64'));
@@ -218,16 +286,8 @@ export function validateReleasesDirectory(
         );
       }
 
-      const publicKeyRaw = (
-        env.ELECTRON_BUILDER_UPDATE_PUBLIC_KEY ||
-        env.HELM_UPDATE_SIGN_PUBLIC_KEY ||
-        ''
-      ).trim();
-      if (publicKeyRaw) {
-        const keyObj = crypto.createPublicKey(decodePublicKeyPem(publicKeyRaw));
-        if (keyObj.asymmetricKeyType !== 'ed25519') {
-          throw new Error('Configured update manifest public key is not an Ed25519 key.');
-        }
+      const keyObj = resolveExpectedEd25519PublicKey(env);
+      if (keyObj) {
         const verified = crypto.verify(null, macBytes, keyObj, sigBuf);
         if (!verified) {
           throw new Error(
