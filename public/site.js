@@ -1,5 +1,3 @@
-import { getFreshWebIdToken } from '/firebase-web-auth.js?v=20261131';
-
 // Progressive enhancement for Helm Website:
 // 1. Responsive Navbar (modern-web-guidance: navbar)
 // 2. Interactive Hero Showcase Tabs + live Rapid-Add & Mini HUD animation (modern-web-guidance: tabs)
@@ -9,12 +7,6 @@ import { getFreshWebIdToken } from '/firebase-web-auth.js?v=20261131';
 
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
   import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
-}
-
-if (!Object.hasOwn(HTMLElement.prototype, 'focusGroup')) {
-  import('https://unpkg.com/@microsoft/focusgroup-polyfill@latest/dist/index.js')
-    .then((mod) => mod?.polyfill?.())
-    .catch(() => {});
 }
 
 function initResponsiveNavbar() {
@@ -1146,6 +1138,12 @@ function initRoleSwitcher() {
     .map((tab) => document.getElementById(`panel-${tab.getAttribute('data-role')}`))
     .filter(Boolean);
 
+  function syncTabStops(selectedTab) {
+    tabs.forEach((tab) => {
+      tab.setAttribute('tabindex', tab === selectedTab ? '0' : '-1');
+    });
+  }
+
   function selectTab(selectedTab) {
     const selectedKey = selectedTab.getAttribute('data-role');
     tabs.forEach((tab) => {
@@ -1153,6 +1151,7 @@ function initRoleSwitcher() {
       tab.setAttribute('aria-selected', String(isSelected));
       tab.toggleAttribute('focusgroupstart', isSelected);
     });
+    syncTabStops(selectedTab);
     panels.forEach((panel) => {
       const isActive = panel.id === `panel-${selectedKey}`;
       if (isActive) {
@@ -1166,9 +1165,24 @@ function initRoleSwitcher() {
     selectedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  tabs.forEach((tab) => {
+  const initialSelected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0];
+  syncTabStops(initialSelected);
+
+  tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => selectTab(tab));
     tab.addEventListener('focus', () => selectTab(tab));
+    tab.addEventListener('keydown', (event) => {
+      if (event.isComposing) return;
+      let nextIndex = -1;
+      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') nextIndex = 0;
+      else if (event.key === 'End') nextIndex = tabs.length - 1;
+      if (nextIndex !== -1) {
+        event.preventDefault();
+        tabs[nextIndex].focus();
+      }
+    });
   });
 
   panels.forEach((panel) => {
@@ -1647,9 +1661,10 @@ function initPricingPage() {
     window.location.href = buildBillingUrl();
   });
 
-  // Check if visitor is already signed in and already on Helm Pro
+  // Check if visitor is already signed in and already on Helm Pro (lazy-loaded on /pricing only)
   if (checkoutBtn) {
-    getFreshWebIdToken()
+    import('/firebase-web-auth.js?v=20261131')
+      .then(({ getFreshWebIdToken }) => getFreshWebIdToken())
       .then(async (authState) => {
         if (!authState.token) return;
         try {

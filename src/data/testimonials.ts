@@ -56,7 +56,7 @@ export function renderSocialProofSection(items: readonly Testimonial[] = testimo
       })
       .join('\n');
 
-    return `<section id="social-proof" class="section section-alt" aria-labelledby="social-proof-heading">
+    return `<section id="social-proof" class="section section-alt cv-auto" aria-labelledby="social-proof-heading">
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Early adopters</span>
@@ -71,7 +71,7 @@ ${cardsHtml}
     </section>`;
   }
 
-  return `<section id="social-proof" class="section section-alt" aria-labelledby="social-proof-heading">
+  return `<section id="social-proof" class="section section-alt cv-auto" aria-labelledby="social-proof-heading">
       <div class="container">
         <article class="founder-note-card">
           <div class="founder-note-header">

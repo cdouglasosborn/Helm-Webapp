@@ -11,10 +11,14 @@
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261201" />
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  </noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261202" />
 </head>
 
 <body>
@@ -390,7 +394,7 @@
     </section>
 
     <!-- 4. Focused Integration Showcase (Top 4) -->
-    <section id="integrations" class="section">
+    <section id="integrations" class="section cv-auto">
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Focused Integrations</span>
@@ -444,7 +448,7 @@
     </section>
 
     <!-- 5. Meet Captain Pip (Interactive 4-Moment Timeline) -->
-    <section id="meet-pip" class="section section-alt">
+    <section id="meet-pip" class="section section-alt cv-auto">
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Meet Captain Pip</span>
@@ -514,7 +518,7 @@
     </section>
 
     <!-- 6. Secondary Power-User Strip -->
-    <section id="specs" class="power-strip-section">
+    <section id="specs" class="power-strip-section cv-auto">
       <div class="container">
         <div class="power-strip-head">
           <span class="section-eyebrow">Built for power users</span>
@@ -585,7 +589,7 @@
 
     <!-- 7. Zero-Fake-Data Social Proof (hydrated from src/data/testimonials.ts) -->
     <!-- @social-proof:start -->
-    <section id="social-proof" class="section section-alt" aria-labelledby="social-proof-heading">
+    <section id="social-proof" class="section section-alt cv-auto" aria-labelledby="social-proof-heading">
       <div class="container">
         <article class="founder-note-card">
           <div class="founder-note-header">
@@ -622,7 +626,7 @@
     <!-- @social-proof:end -->
 
     <!-- 8. Free vs. Pro Clarity Comparison -->
-    <section id="pricing" class="section" aria-labelledby="pricing-comparison-heading">
+    <section id="pricing" class="section cv-auto" aria-labelledby="pricing-comparison-heading">
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Free vs. Pro</span>
@@ -694,7 +698,7 @@
     </section>
 
     <!-- 9. Private by architecture -->
-    <section id="privacy" class="section section-alt" aria-labelledby="private-architecture-heading">
+    <section id="privacy" class="section section-alt cv-auto" aria-labelledby="private-architecture-heading">
       <div class="container">
         <div class="security-strip">
           <div>
@@ -722,7 +726,7 @@
     </section>
 
     <!-- Concise 3-Question FAQ -->
-    <section class="section" aria-labelledby="home-faq-heading">
+    <section class="section cv-auto" aria-labelledby="home-faq-heading">
       <div class="container">
         <div class="section-header centered">
           <span class="section-eyebrow">Quick answers</span>
@@ -769,7 +773,7 @@
     </section>
 
     <!-- Clean Closing CTA -->
-    <section id="download" class="section">
+    <section id="download" class="section cv-auto">
       <div class="container">
         <div class="cta-box">
           <span data-pip-slot="cta" data-pip-mood="celebrate" data-pip-size="108"></span>
@@ -898,7 +902,7 @@
     </div>
   </footer>
 
-  <script type="module" src="/site.js?v=20261201"></script>
+  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
 </body>
 
 </html>

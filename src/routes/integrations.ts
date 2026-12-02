@@ -194,8 +194,9 @@ function renderIntegrationsIndexPage(): string {
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261130" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261202" />
 </head>
 <body>
   ${renderSharedHeader('integrations')}
@@ -260,7 +261,7 @@ function renderIntegrationsIndexPage(): string {
   </main>
 
   ${renderSharedFooter()}
-  <script type="module" src="/site.js?v=20261130"></script>
+  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
 </body>
 </html>`;
 }
@@ -321,8 +322,9 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261130" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261202" />
 </head>
 <body>
   ${renderSharedHeader('integrations')}
@@ -486,7 +488,7 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
   </main>
 
   ${renderSharedFooter()}
-  <script type="module" src="/site.js?v=20261130"></script>
+  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
 </body>
 </html>`;
 }
