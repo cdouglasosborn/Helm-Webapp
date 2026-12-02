@@ -298,6 +298,8 @@ function renderCompareHubPage(): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>Compare helm — Helm vs. Sunsama, Akiflow, Motion, Reclaim.ai &amp; Todoist</title>
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.helmplanner.com/compare" />
   <meta
     name="description"
     content="See how Helm compares to Sunsama, Akiflow, Motion, Reclaim.ai, and Todoist across local-first privacy, 37 integrations, active distraction blocking, AI co-pilots, and pricing."
@@ -416,6 +418,8 @@ function renderCompetitorDetailPage(comp: CompetitorProfile): string {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light" />
   <title>${escapeHtml(comp.heroTitle)} — Calm Local-First Alternative to ${escapeHtml(comp.name)}</title>
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.helmplanner.com/compare/${escapeHtml(comp.slug)}" />
   <meta
     name="description"
     content="${escapeHtml(comp.heroSubtitle)}"

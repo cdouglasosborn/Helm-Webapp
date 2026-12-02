@@ -3,6 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Express, type NextFunction, type Request, type Response } from 'express';
 import { config, renderEnvBadgeHtml } from './config.js';
+import { COMPETITOR_ORDER } from './data/comparisons.js';
+import { INTEGRATIONS } from './data/integrations.js';
 import { injectSocialProofHtml } from './data/testimonials.js';
 import { getProvider } from './db/firestore.js';
 import { createCompressionMiddleware } from './middleware/compress.js';
@@ -18,6 +20,11 @@ import { createOAuthRouter } from './routes/oauth.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const publicDir = path.resolve(__dirname, '../public');
+
+export const APEX_HOSTNAME = 'helmplanner.com';
+export const CANONICAL_WWW_HOSTNAME = 'www.helmplanner.com';
+export const CANONICAL_ORIGIN = `https://${CANONICAL_WWW_HOSTNAME}`;
+export const STRIPE_WEBHOOK_PATH = '/api/billing/webhook';
 
 function isAuthSubdomain(hostname: string): boolean {
   return hostname.toLowerCase().startsWith('auth.');
@@ -43,13 +50,109 @@ const MICROSOFT_GRAPH_PROVIDER_IDS = [
   'sharepoint',
 ] as const;
 
+export function isStripeWebhookPath(pathname: string): boolean {
+  const normalized = pathname.replace(/\/+$/, '');
+  return normalized === STRIPE_WEBHOOK_PATH;
+}
+
+function isApexHost(hostHeader: string): boolean {
+  const hostWithoutPort = hostHeader.trim().toLowerCase().split(':')[0] ?? '';
+  return hostWithoutPort === APEX_HOSTNAME;
+}
+
+function isHttpForwardedProto(req: Request): boolean {
+  const forwardedProto = req.header('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  return forwardedProto === 'http';
+}
+
+function normalizeRedirectPath(originalUrl: string): string {
+  const stripped = originalUrl.replace(/^\/+/, '');
+  return `/${stripped}`;
+}
+
+const PUBLIC_ROBOTS_DISALLOW_RULES = [
+  'Disallow: /admin',
+  'Disallow: /admin/',
+  'Disallow: /api/',
+  'Disallow: /oauth/',
+  'Disallow: /login',
+  'Disallow: /billing',
+];
+
+const AI_SEARCH_USER_AGENTS = [
+  'Google-Extended',
+  'OAI-SearchBot',
+  'GPTBot',
+  'ClaudeBot',
+  'PerplexityBot',
+];
+
+export function renderPublicRobotsTxt(): string {
+  const blocks = [
+    ['User-agent: *', 'Allow: /', ...PUBLIC_ROBOTS_DISALLOW_RULES].join('\n'),
+    ...AI_SEARCH_USER_AGENTS.map((agent) =>
+      [`User-agent: ${agent}`, 'Allow: /', ...PUBLIC_ROBOTS_DISALLOW_RULES].join('\n'),
+    ),
+  ];
+
+  return `${blocks.join('\n\n')}\n\nSitemap: ${CANONICAL_ORIGIN}/sitemap.xml\n`;
+}
+
+export function renderAuthRobotsTxt(): string {
+  return 'User-agent: *\nDisallow: /\n';
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
+export function renderSitemapXml(): string {
+  const staticPaths = [
+    { path: '/', priority: '1.0', changefreq: 'weekly' },
+    { path: '/pricing', priority: '0.9', changefreq: 'weekly' },
+    { path: '/integrations', priority: '0.9', changefreq: 'weekly' },
+    { path: '/compare', priority: '0.8', changefreq: 'weekly' },
+    { path: '/privacy.html', priority: '0.3', changefreq: 'monthly' },
+    { path: '/terms.html', priority: '0.3', changefreq: 'monthly' },
+  ];
+
+  const integrationPaths = INTEGRATIONS.map((item) => ({
+    path: `/integrations/${item.slug}`,
+    priority: '0.7',
+    changefreq: 'monthly',
+  }));
+
+  const comparePaths = COMPETITOR_ORDER.map((slug) => ({
+    path: `/compare/${slug}`,
+    priority: '0.8',
+    changefreq: 'monthly',
+  }));
+
+  const allEntries = [...staticPaths, ...comparePaths, ...integrationPaths];
+  const urlsXml = allEntries
+    .map(
+      (entry) =>
+        `  <url>\n    <loc>${escapeXml(`${CANONICAL_ORIGIN}${entry.path}`)}</loc>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`,
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>\n`;
+}
+
 export interface CreateAppOptions {
+  isProd?: boolean;
   entraAssociatedAppIds?: string[];
   skipFirestoreEntraLookup?: boolean;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  const isProd = options.isProd ?? config.isProd;
 
   // Trust Cloud Run / GCP Load Balancer proxy headers
   app.set('trust proxy', true);
@@ -110,21 +213,49 @@ export function createApp(options: CreateAppOptions = {}): Express {
     });
   });
 
-  // Enforce HTTPS in production behind load balancer / Cloud Run proxy
+  // Enforce HTTPS and canonical www.helmplanner.com host in production behind Cloud Run / GCP LB.
+  // Bypass redirects for Stripe webhook POST deliveries so 301/302 never drops POST bodies.
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (config.isProd && req.header('x-forwarded-proto') === 'http') {
-      const host = req.get('host');
-      if (host) {
-        res.redirect(301, `https://${host}${req.originalUrl}`);
-        return;
-      }
+    if (!isProd) {
+      next();
+      return;
     }
+
+    if (req.method === 'POST' && isStripeWebhookPath(req.path)) {
+      next();
+      return;
+    }
+
+    const rawHost = req.get('host');
+    if (!rawHost) {
+      next();
+      return;
+    }
+
+    const needsHttps = isHttpForwardedProto(req);
+    const needsCanonicalWww = isApexHost(rawHost);
+    if (!needsHttps && !needsCanonicalWww) {
+      next();
+      return;
+    }
+
+    const targetHost = needsCanonicalWww
+      ? rawHost.replace(/^helmplanner\.com/i, CANONICAL_WWW_HOSTNAME)
+      : rawHost;
+    const isSafeMethod = req.method === 'GET' || req.method === 'HEAD';
+    const statusCode = isSafeMethod ? 301 : 308;
+    res.redirect(statusCode, `https://${targetHost}${normalizeRedirectPath(req.originalUrl)}`);
+  });
+
+  // Prevent indexing of API endpoints across all hosts
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
   });
 
   // Stripe Webhook MUST receive exact raw body bytes before express.json() parses anything
   app.post(
-    '/api/billing/webhook',
+    STRIPE_WEBHOOK_PATH,
     express.raw({ type: 'application/json', limit: '256kb' }),
     createStripeWebhookHandler(),
   );
@@ -148,6 +279,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   // OAuth Broker & Admin API router
   const brokerRouter = Router();
+  brokerRouter.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+  brokerRouter.get('/robots.txt', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.status(200).type('text/plain; charset=utf-8').send(renderAuthRobotsTxt());
+  });
   brokerRouter.use('/oauth', createOAuthRouter());
   brokerRouter.use('/admin', createAdminRouter());
   brokerRouter.get('/', (_req: Request, res: Response) => {
@@ -185,18 +324,29 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   // Public marketing landing page, login, pricing, billing return pages, comparisons & 37 integration pages
   const landingRouter = Router();
+  landingRouter.get('/robots.txt', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.status(200).type('text/plain; charset=utf-8').send(renderPublicRobotsTxt());
+  });
+  landingRouter.get('/sitemap.xml', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.status(200).type('application/xml; charset=utf-8').send(renderSitemapXml());
+  });
   landingRouter.use('/integrations', createIntegrationsRouter());
   landingRouter.use('/compare', createCompareRouter());
   landingRouter.get(['/', '/index.html'], (_req: Request, res: Response) => {
     sendHtmlPage(res, path.join(publicDir, 'index.html'));
   });
   landingRouter.get('/login', (_req: Request, res: Response) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     sendHtmlPage(res, path.join(publicDir, 'login.html'));
   });
   landingRouter.get('/billing', (_req: Request, res: Response) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     sendHtmlPage(res, path.join(publicDir, 'billing.html'));
   });
   landingRouter.get('/billing/success', (_req: Request, res: Response) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     sendHtmlPage(res, path.join(publicDir, 'billing-success.html'));
   });
   landingRouter.get(['/privacy', '/privacy/extension'], (_req: Request, res: Response) => {
@@ -228,19 +378,22 @@ export function createApp(options: CreateAppOptions = {}): Express {
     express.static(publicDir, {
       extensions: ['html'],
       setHeaders: (res, filePath) => {
+        if (/(?:login|billing|billing-success)\.html$/i.test(filePath)) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
         if (/\.(css|js)$/i.test(filePath)) {
           const versionParam = res.req?.query?.v;
           const isVersioned = typeof versionParam === 'string' && versionParam.length > 0;
-          if (config.isProd && isVersioned) {
+          if (isProd && isVersioned) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           } else {
             res.setHeader('Cache-Control', 'no-cache');
           }
         } else if (/\.html$/i.test(filePath)) {
           res.setHeader('Cache-Control', 'no-cache');
-        } else if (/\.svg$/i.test(filePath) && config.isProd) {
+        } else if (/\.svg$/i.test(filePath) && isProd) {
           res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
-        } else if (config.isProd) {
+        } else if (isProd) {
           res.setHeader('Cache-Control', 'public, max-age=3600');
         }
       },
@@ -268,6 +421,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   // Fallback 404 handler
   app.use((req: Request, res: Response) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     if (
       isAuthSubdomain(req.hostname ?? '') ||
       req.path.startsWith('/oauth') ||
