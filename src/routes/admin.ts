@@ -28,6 +28,11 @@ import {
   serializeProvidersCsv,
 } from '../services/csv.js';
 import {
+  GOOGLE_CALENDAR_MINIMAL_SCOPES,
+  buildOAuthCallbackRedirectUri,
+  validateGoogleCalendarScopes,
+} from '../services/googleCalendarPolicy.js';
+import {
   findRestrictedGoogleScopes,
   findRestrictedGoogleScopesInExtraParams,
   isRestrictedGoogleProviderId,
@@ -177,7 +182,12 @@ function renderAdminPage(options: {
             const isApiKey = p.authType === 'api_key';
             const endpointUrl = isApiKey
               ? `https://${host}/oauth/start?provider=${encodeURIComponent(p.id)}`
-              : `https://${host}/oauth/callback?provider=${encodeURIComponent(p.id)}`;
+              : buildOAuthCallbackRedirectUri({
+                  protocol: 'https',
+                  host,
+                  providerId: p.id,
+                  authorizeUrl: p.authorizeUrl,
+                });
             const statusClass = p.enabled ? 'badge-enabled' : 'badge-disabled';
             const statusLabel = p.enabled ? 'Enabled' : 'Disabled';
             const toggleLabel = p.enabled ? 'Disable' : 'Enable';
@@ -1693,6 +1703,29 @@ export function createAdminRouter(): Router {
       let updated = 0;
 
       for (const row of parsed.rows) {
+        if (row.providerId === 'google_calendar') {
+          const scopeCheck = validateGoogleCalendarScopes(row.data.scopes);
+          if (!scopeCheck.ok) {
+            const reasons: string[] = [];
+            if (scopeCheck.disallowedScopes.length > 0) {
+              reasons.push(
+                `disallowed broad/unused scope(s): ${scopeCheck.disallowedScopes.join(', ')}`,
+              );
+            }
+            if (scopeCheck.missingRequiredScopes.length > 0) {
+              reasons.push(
+                `missing required scope(s): ${scopeCheck.missingRequiredScopes.join(', ')}`,
+              );
+            }
+            parsed.errors.push({
+              rowNumber: row.rowNumber,
+              providerId: row.providerId,
+              message: `Google Calendar scopes must be minimal (${GOOGLE_CALENDAR_MINIMAL_SCOPES.join(' ')}): ${reasons.join('; ')}.`,
+            });
+            continue;
+          }
+        }
+
         const existing = await getProvider(row.providerId);
         const mergedClientId = row.data.clientId || existing?.clientId || '';
         const mergedClientSecret = row.data.clientSecret || existing?.clientSecret || '';
@@ -1857,6 +1890,30 @@ export function createAdminRouter(): Router {
             303,
             `/admin?edit=${encodeURIComponent(input.providerId)}&error=${encodeURIComponent(
               `Provider "${input.providerId}" cannot be enabled while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
+            )}`,
+          );
+          return;
+        }
+      }
+
+      if (input.providerId === 'google_calendar') {
+        const scopeCheck = validateGoogleCalendarScopes(scopes);
+        if (!scopeCheck.ok) {
+          const reasons: string[] = [];
+          if (scopeCheck.disallowedScopes.length > 0) {
+            reasons.push(
+              `disallowed broad/unused scope(s): ${scopeCheck.disallowedScopes.join(', ')}`,
+            );
+          }
+          if (scopeCheck.missingRequiredScopes.length > 0) {
+            reasons.push(
+              `missing required scope(s): ${scopeCheck.missingRequiredScopes.join(', ')}`,
+            );
+          }
+          res.redirect(
+            303,
+            `/admin?edit=${encodeURIComponent(input.providerId)}&error=${encodeURIComponent(
+              `Google Calendar scopes must stay minimal (${GOOGLE_CALENDAR_MINIMAL_SCOPES.join(' ')}): ${reasons.join('; ')}.`,
             )}`,
           );
           return;
