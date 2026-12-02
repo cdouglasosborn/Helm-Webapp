@@ -10,7 +10,11 @@ import { getProvider } from './db/firestore.js';
 import { createCompressionMiddleware } from './middleware/compress.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthApiRouter } from './routes/auth.js';
-import { createBillingApiRouter, createStripeWebhookHandler } from './routes/billing.js';
+import {
+  createBillingApiRouter,
+  createStripeWebhookHandler,
+  type StripeWebhookDependencies,
+} from './routes/billing.js';
 import { createCloudSyncApiRouter } from './routes/cloudSync.js';
 import { createCompareRouter } from './routes/compare.js';
 import { createDownloadsRouter } from './routes/downloads.js';
@@ -148,6 +152,7 @@ export interface CreateAppOptions {
   isProd?: boolean;
   entraAssociatedAppIds?: string[];
   skipFirestoreEntraLookup?: boolean;
+  webhookDeps?: StripeWebhookDependencies;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -214,13 +219,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
   });
 
   // Enforce HTTPS and canonical www.helmplanner.com host in production behind Cloud Run / GCP LB.
-  // Bypass redirects for Stripe webhook POST deliveries so 301/302 never drops POST bodies.
+  // Bypass redirects for Stripe webhook POST deliveries so 301/302 never drops POST bodies or
+  // converts POST to GET (and Stripe treats any 3xx redirect as a failed delivery).
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (!isProd) {
       next();
       return;
     }
-
     if (req.method === 'POST' && isStripeWebhookPath(req.path)) {
       next();
       return;
@@ -256,8 +261,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // Stripe Webhook MUST receive exact raw body bytes before express.json() parses anything
   app.post(
     STRIPE_WEBHOOK_PATH,
-    express.raw({ type: 'application/json', limit: '256kb' }),
-    createStripeWebhookHandler(),
+    express.raw({ type: 'application/json', limit: '1mb' }),
+    createStripeWebhookHandler(options.webhookDeps),
   );
 
   // Brotli/gzip compression for GET/HEAD text, HTML, CSS, JS, JSON, and SVG responses
@@ -266,7 +271,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // Encrypted Cloud Sync & Backup API (allow larger JSON payload for tasks, calendar blocks, goals, focus/detour stats, settings & integrations)
   app.use('/api/cloud', express.json({ limit: '10mb' }), createCloudSyncApiRouter());
 
-  app.use(express.json({ limit: '64kb' }));
+  const defaultJsonParser = express.json({ limit: '64kb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (isStripeWebhookPath(req.path)) {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
 
   // Firebase Account Auth & Desktop Handoff API
   app.use('/api/auth', createAuthApiRouter());
