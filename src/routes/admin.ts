@@ -1792,7 +1792,12 @@ export function createAdminRouter(): Router {
     try {
       if (enabled && !config.enableRestrictedGoogleScopes) {
         const current = await getProvider(providerId);
-        const restrictedScopes = current ? findRestrictedGoogleScopes(current.scopes) : [];
+        const restrictedScopes = current
+          ? [
+              ...findRestrictedGoogleScopes(current.scopes),
+              ...findRestrictedGoogleScopesInExtraParams(current.extraAuthParams),
+            ]
+          : [];
         if (isRestrictedGoogleProviderId(providerId) || restrictedScopes.length > 0) {
           res.redirect(
             303,
