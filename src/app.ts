@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Express, type NextFunction, type Request, type Response } from 'express';
 import { config, renderEnvBadgeHtml } from './config.js';
+import { injectSocialProofHtml } from './data/testimonials.js';
 import { getProvider } from './db/firestore.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthApiRouter } from './routes/auth.js';
@@ -149,21 +150,27 @@ export function createApp(options: CreateAppOptions = {}): Express {
     });
   });
 
-  // Helper to serve static HTML with non-production env badge injected into .brand-lockup logos
+  // Helper to serve static HTML with dynamic homepage social-proof rendering and non-prod env badge injection
   const sendHtmlPage = (res: Response, filePath: string, statusCode = 200): void => {
+    const isHomepage = path.basename(filePath) === 'index.html';
     const badgeHtml = renderEnvBadgeHtml(config.appEnv);
-    if (!badgeHtml) {
+    if (!badgeHtml && !isHomepage) {
       res.status(statusCode).sendFile(filePath);
       return;
     }
     try {
-      const raw = fs.readFileSync(filePath, 'utf8');
-      const injected = raw.replace(
-        /(<span class="brand-wordmark-text">helm<\/span>)/g,
-        `$1${badgeHtml}`,
-      );
+      let html = fs.readFileSync(filePath, 'utf8');
+      if (isHomepage) {
+        html = injectSocialProofHtml(html);
+      }
+      if (badgeHtml) {
+        html = html.replace(
+          /(<span class="brand-wordmark-text">helm<\/span>)/g,
+          `$1${badgeHtml}`,
+        );
+      }
       res.setHeader('Cache-Control', 'no-cache');
-      res.status(statusCode).type('html').send(injected);
+      res.status(statusCode).type('html').send(html);
     } catch {
       res.status(statusCode).sendFile(filePath);
     }
@@ -173,7 +180,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const landingRouter = Router();
   landingRouter.use('/integrations', createIntegrationsRouter());
   landingRouter.use('/compare', createCompareRouter());
-  landingRouter.get('/', (_req: Request, res: Response) => {
+  landingRouter.get(['/', '/index.html'], (_req: Request, res: Response) => {
     sendHtmlPage(res, path.join(publicDir, 'index.html'));
   });
   landingRouter.get('/login', (_req: Request, res: Response) => {
@@ -253,7 +260,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
       res.status(404).json({ error: 'not_found', message: 'Route not found.' });
       return;
     }
-    res.status(404).sendFile(path.join(publicDir, 'index.html'));
+    res.status(404);
+    sendHtmlPage(res, path.join(publicDir, 'index.html'), 404);
   });
 
   return app;
