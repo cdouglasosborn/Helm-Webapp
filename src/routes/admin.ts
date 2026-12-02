@@ -27,6 +27,11 @@ import {
   parseProvidersCsv,
   serializeProvidersCsv,
 } from '../services/csv.js';
+import {
+  findRestrictedGoogleScopes,
+  findRestrictedGoogleScopesInExtraParams,
+  isRestrictedGoogleProviderId,
+} from '../services/googleScopes.js';
 import { auditOAuthReadiness } from '../services/oauthReadiness.js';
 import type {
   BillingInterval,
@@ -1697,6 +1702,29 @@ export function createAdminRouter(): Router {
             ? existing.enabled
             : row.data.enabled;
 
+        if (!config.enableRestrictedGoogleScopes) {
+          const restrictedScopes = [
+            ...findRestrictedGoogleScopes(row.data.scopes),
+            ...findRestrictedGoogleScopesInExtraParams(row.data.extraAuthParams),
+          ];
+          if (restrictedScopes.length > 0) {
+            parsed.errors.push({
+              rowNumber: row.rowNumber,
+              providerId: row.providerId,
+              message: `Restricted Google OAuth scopes (${restrictedScopes.join(', ')}) are blocked while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
+            });
+            continue;
+          }
+          if (mergedEnabled && isRestrictedGoogleProviderId(row.providerId)) {
+            parsed.errors.push({
+              rowNumber: row.rowNumber,
+              providerId: row.providerId,
+              message: `Provider "${row.providerId}" cannot be enabled while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
+            });
+            continue;
+          }
+        }
+
         await upsertProvider(row.providerId, {
           ...row.data,
           clientId: mergedClientId,
@@ -1809,6 +1837,32 @@ export function createAdminRouter(): Router {
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const isEnabled = input.enabled === 'on' || input.enabled === 'true';
+      if (!config.enableRestrictedGoogleScopes) {
+        const restrictedScopes = [
+          ...findRestrictedGoogleScopes(scopes),
+          ...findRestrictedGoogleScopesInExtraParams(extraAuthParams),
+        ];
+        if (restrictedScopes.length > 0) {
+          res.redirect(
+            303,
+            `/admin?edit=${encodeURIComponent(input.providerId)}&error=${encodeURIComponent(
+              `Restricted Google OAuth scopes (${restrictedScopes.join(', ')}) are blocked while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
+            )}`,
+          );
+          return;
+        }
+        if (isEnabled && isRestrictedGoogleProviderId(input.providerId)) {
+          res.redirect(
+            303,
+            `/admin?edit=${encodeURIComponent(input.providerId)}&error=${encodeURIComponent(
+              `Provider "${input.providerId}" cannot be enabled while ENABLE_RESTRICTED_GOOGLE_SCOPES=false.`,
+            )}`,
+          );
+          return;
+        }
+      }
+
       await upsertProvider(input.providerId, {
         name: input.name,
         authType: input.authType,
@@ -1825,7 +1879,7 @@ export function createAdminRouter(): Router {
         pkce: input.pkce === 'on' || input.pkce === 'true',
         apiKeyDocsUrl: input.apiKeyDocsUrl,
         apiKeyHeader: input.apiKeyHeader,
-        enabled: input.enabled === 'on' || input.enabled === 'true',
+        enabled: isEnabled,
       });
 
       res.redirect(
@@ -1850,6 +1904,24 @@ export function createAdminRouter(): Router {
 
     const enabled = req.body?.enabled === 'true';
     try {
+      if (enabled && !config.enableRestrictedGoogleScopes) {
+        const current = await getProvider(providerId);
+        const restrictedScopes = current
+          ? [
+              ...findRestrictedGoogleScopes(current.scopes),
+              ...findRestrictedGoogleScopesInExtraParams(current.extraAuthParams),
+            ]
+          : [];
+        if (isRestrictedGoogleProviderId(providerId) || restrictedScopes.length > 0) {
+          res.redirect(
+            303,
+            `/admin?error=${encodeURIComponent(
+              `Cannot enable "${providerId}" while ENABLE_RESTRICTED_GOOGLE_SCOPES=false (CASA Tier 2 guard).`,
+            )}`,
+          );
+          return;
+        }
+      }
       const updated = await setProviderEnabled(providerId, enabled);
       if (!updated) {
         res.redirect(

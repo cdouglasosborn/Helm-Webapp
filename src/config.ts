@@ -205,7 +205,8 @@ export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
     cloudSyncEncryptionKey: env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
     resendApiKey: env.RESEND_API_KEY ?? '',
     emailFrom: env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
-    enableRestrictedGoogleScopes: env.ENABLE_RESTRICTED_GOOGLE_SCOPES === 'true',
+    enableRestrictedGoogleScopes:
+      env.ENABLE_RESTRICTED_GOOGLE_SCOPES?.trim().toLowerCase() === 'true',
     entraAssociatedAppIds: (env.ENTRA_ASSOCIATED_APP_IDS ?? '')
       .split(',')
       .map((id) => id.trim())
