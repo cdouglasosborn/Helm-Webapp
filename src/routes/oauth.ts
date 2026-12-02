@@ -20,22 +20,28 @@ import {
   classifyRefreshFailure,
   exchangeAuthorizationCode,
   refreshAccessToken,
+  revokeProviderTokens,
 } from '../services/oauthExchange.js';
 import {
   isGoogleOAuthProvider,
   isRestrictedGoogleProviderId,
   resolveAllowedProviderScopes,
 } from '../services/googleScopes.js';
+import { redactSecrets, safeLogError } from '../services/safeLogger.js';
 import { signOAuthState, verifyOAuthState } from '../services/stateJwt.js';
 import type { OAuthProviderConfig } from '../types.js';
 
 export interface OAuthRouterDeps {
   getProvider?: typeof getProvider;
   recordProviderInterest?: typeof recordProviderInterest;
+  recordProviderConnection?: typeof recordProviderConnection;
   createClaimCode?: typeof createClaimCode;
+  consumeClaimCode?: typeof consumeClaimCode;
   createPkceVerifier?: typeof createPkceVerifier;
   consumePkceVerifier?: typeof consumePkceVerifier;
   exchangeAuthorizationCode?: typeof exchangeAuthorizationCode;
+  refreshAccessToken?: typeof refreshAccessToken;
+  revokeProviderTokens?: typeof revokeProviderTokens;
   signOAuthState?: typeof signOAuthState;
   verifyOAuthState?: typeof verifyOAuthState;
   enableRestrictedGoogleScopes?: boolean;
@@ -88,6 +94,84 @@ const refreshBodySchema = z.object({
     .regex(/^[a-z0-9_-]+$/i, 'Invalid provider identifier'),
   refresh_token: z.string().min(1),
 });
+
+const revokeBodySchema = z
+  .object({
+    provider: z
+      .string()
+      .trim()
+      .min(1)
+      .max(64)
+      .regex(/^[a-z0-9_-]+$/i, 'Invalid provider identifier'),
+    token: z.string().trim().min(1).optional(),
+    refresh_token: z.string().trim().min(1).optional(),
+    access_token: z.string().trim().min(1).optional(),
+  })
+  .refine(
+    (data) => Boolean(data.token || data.refresh_token || data.access_token),
+    'At least one of "token", "refresh_token", or "access_token" is required.',
+  );
+
+const FORBIDDEN_REDIRECT_PARAMS = new Set([
+  'access_token',
+  'refresh_token',
+  'id_token',
+  'code',
+  'api_key',
+  'apikey',
+  'client_secret',
+]);
+
+function setNoStoreHeaders(res: Response): void {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+}
+
+/**
+ * Constructs a strictly loopback-only Desktop callback URL (`http://127.0.0.1:<port>/callback`)
+ * and enforces that no raw OAuth tokens, authorization codes, or secrets can ever be placed
+ * in the redirect query string.
+ */
+export function buildDesktopCallbackRedirect(
+  port: number,
+  params: {
+    claimId?: string;
+    state?: string;
+    error?: string;
+    errorDescription?: string;
+  },
+): string {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('Invalid loopback callback port.');
+  }
+
+  const url = new URL(`http://127.0.0.1:${port}/callback`);
+  if (params.claimId) {
+    url.searchParams.set('claim_id', params.claimId);
+  }
+  if (params.error) {
+    url.searchParams.set('error', redactSecrets(params.error, 120));
+  }
+  if (params.errorDescription) {
+    url.searchParams.set('error_description', redactSecrets(params.errorDescription, 200));
+  }
+  if (params.state) {
+    url.searchParams.set('state', params.state);
+  }
+
+  // Defense-in-depth invariant check
+  if (url.hostname !== '127.0.0.1' || url.pathname !== '/callback') {
+    throw new Error('Desktop callback must target 127.0.0.1/callback.');
+  }
+  for (const key of url.searchParams.keys()) {
+    if (FORBIDDEN_REDIRECT_PARAMS.has(key.toLowerCase())) {
+      throw new Error(`Forbidden parameter "${key}" in desktop callback redirect.`);
+    }
+  }
+
+  return url.toString();
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -355,10 +439,14 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
   const router = Router();
   const loadProvider = deps.getProvider ?? getProvider;
   const trackProviderInterest = deps.recordProviderInterest ?? recordProviderInterest;
+  const trackProviderConnection = deps.recordProviderConnection ?? recordProviderConnection;
   const issueClaimCode = deps.createClaimCode ?? createClaimCode;
+  const takeClaimCode = deps.consumeClaimCode ?? consumeClaimCode;
   const storePkceVerifier = deps.createPkceVerifier ?? createPkceVerifier;
   const takePkceVerifier = deps.consumePkceVerifier ?? consumePkceVerifier;
   const exchangeCode = deps.exchangeAuthorizationCode ?? exchangeAuthorizationCode;
+  const refreshTokenUpstream = deps.refreshAccessToken ?? refreshAccessToken;
+  const revokeTokensUpstream = deps.revokeProviderTokens ?? revokeProviderTokens;
   const signState = deps.signOAuthState ?? signOAuthState;
   const verifyState = deps.verifyOAuthState ?? verifyOAuthState;
   const isRestrictedGoogleEnabled = (): boolean =>
@@ -411,18 +499,18 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       });
       if (!scopeCheck.allowed) {
         await trackProviderInterest(provider.id).catch((err) => {
-          console.error('[oauth/start] Failed to record provider interest:', err);
+          safeLogError('oauth/start', 'Failed to record provider interest', err);
         });
-        res.setHeader('Cache-Control', 'no-store');
+        setNoStoreHeaders(res);
         res.status(403).type('html').send(renderUnavailableProviderPage(provider));
         return;
       }
 
       if (provider.authType === 'oauth2' && (!provider.clientId || !provider.clientSecret)) {
         await trackProviderInterest(provider.id).catch((err) => {
-          console.error('[oauth/start] Failed to record provider interest:', err);
+          safeLogError('oauth/start', 'Failed to record provider interest', err);
         });
-        res.setHeader('Cache-Control', 'no-store');
+        setNoStoreHeaders(res);
         res.status(200).type('html').send(renderUnavailableProviderPage(provider));
         return;
       }
@@ -437,7 +525,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
 
       if (provider.authType === 'api_key') {
         const signedState = signState({ providerId, port: callbackPort, clientState });
-        res.setHeader('Cache-Control', 'no-store');
+        setNoStoreHeaders(res);
         res.status(200).type('html').send(renderApiKeyPage({ provider, signedState }));
         return;
       }
@@ -500,9 +588,10 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         authorizeUrl.searchParams.set('login_hint', loginHint);
       }
 
+      setNoStoreHeaders(res);
       res.redirect(302, authorizeUrl.toString());
     } catch (error) {
-      console.error('[oauth/start] Error:', error);
+      safeLogError('oauth/start', 'Failed to initiate OAuth flow', error);
       res.status(500).json({
         error: 'server_error',
         message: 'Failed to initiate OAuth flow.',
@@ -544,7 +633,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         return;
       }
 
-      const { claimId } = await createClaimCode(
+      const { claimId } = await issueClaimCode(
         providerId,
         {
           access_token: parsed.data.apiKey,
@@ -558,15 +647,15 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         config.claimTtlSeconds,
       );
 
-      const desktopCallback = new URL(`http://127.0.0.1:${callbackPort}/callback`);
-      desktopCallback.searchParams.set('claim_id', claimId);
-      if (stateClaims.clientState) {
-        desktopCallback.searchParams.set('state', stateClaims.clientState);
-      }
+      const desktopCallbackUrl = buildDesktopCallbackRedirect(callbackPort, {
+        claimId,
+        state: stateClaims.clientState,
+      });
 
-      res.redirect(302, desktopCallback.toString());
+      setNoStoreHeaders(res);
+      res.redirect(302, desktopCallbackUrl);
     } catch (err) {
-      console.error('[oauth/api-key] Error:', err);
+      safeLogError('oauth/api-key', 'Failed to save API key claim code', err);
       res.status(500).json({
         error: 'server_error',
         message: 'Failed to save API key claim code.',
@@ -608,15 +697,13 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     const callbackPort = resolveCallbackRedirectPort(stateClaims.port);
 
     if (error) {
-      const localErrorUrl = new URL(`http://127.0.0.1:${callbackPort}/callback`);
-      localErrorUrl.searchParams.set('error', error);
-      if (error_description) {
-        localErrorUrl.searchParams.set('error_description', error_description);
-      }
-      if (stateClaims.clientState) {
-        localErrorUrl.searchParams.set('state', stateClaims.clientState);
-      }
-      res.redirect(302, localErrorUrl.toString());
+      const localErrorUrl = buildDesktopCallbackRedirect(callbackPort, {
+        error,
+        errorDescription: error_description,
+        state: stateClaims.clientState,
+      });
+      setNoStoreHeaders(res);
+      res.redirect(302, localErrorUrl);
       return;
     }
 
@@ -684,16 +771,17 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       const tokens = await exchangeCode(provider, code, redirectUri, codeVerifier);
       const { claimId } = await issueClaimCode(providerId, tokens, config.claimTtlSeconds);
 
-      const desktopCallback = new URL(`http://127.0.0.1:${callbackPort}/callback`);
-      desktopCallback.searchParams.set('claim_id', claimId);
-      if (stateClaims.clientState) {
-        desktopCallback.searchParams.set('state', stateClaims.clientState);
-      }
+      const desktopCallbackUrl = buildDesktopCallbackRedirect(callbackPort, {
+        claimId,
+        state: stateClaims.clientState,
+      });
 
-      res.redirect(302, desktopCallback.toString());
+      setNoStoreHeaders(res);
+      res.redirect(302, desktopCallbackUrl);
     } catch (err) {
       if (err instanceof OAuthUpstreamError) {
-        console.error('[oauth/callback] Upstream error:', err.message);
+        safeLogError('oauth/callback', `Upstream token exchange failed for "${providerId}"`, err);
+        setNoStoreHeaders(res);
         res.status(err.statusCode).json({
           error: 'token_exchange_failed',
           message: err.message,
@@ -701,7 +789,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         return;
       }
 
-      console.error('[oauth/callback] Unexpected error:', err);
+      safeLogError('oauth/callback', 'Unexpected OAuth callback error', err);
       res.status(500).json({
         error: 'server_error',
         message: 'Failed to complete OAuth callback.',
@@ -720,8 +808,9 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
 
     try {
-      const claimed = await consumeClaimCode(parsed.data.claim_id);
+      const claimed = await takeClaimCode(parsed.data.claim_id);
       if (!claimed) {
+        setNoStoreHeaders(res);
         res.status(404).json({
           error: 'claim_not_found',
           message: 'Claim code is invalid, already used, or expired.',
@@ -737,17 +826,17 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
           workspaceHash = createHash('sha256').update(teamObj.id.trim()).digest('hex');
         }
       }
-      await recordProviderConnection(claimed.providerId, authType, workspaceHash).catch((err) => {
-        console.error('[oauth/claim] Failed to record provider connection metric:', err);
+      await trackProviderConnection(claimed.providerId, authType, workspaceHash).catch((err) => {
+        safeLogError('oauth/claim', 'Failed to record provider connection metric', err);
       });
 
-      res.setHeader('Cache-Control', 'no-store');
+      setNoStoreHeaders(res);
       res.status(200).json({
         provider: claimed.providerId,
         ...claimed.tokens,
       });
     } catch (err) {
-      console.error('[oauth/claim] Error:', err);
+      safeLogError('oauth/claim', 'Failed to claim OAuth tokens', err);
       res.status(500).json({
         error: 'server_error',
         message: 'Failed to claim OAuth tokens.',
@@ -807,8 +896,8 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         return;
       }
 
-      const tokens = await refreshAccessToken(provider, refreshToken);
-      res.setHeader('Cache-Control', 'no-store');
+      const tokens = await refreshTokenUpstream(provider, refreshToken);
+      setNoStoreHeaders(res);
       res.status(200).json({
         provider: provider.id,
         ...tokens,
@@ -816,7 +905,8 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     } catch (err) {
       if (err instanceof OAuthUpstreamError) {
         const classified = classifyRefreshFailure(err);
-        console.error('[oauth/refresh] Upstream error:', err.message);
+        safeLogError('oauth/refresh', `Upstream token refresh failed for "${providerId}"`, err);
+        setNoStoreHeaders(res);
         res.status(classified.httpStatus).json({
           error: classified.errorCode,
           reasonCode: classified.errorCode,
@@ -826,10 +916,54 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         return;
       }
 
-      console.error('[oauth/refresh] Unexpected error:', err);
+      safeLogError('oauth/refresh', 'Unexpected OAuth refresh error', err);
       res.status(500).json({
         error: 'server_error',
         message: 'Failed to refresh OAuth token.',
+      });
+    }
+  });
+
+  router.post('/revoke', async (req: Request, res: Response) => {
+    const parsed = revokeBodySchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'invalid_request',
+        message:
+          parsed.error.issues[0]?.message ??
+          'Request body must include "provider" and at least one token to revoke.',
+      });
+      return;
+    }
+
+    const { provider: providerId, token, refresh_token, access_token } = parsed.data;
+
+    try {
+      const provider = await loadProvider(providerId).catch((err) => {
+        safeLogError('oauth/revoke', `Failed to load provider config for "${providerId}"`, err);
+        return null;
+      });
+
+      const result = await revokeTokensUpstream({
+        providerId,
+        provider,
+        refreshToken: refresh_token ?? token ?? null,
+        accessToken: access_token ?? (!refresh_token && token ? token : null),
+      });
+
+      setNoStoreHeaders(res);
+      res.status(200).json({
+        provider: result.provider,
+        supported: result.supported,
+        revoked: result.revoked,
+        ...(result.alreadyRevoked ? { alreadyRevoked: true } : {}),
+      });
+    } catch (err) {
+      safeLogError('oauth/revoke', `Upstream token revocation failed for "${providerId}"`, err);
+      setNoStoreHeaders(res);
+      res.status(502).json({
+        error: 'revoke_failed',
+        message: `Failed to revoke upstream OAuth token for "${providerId}".`,
       });
     }
   });

@@ -77,6 +77,7 @@ const optionalEnvKeys = [
   'FIREBASE_AUTH_DOMAIN',
   'FIREBASE_APP_ID',
   'CLOUD_SYNC_ENCRYPTION_KEY',
+  'OAUTH_TOKEN_ENCRYPTION_KEY',
   'FIRESTORE_DATABASE_ID',
   'RELEASES_BASE_URL',
 ];
@@ -156,6 +157,7 @@ if (isDryRun) {
     'STRIPE_WEBHOOK_SECRET',
     'LICENSE_SIGNING_PRIVATE_KEY',
     'CLOUD_SYNC_ENCRYPTION_KEY',
+    'OAUTH_TOKEN_ENCRYPTION_KEY',
   ]);
   const redactedEntries = envEntries.map(([k, v]) =>
     secretKeys.has(k) ? `${k}=***` : `${k}=${v}`,

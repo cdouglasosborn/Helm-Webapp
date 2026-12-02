@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { Timestamp } from '@google-cloud/firestore';
 import { config } from '../config.js';
 import { getFirestore } from './firestore.js';
+import { decryptBrokerJson, encryptBrokerJson } from '../services/brokerTokenCrypto.js';
 import { decryptCloudSnapshot, encryptCloudSnapshot } from '../services/cloudSnapshotCrypto.js';
+import { safeLogError } from '../services/safeLogger.js';
 import type {
   AuthUserProfile,
   CloudBackupDocument,
@@ -105,10 +107,17 @@ export async function createDesktopAuthClaim(input: {
   const db = getFirestore();
   const claimCode = randomUUID();
   const expiresAtDate = new Date(Date.now() + config.claimTtlSeconds * 1000);
+  const encryptedTokens = encryptBrokerJson(
+    'desktop_auth_claim',
+    `${claimCode}:${input.uid}`,
+    {
+      idToken: input.idToken,
+      refreshToken: input.refreshToken,
+    },
+  );
   const doc: DesktopAuthClaimDocument = {
     uid: input.uid,
-    idToken: input.idToken,
-    refreshToken: input.refreshToken,
+    encryptedTokens,
     expiresIn: input.expiresIn,
     expiresAt: Timestamp.fromDate(expiresAtDate),
   };
@@ -132,7 +141,7 @@ export async function consumeDesktopAuthClaim(claimCode: string): Promise<{
     const data = snap.data() as Partial<DesktopAuthClaimDocument> | undefined;
     tx.delete(ref);
 
-    if (!data?.expiresAt || !data.idToken || !data.refreshToken || !data.uid) {
+    if (!data?.expiresAt || !data.uid) {
       return null;
     }
 
@@ -142,13 +151,53 @@ export async function consumeDesktopAuthClaim(claimCode: string): Promise<{
       return null;
     }
 
+    let idToken: string | undefined;
+    let refreshToken: string | undefined;
+    if (data.encryptedTokens) {
+      try {
+        const decrypted = decryptBrokerJson<{ idToken?: string; refreshToken?: string }>(
+          'desktop_auth_claim',
+          `${claimCode}:${data.uid}`,
+          data.encryptedTokens,
+        );
+        idToken = decrypted.idToken;
+        refreshToken = decrypted.refreshToken;
+      } catch (err) {
+        safeLogError('users', 'Failed to decrypt desktop auth claim payload', err);
+        return null;
+      }
+    } else {
+      idToken = data.idToken;
+      refreshToken = data.refreshToken;
+    }
+
+    if (!idToken || !refreshToken) {
+      return null;
+    }
+
     return {
       uid: data.uid,
-      idToken: data.idToken,
-      refreshToken: data.refreshToken,
+      idToken,
+      refreshToken,
       expiresIn: typeof data.expiresIn === 'number' ? data.expiresIn : 3600,
     };
   });
+}
+
+export async function purgeUserDesktopAuthClaims(uid: string): Promise<number> {
+  const db = getFirestore();
+  const snap = await db
+    .collection(DESKTOP_AUTH_CLAIMS_COLLECTION)
+    .where('uid', '==', uid)
+    .get();
+  if (snap.empty) return 0;
+
+  const batch = db.batch();
+  for (const doc of snap.docs) {
+    batch.delete(doc.ref);
+  }
+  await batch.commit();
+  return snap.size;
 }
 
 // ==================== Encrypted Cloud Backups ====================
@@ -425,11 +474,17 @@ export async function deleteCloudBackup(uid: string): Promise<void> {
   await batch.commit();
 }
 
-export async function deleteUserAccountData(uid: string): Promise<void> {
+export async function deleteUserAccountData(uid: string): Promise<{
+  deletedDesktopAuthClaims: number;
+}> {
   const db = getFirestore();
-  await deleteExistingChunks(uid, 0);
+  const [, deletedDesktopAuthClaims] = await Promise.all([
+    deleteExistingChunks(uid, 0),
+    purgeUserDesktopAuthClaims(uid),
+  ]);
   const batch = db.batch();
   batch.delete(db.collection(CLOUD_BACKUPS_COLLECTION).doc(uid));
   batch.delete(db.collection(USERS_COLLECTION).doc(uid));
   await batch.commit();
+  return { deletedDesktopAuthClaims };
 }

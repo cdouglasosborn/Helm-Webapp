@@ -37,6 +37,7 @@ export interface AppConfig {
   firebaseAppId: string;
   firebaseServiceAccountJson: string;
   cloudSyncEncryptionKey: string;
+  oauthTokenEncryptionKey: string;
   resendApiKey: string;
   emailFrom: string;
   enableRestrictedGoogleScopes: boolean;
@@ -203,6 +204,7 @@ export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
     firebaseAppId: env.FIREBASE_APP_ID ?? '',
     firebaseServiceAccountJson: env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '',
     cloudSyncEncryptionKey: env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
+    oauthTokenEncryptionKey: env.OAUTH_TOKEN_ENCRYPTION_KEY ?? '',
     resendApiKey: env.RESEND_API_KEY ?? '',
     emailFrom: env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
     enableRestrictedGoogleScopes:

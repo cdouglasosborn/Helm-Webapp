@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { FieldValue, Firestore, Timestamp } from '@google-cloud/firestore';
 import { config } from '../config.js';
+import {
+  decryptBrokerJson,
+  decryptBrokerString,
+  decryptProviderClientSecret,
+  encryptBrokerJson,
+  encryptBrokerString,
+  encryptProviderClientSecret,
+} from '../services/brokerTokenCrypto.js';
+import { safeLogError } from '../services/safeLogger.js';
 import type {
   ClaimCodeDocument,
   ConnectionMetricsSummary,
@@ -37,7 +46,7 @@ function parseFirestoreServiceAccount(
       private_key?: string;
     };
   } catch (err) {
-    console.error('[firestore] Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON:', err);
+    safeLogError('firestore', 'Failed to parse FIREBASE_SERVICE_ACCOUNT_JSON', err);
     return null;
   }
 }
@@ -88,14 +97,28 @@ function normalizeProviderDoc(id: string, data: Record<string, unknown>): OAuthP
     }
   }
 
+  const rawClientSecret = typeof data.clientSecret === 'string' ? data.clientSecret : '';
+  let decryptedClientSecret = '';
+  if (rawClientSecret) {
+    try {
+      decryptedClientSecret = decryptProviderClientSecret(id, rawClientSecret);
+    } catch (err) {
+      safeLogError('firestore', `Failed to decrypt clientSecret for provider "${id}"`, err);
+      decryptedClientSecret = '';
+    }
+  }
+
   return {
     id,
     name: typeof data.name === 'string' ? data.name : id,
     authType,
     clientId: typeof data.clientId === 'string' ? data.clientId : '',
-    clientSecret: typeof data.clientSecret === 'string' ? data.clientSecret : '',
+    clientSecret: decryptedClientSecret,
     authorizeUrl: typeof data.authorizeUrl === 'string' ? data.authorizeUrl : '',
     tokenUrl: typeof data.tokenUrl === 'string' ? data.tokenUrl : '',
+    ...(typeof data.revokeUrl === 'string' && data.revokeUrl.trim().length > 0
+      ? { revokeUrl: data.revokeUrl.trim() }
+      : {}),
     scopes,
     scopeSeparator:
       typeof data.scopeSeparator === 'string' && data.scopeSeparator.length > 0
@@ -144,13 +167,16 @@ export async function upsertProvider(
   data: OAuthProviderData,
 ): Promise<OAuthProviderConfig> {
   const db = getFirestore();
-  const payload: OAuthProviderData = {
+  const plaintextSecret = data.clientSecret.trim();
+  const encryptedSecret = encryptProviderClientSecret(providerId, plaintextSecret);
+  const storedPayload: OAuthProviderData = {
     name: data.name.trim(),
     authType: data.authType === 'api_key' ? 'api_key' : 'oauth2',
     clientId: data.clientId.trim(),
-    clientSecret: data.clientSecret.trim(),
+    clientSecret: encryptedSecret,
     authorizeUrl: data.authorizeUrl.trim(),
     tokenUrl: data.tokenUrl.trim(),
+    ...(data.revokeUrl?.trim() ? { revokeUrl: data.revokeUrl.trim() } : {}),
     scopes: data.scopes.map((s) => s.trim()).filter(Boolean),
     scopeSeparator: data.scopeSeparator || ' ',
     authMethod: data.authMethod,
@@ -166,8 +192,8 @@ export async function upsertProvider(
   await db
     .collection(OAUTH_PROVIDERS_COLLECTION)
     .doc(providerId)
-    .set(payload, { mergeFields: Object.keys(payload) });
-  return { id: providerId, ...payload };
+    .set(storedPayload, { mergeFields: Object.keys(storedPayload) });
+  return { id: providerId, ...storedPayload, clientSecret: plaintextSecret };
 }
 
 export async function recordProviderInterest(providerId: string): Promise<void> {
@@ -286,9 +312,10 @@ export async function createClaimCode(
   const db = getFirestore();
   const claimId = randomUUID();
   const expiresAtDate = new Date(Date.now() + ttlSeconds * 1000);
+  const encryptedTokens = encryptBrokerJson('claim_code', `${claimId}:${providerId}`, tokens);
   const doc: ClaimCodeDocument = {
     providerId,
-    tokens,
+    encryptedTokens,
     expiresAt: Timestamp.fromDate(expiresAtDate),
   };
 
@@ -312,7 +339,7 @@ export async function consumeClaimCode(
     // Always delete the claim document atomically so codes are strictly single-use
     tx.delete(ref);
 
-    if (!data?.expiresAt || !data.tokens || !data.providerId) {
+    if (!data?.expiresAt || !data.providerId || (!data.encryptedTokens && !data.tokens)) {
       return null;
     }
 
@@ -323,9 +350,27 @@ export async function consumeClaimCode(
       return null;
     }
 
+    let tokens: NormalizedTokens;
+    if (data.encryptedTokens) {
+      try {
+        tokens = decryptBrokerJson<NormalizedTokens>(
+          'claim_code',
+          `${claimId}:${data.providerId}`,
+          data.encryptedTokens,
+        );
+      } catch (err) {
+        safeLogError('firestore', 'Failed to decrypt OAuth claim payload', err);
+        return null;
+      }
+    } else if (data.tokens) {
+      tokens = data.tokens;
+    } else {
+      return null;
+    }
+
     return {
       providerId: data.providerId,
-      tokens: data.tokens,
+      tokens,
     };
   });
 }
@@ -337,9 +382,14 @@ export async function createPkceVerifier(
 ): Promise<string> {
   const db = getFirestore();
   const pkceId = randomUUID();
+  const encryptedCodeVerifier = encryptBrokerString(
+    'pkce_verifier',
+    `${pkceId}:${providerId}`,
+    codeVerifier,
+  );
   const doc: PkceVerifierDocument = {
     providerId,
-    codeVerifier,
+    encryptedCodeVerifier,
     expiresAt: Timestamp.fromDate(new Date(Date.now() + ttlSeconds * 1000)),
   };
   await db.collection(PKCE_VERIFIERS_COLLECTION).doc(pkceId).set(doc);
@@ -362,7 +412,11 @@ export async function consumePkceVerifier(
     const data = snap.data() as Partial<PkceVerifierDocument> | undefined;
     tx.delete(ref);
 
-    if (!data?.expiresAt || !data.codeVerifier || data.providerId !== expectedProviderId) {
+    if (
+      !data?.expiresAt ||
+      data.providerId !== expectedProviderId ||
+      (!data.encryptedCodeVerifier && !data.codeVerifier)
+    ) {
       return null;
     }
 
@@ -372,6 +426,53 @@ export async function consumePkceVerifier(
       return null;
     }
 
-    return data.codeVerifier;
+    if (data.encryptedCodeVerifier) {
+      try {
+        return decryptBrokerString(
+          'pkce_verifier',
+          `${pkceId}:${expectedProviderId}`,
+          data.encryptedCodeVerifier,
+        );
+      } catch (err) {
+        safeLogError('firestore', 'Failed to decrypt PKCE verifier', err);
+        return null;
+      }
+    }
+
+    return data.codeVerifier ?? null;
   });
+}
+
+/**
+ * Purges expired ephemeral OAuth claim codes and PKCE verifiers from Firestore.
+ * Complements Firestore native TTL policies on the `expiresAt` field.
+ */
+export async function purgeExpiredBrokerDocuments(maxPerCollection = 200): Promise<{
+  claimCodesDeleted: number;
+  pkceVerifiersDeleted: number;
+}> {
+  const db = getFirestore();
+  const now = Timestamp.now();
+
+  const purgeCollection = async (collectionName: string): Promise<number> => {
+    const snap = await db
+      .collection(collectionName)
+      .where('expiresAt', '<', now)
+      .limit(maxPerCollection)
+      .get();
+    if (snap.empty) return 0;
+    const batch = db.batch();
+    for (const doc of snap.docs) {
+      batch.delete(doc.ref);
+    }
+    await batch.commit();
+    return snap.size;
+  };
+
+  const [claimCodesDeleted, pkceVerifiersDeleted] = await Promise.all([
+    purgeCollection(CLAIM_CODES_COLLECTION),
+    purgeCollection(PKCE_VERIFIERS_COLLECTION),
+  ]);
+
+  return { claimCodesDeleted, pkceVerifiersDeleted };
 }

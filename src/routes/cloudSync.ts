@@ -10,6 +10,7 @@ import {
   setUserCloudSyncPreference,
 } from '../db/users.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/requireAuth.js';
+import { safeLogError } from '../services/safeLogger.js';
 import type { AuthUserProfile, LicenseDocument } from '../types.js';
 
 const preferenceSchema = z.object({
@@ -120,7 +121,7 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
         meta,
       });
     } catch (err) {
-      console.error('[cloud/backup/meta] Error:', err);
+      safeLogError('cloud/backup/meta', 'Failed to load cloud backup status', err);
       res.status(500).json({ error: 'server_error', message: 'Failed to load cloud backup status.' });
     }
   });
@@ -153,7 +154,7 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
         meta,
       });
     } catch (err) {
-      console.error('[cloud/backup/preference] Error:', err);
+      safeLogError('cloud/backup/preference', 'Failed to update cloud backup preference', err);
       res.status(500).json({ error: 'server_error', message: 'Failed to update cloud backup preference.' });
     }
   });
@@ -201,7 +202,7 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
         });
         return;
       }
-      console.error('[cloud/backup PUT] Error:', err);
+      safeLogError('cloud/backup PUT', 'Failed to encrypt and store cloud backup', err);
       res.status(500).json({
         error: 'backup_failed',
         message: 'Could not encrypt and store cloud backup.',
@@ -230,7 +231,7 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json(result);
     } catch (err) {
-      console.error('[cloud/backup GET] Error:', err);
+      safeLogError('cloud/backup GET', 'Failed to decrypt and restore cloud backup', err);
       res.status(500).json({
         error: 'restore_failed',
         message: 'Could not decrypt and restore cloud backup.',
@@ -249,7 +250,7 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
         meta,
       });
     } catch (err) {
-      console.error('[cloud/backup DELETE] Error:', err);
+      safeLogError('cloud/backup DELETE', 'Failed to delete cloud backup', err);
       res.status(500).json({
         error: 'delete_failed',
         message: 'Could not delete cloud backup.',
