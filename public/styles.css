@@ -5434,3 +5434,199 @@ body.is-mobile-device .os-alt-links {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Homepage Core Workflow Pillars, Top-4 Integrations & Power-User Strip
+   ========================================================================== */
+
+.workflow-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr auto;
+  gap: 1.25rem;
+}
+
+.pillar-card {
+  grid-row: span 4;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: subgrid;
+  gap: 0.75rem;
+  padding: clamp(1.35rem, 2.5vw, 1.75rem);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  align-content: start;
+}
+
+.pillar-step {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-border);
+  color: #8a5607;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pillar-card h3 {
+  margin: 0;
+  font-size: clamp(1.16rem, 1.8vw, 1.32rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.pillar-card p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+
+.pillar-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.4rem;
+  padding-block-start: 0.85rem;
+  border-block-start: 1px solid var(--border);
+}
+
+.pillar-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+}
+
+.int-grid.int-grid-top4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.integrations-explore-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 0.5rem;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--navy);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.integrations-explore-link:hover {
+  color: var(--violet);
+  text-decoration-color: var(--violet);
+}
+
+.power-strip-section {
+  background: var(--surface);
+  border-block: 1px solid var(--border);
+  padding-block: clamp(1.85rem, 3.5vw, 2.65rem);
+}
+
+.power-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  margin-block-end: 1.25rem;
+}
+
+.power-strip-head .section-eyebrow {
+  margin-block-end: 0;
+}
+
+.power-strip-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.power-strip-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.power-spec-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.power-spec-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--navy);
+  flex-shrink: 0;
+}
+
+.power-spec-item strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-block-end: 0.18rem;
+}
+
+.power-spec-item span {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 960px) {
+  .workflow-pillars-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+
+  .pillar-card {
+    grid-row: auto;
+    grid-template-rows: auto;
+  }
+
+  .int-grid.int-grid-top4,
+  .power-strip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .int-grid.int-grid-top4,
+  .power-strip-grid {
+    grid-template-columns: 1fr;
+  }
+}
