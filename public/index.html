@@ -14,7 +14,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261131" />
+  <link rel="stylesheet" href="/styles.css?v=20261201" />
 </head>
 
 <body>
@@ -73,161 +73,256 @@
   </header>
 
   <main>
-    <!-- 2. Decluttered 2-Column Split Hero -->
-    <section class="hero hero-split-section">
+    <!-- 1. Focused Editorial Hero -->
+    <section class="hero hero-centered-section">
       <div class="container">
-        <div class="hero-split">
-          <!-- Left Column (45%) -->
-          <div class="hero-copy">
-            <h1 class="editorial-display">Close your laptop at 5pm with your real work done.</h1>
-            <p class="hero-sub">
-              Helm is a local-first desktop planner that merges Google Calendar with Linear, Notion, and Slack into
-              one realistic daily timebox&mdash;then gently keeps you on track so you finish on time.
-            </p>
-            <div class="hero-actions">
-              <a href="/downloads/latest/mac" id="hero-download-btn" class="btn btn-primary">Download Helm for Free</a>
-            </div>
-            <div class="hero-os-switcher" id="hero-os-switcher" role="group" aria-label="Choose desktop platform">
-              <span class="hero-os-label">Platform:</span>
-              <button type="button" class="hero-os-btn" data-hero-os="mac" aria-pressed="true">macOS</button>
-              <span class="hero-os-sep" aria-hidden="true">&middot;</span>
-              <button type="button" class="hero-os-btn" data-hero-os="win" aria-pressed="false">Windows</button>
-              <span class="hero-os-sep" aria-hidden="true">&middot;</span>
-              <button type="button" class="hero-os-btn" data-hero-os="linux" aria-pressed="false">Linux</button>
-            </div>
-            <p class="hero-trial-note">
-              Free forever &middot; Includes a 30-day Pro trial inside &middot; No credit card required
-            </p>
+        <div class="hero-copy hero-copy-centered">
+          <h1 class="editorial-display">Close your laptop at 5pm with your real work done.</h1>
+          <p class="hero-sub">
+            Helm is a local-first desktop planner that merges Google Calendar with Linear, Notion, and Slack into
+            one realistic daily timebox&mdash;then gently keeps you on track so you finish on time.
+          </p>
+          <div class="hero-actions">
+            <a href="/downloads/latest/mac" id="hero-download-btn" class="btn btn-primary">Download Helm for Free</a>
+          </div>
+          <div class="hero-os-switcher" id="hero-os-switcher" role="group" aria-label="Choose desktop platform">
+            <span class="hero-os-label">Platform:</span>
+            <button type="button" class="hero-os-btn" data-hero-os="mac" aria-pressed="true">macOS</button>
+            <span class="hero-os-sep" aria-hidden="true">&middot;</span>
+            <button type="button" class="hero-os-btn" data-hero-os="win" aria-pressed="false">Windows</button>
+            <span class="hero-os-sep" aria-hidden="true">&middot;</span>
+            <button type="button" class="hero-os-btn" data-hero-os="linux" aria-pressed="false">Linux</button>
+          </div>
+          <p class="hero-trial-note">
+            Free forever &middot; Includes a 30-day Pro trial inside &middot; No credit card required
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Interactive Live Demo (Position #2 — directly below the Hero) -->
+    <section id="try-it-live" class="section live-demo-section" aria-labelledby="try-live-heading">
+      <div class="container">
+        <div class="section-header centered live-demo-header">
+          <span class="section-eyebrow">Interactive preview</span>
+          <h2 id="try-live-heading" class="editorial-heading">Try a calm 2-minute <span class="nowrap">plan&mdash;</span>right in your browser</h2>
+          <p>Drag a task onto today&rsquo;s timeline, test a 2-minute warm-up, or see how guilt-free rollover works. No
+            signup needed.</p>
+        </div>
+
+        <div class="live-demo-shell">
+          <!-- Crisp 3-step guided micro-prompt bar -->
+          <div class="demo-guide-bar" role="group" aria-label="Guided interactive demo steps">
+            <button type="button" class="demo-guide-pill" data-demo-guide="timebox" aria-pressed="false">
+              <span class="demo-guide-title">1. Timebox a task</span>
+              <span class="demo-guide-desc">Snap onto schedule &amp; update daily capacity</span>
+            </button>
+            <button type="button" class="demo-guide-pill" data-demo-guide="warmup" aria-pressed="false">
+              <span class="demo-guide-title">2. Start 2m warm-up</span>
+              <span class="demo-guide-desc">Test the low-friction Mini HUD countdown</span>
+            </button>
+            <button type="button" class="demo-guide-pill" data-demo-guide="rollover" aria-pressed="false">
+              <span class="demo-guide-title">3. Try &lsquo;Begin Again&rsquo;</span>
+              <span class="demo-guide-desc">See guilt-free rollover with zero red badges</span>
+            </button>
           </div>
 
-          <!-- Right Column (55% — Interactive Product Stage) -->
-          <div class="hero-stage-card" aria-label="Interactive Helm workspace preview">
+          <div class="hero-stage-card live-demo-card">
             <div class="hero-stage-head">
               <div class="hero-stage-title-group">
                 <span class="stage-live-dot" aria-hidden="true"></span>
                 <span class="pane-title">Today &middot; try it live</span>
               </div>
-              <span class="streak-badge" id="demo-streak-badge">🔥 6-day streak</span>
+              <div class="demo-head-metrics">
+                <span class="capacity-pill" id="demo-capacity-pill">2h 30m / 6h planned</span>
+                <span class="streak-badge" id="demo-streak-badge">🔥 6-day streak</span>
+              </div>
             </div>
 
-            <div class="hero-stage-body">
-              <form class="demo-rapid-form" id="demo-rapid-form">
-                <label for="demo-rapid-input" class="sr-only">Add a sample task with optional duration and app
-                  tag</label>
-                <input id="demo-rapid-input" class="demo-rapid-input" type="text"
-                  placeholder="Add a task… e.g. Write update ~25m #Slack" autocomplete="off" />
-                <button type="submit" class="btn btn-primary btn-sm">Add</button>
-              </form>
+            <div class="live-demo-grid">
+              <!-- Left Pane: Rapid Add + Realistic Knowledge-Worker Tasks -->
+              <div class="live-demo-pane demo-tasks-pane">
+                <div class="demo-pane-subhead">
+                  <span class="stage-section-label">Today&rsquo;s Tasks</span>
+                  <span class="demo-drag-tip">Drag onto timeline or click + Timebox</span>
+                </div>
 
-              <div class="parsed-tokens" id="demo-parsed-tokens" aria-live="polite" hidden></div>
+                <form class="demo-rapid-form" id="demo-rapid-form">
+                  <label for="demo-rapid-input" class="sr-only">Add a sample task with optional duration and app
+                    tag</label>
+                  <input id="demo-rapid-input" class="demo-rapid-input" type="text"
+                    placeholder="Add a task… e.g. Draft release notes ~25m #Slack" autocomplete="off" />
+                  <button type="submit" class="btn btn-primary btn-sm">Add</button>
+                </form>
 
-              <div class="demo-task-list" id="demo-task-list">
-                <div class="demo-task-card" data-task-id="t1" data-mins="45" data-app="#Linear">
-                  <div class="demo-task-main">
-                    <button type="button" class="demo-check-btn"
-                      aria-label="Mark Polish onboarding flow copy done">✓</button>
-                    <div class="demo-task-copy">
-                      <div class="demo-task-title">Polish onboarding flow copy</div>
-                      <div class="demo-task-meta">
-                        <span class="token-chip violet">45m</span>
-                        <span class="token-chip">Linear</span>
+                <div class="parsed-tokens" id="demo-parsed-tokens" aria-live="polite" hidden></div>
+
+                <div class="demo-task-list" id="demo-task-list">
+                  <div class="demo-task-card" data-task-id="t1" data-mins="45" data-app="#Notion" draggable="true">
+                    <div class="demo-task-main">
+                      <span class="demo-drag-grip" aria-hidden="true">⋮⋮</span>
+                      <button type="button" class="demo-check-btn"
+                        aria-label="Mark Review Q4 roadmap spec done">✓</button>
+                      <div class="demo-task-copy">
+                        <div class="demo-task-title">Review Q4 roadmap spec</div>
+                        <div class="demo-task-meta">
+                          <span class="token-chip violet">45m</span>
+                          <span class="token-chip">Notion</span>
+                        </div>
                       </div>
                     </div>
+                    <div class="demo-task-actions">
+                      <button type="button" class="mini-action-btn" data-action="timebox"
+                        aria-label="Timebox Review Q4 roadmap spec">+ Timebox</button>
+                      <button type="button" class="mini-action-btn primary" data-action="start2m"
+                        aria-label="2m Start: Review Q4 roadmap spec">2m Start</button>
+                    </div>
                   </div>
-                  <div class="demo-task-actions">
-                    <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
+
+                  <div class="demo-task-card" data-task-id="t2" data-mins="30" data-app="#Linear" draggable="true">
+                    <div class="demo-task-main">
+                      <span class="demo-drag-grip" aria-hidden="true">⋮⋮</span>
+                      <button type="button" class="demo-check-btn"
+                        aria-label="Mark Triage Linear sprint bugs done">✓</button>
+                      <div class="demo-task-copy">
+                        <div class="demo-task-title">Triage Linear sprint bugs</div>
+                        <div class="demo-task-meta">
+                          <span class="token-chip violet">30m</span>
+                          <span class="token-chip">Linear</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="demo-task-actions">
+                      <button type="button" class="mini-action-btn" data-action="timebox"
+                        aria-label="Timebox Triage Linear sprint bugs">+ Timebox</button>
+                      <button type="button" class="mini-action-btn primary" data-action="start2m"
+                        aria-label="2m Start: Triage Linear sprint bugs">2m Start</button>
+                    </div>
+                  </div>
+
+                  <div class="demo-task-card" data-task-id="t3" data-mins="15" data-app="#Slack" draggable="true">
+                    <div class="demo-task-main">
+                      <span class="demo-drag-grip" aria-hidden="true">⋮⋮</span>
+                      <button type="button" class="demo-check-btn"
+                        aria-label="Mark Reply to design feedback done">✓</button>
+                      <div class="demo-task-copy">
+                        <div class="demo-task-title">Reply to design feedback</div>
+                        <div class="demo-task-meta">
+                          <span class="token-chip violet">15m</span>
+                          <span class="token-chip">Slack</span>
+                          <span class="token-chip emerald">Quick win</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="demo-task-actions">
+                      <button type="button" class="mini-action-btn" data-action="timebox"
+                        aria-label="Timebox Reply to design feedback">+ Timebox</button>
+                      <button type="button" class="mini-action-btn primary" data-action="start2m"
+                        aria-label="2m Start: Reply to design feedback">2m Start</button>
+                    </div>
                   </div>
                 </div>
 
-                <div class="demo-task-card" data-task-id="t2" data-mins="30" data-app="#Notion">
-                  <div class="demo-task-main">
-                    <button type="button" class="demo-check-btn"
-                      aria-label="Mark Review Q4 launch spec done">✓</button>
-                    <div class="demo-task-copy">
-                      <div class="demo-task-title">Review Q4 launch spec</div>
-                      <div class="demo-task-meta">
-                        <span class="token-chip violet">30m</span>
-                        <span class="token-chip">Notion</span>
-                      </div>
+                <!-- Calm Guilt-Free Rollover Banner (shown on Begin Again) -->
+                <div class="demo-rollover-banner" id="demo-rollover-banner" hidden>
+                  <div class="demo-rollover-top">
+                    <span data-pip-slot="rollover" data-pip-mood="sleep" data-pip-size="40"></span>
+                    <div class="demo-rollover-copy">
+                      <strong id="demo-rollover-title">Calmly parked for tomorrow</strong>
+                      <p id="demo-rollover-sub">Zero red overdue badges &mdash; close your laptop at 5pm and pick up
+                        fresh tomorrow.</p>
                     </div>
+                    <button type="button" class="mini-action-btn" id="demo-rollover-undo">Restore to Today</button>
                   </div>
-                  <div class="demo-task-actions">
-                    <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
-                  </div>
+                  <ul class="demo-rollover-list" id="demo-rollover-list"></ul>
                 </div>
 
-                <div class="demo-task-card" data-task-id="t3" data-mins="15" data-app="#Slack">
-                  <div class="demo-task-main">
-                    <button type="button" class="demo-check-btn"
-                      aria-label="Mark Share Friday demo clip done">✓</button>
-                    <div class="demo-task-copy">
-                      <div class="demo-task-title">Share Friday demo clip</div>
-                      <div class="demo-task-meta">
-                        <span class="token-chip violet">15m</span>
-                        <span class="token-chip">Slack</span>
-                        <span class="token-chip emerald">Quick win</span>
-                      </div>
-                    </div>
+                <div class="hero-stage-triggers">
+                  <div class="demo-trigger-buttons">
+                    <button type="button" class="mini-action-btn gold" id="demo-surprise-btn">🧭 Surprise me (2m
+                      win)</button>
+                    <button type="button" class="mini-action-btn calm" id="demo-begin-again-btn">🌅 Begin Again</button>
                   </div>
-                  <div class="demo-task-actions">
-                    <button type="button" class="mini-action-btn primary" data-action="start2m">2m Start</button>
-                  </div>
+                  <span class="stage-hint-text" id="demo-stage-hint" role="status" aria-live="polite">Drag a task onto
+                    the timeline or click a step above</span>
                 </div>
               </div>
 
-              <div class="hero-stage-triggers">
-                <button type="button" class="mini-action-btn gold" id="demo-surprise-btn">🧭 Surprise me (2m
-                  win)</button>
-                <span class="stage-hint-text" id="demo-stage-hint">Pick any task or let Pip choose</span>
-              </div>
-
-              <!-- Inline 02:00 Mini Focus HUD Preview (opens on 2m Start or Surprise me) -->
-              <div class="demo-mini-hud is-collapsible" id="demo-mini-hud" hidden aria-live="polite">
-                <div class="demo-mini-left">
-                  <span data-pip-slot="hud" data-pip-mood="focus" data-pip-size="40"></span>
-                  <div>
-                    <div class="demo-mini-title" id="demo-hud-title">2m Warm-up</div>
-                    <div class="demo-mini-sub" id="demo-hud-sub">Mini HUD floats on top &middot; zero friction</div>
+              <!-- Right Pane: Capacity Guardrail + Mini HUD + Today's Timeline Drop Zone -->
+              <div class="live-demo-pane demo-schedule-pane">
+                <div class="demo-capacity-card">
+                  <div class="demo-capacity-meta">
+                    <span>Daily capacity guardrail</span>
+                    <strong id="demo-capacity-status">2h 30m / 6h &middot; Calm pace</strong>
+                  </div>
+                  <div class="demo-load-track" role="progressbar" id="demo-capacity-bar" aria-label="Daily capacity planned"
+                    aria-valuemin="0" aria-valuemax="360" aria-valuenow="150" aria-valuetext="2 hours 30 minutes of 6 hours planned">
+                    <span class="demo-load-fill" id="demo-load-fill" style="transform: scaleX(0.417)"></span>
                   </div>
                 </div>
-                <div class="demo-mini-right">
-                  <button type="button" class="hud-rain-toggle" id="demo-rain-toggle" aria-pressed="false">
-                    <span class="rain-dot" aria-hidden="true"></span>
-                    <span>Soft Rain</span>
-                  </button>
-                  <span class="hud-timer" id="demo-hud-timer">02:00</span>
-                  <button type="button" class="hud-close-btn" id="demo-hud-close"
-                    aria-label="Close Mini Focus HUD">&times;</button>
-                </div>
-              </div>
 
-              <!-- Compact TIME-BLOCKS Preview -->
-              <div class="stage-timeblocks">
-                <div class="stage-section-label">TIME-BLOCKS</div>
-                <div class="demo-timeline compact" id="demo-timeline">
-                  <div class="timeline-slot">
-                    <span class="slot-hour">09:00</span>
-                    <div class="cal-block is-done">
-                      <div class="cal-block-row">
-                        <span class="cal-block-title">Daily Plan</span>
-                        <span class="cal-block-badge">Done</span>
-                      </div>
+                <!-- Inline 02:00 Mini Focus HUD Preview (opens on 2m Start, Surprise me, or Step 2) -->
+                <div class="demo-mini-hud is-collapsible" id="demo-mini-hud" hidden>
+                  <div class="demo-mini-left">
+                    <span data-pip-slot="hud" data-pip-mood="focus" data-pip-size="40"></span>
+                    <div class="demo-mini-text">
+                      <div class="demo-mini-title" id="demo-hud-title">2m Warm-up</div>
+                      <div class="demo-mini-sub" id="demo-hud-sub">Mini HUD floats on top &middot; zero friction</div>
                     </div>
                   </div>
-                  <div class="timeline-slot">
-                    <span class="slot-hour">09:30</span>
-                    <div class="cal-block is-focus">
-                      <div class="cal-block-title">Deep Work: Ship checkout updates</div>
-                      <div class="cal-block-sub">Slack set to &ldquo;In a Focus Block&rdquo;</div>
-                    </div>
+                  <div class="demo-mini-right">
+                    <button type="button" class="hud-rain-toggle" id="demo-rain-toggle" aria-pressed="false">
+                      <span class="rain-dot" aria-hidden="true"></span>
+                      <span>Soft Rain</span>
+                    </button>
+                    <button type="button" class="hud-control-btn" id="demo-hud-pause">Pause</button>
+                    <span class="hud-timer" id="demo-hud-timer">02:00</span>
+                    <button type="button" class="hud-close-btn" id="demo-hud-close"
+                      aria-label="Close Mini Focus HUD">&times;</button>
                   </div>
-                  <div class="timeline-slot">
-                    <span class="slot-hour">11:00</span>
-                    <div class="cal-block is-meeting">
-                      <div class="cal-block-row">
-                        <span class="cal-block-title">Product Design Sync</span>
-                        <span class="cal-block-badge">Google Calendar</span>
+                </div>
+
+                <!-- Today's Timeline -->
+                <div class="stage-timeblocks live-demo-timeblocks">
+                  <div class="demo-pane-subhead">
+                    <span class="stage-section-label">Today&rsquo;s Timeline</span>
+                    <span class="token-chip emerald" id="demo-scheduled-count">3 blocks</span>
+                  </div>
+                  <div class="demo-timeline compact" id="demo-timeline">
+                    <div class="timeline-slot">
+                      <span class="slot-hour">09:00</span>
+                      <div class="cal-block is-done">
+                        <div class="cal-block-row">
+                          <span class="cal-block-title">Daily Plan</span>
+                          <span class="cal-block-badge">Done &middot; 30m</span>
+                        </div>
                       </div>
+                    </div>
+                    <div class="timeline-slot">
+                      <span class="slot-hour">09:30</span>
+                      <div class="cal-block is-focus">
+                        <div class="cal-block-row">
+                          <span class="cal-block-title">Deep Work: Ship checkout updates</span>
+                          <span class="cal-block-badge">90m</span>
+                        </div>
+                        <div class="cal-block-sub">Slack set to &ldquo;In a Focus Block&rdquo;</div>
+                      </div>
+                    </div>
+                    <div class="timeline-slot">
+                      <span class="slot-hour">11:00</span>
+                      <div class="cal-block is-meeting">
+                        <div class="cal-block-row">
+                          <span class="cal-block-title">Product Design Sync</span>
+                          <span class="cal-block-badge">Google Calendar &middot; 30m</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="demo-scheduled-slots" id="demo-scheduled-slots"></div>
+                    <div class="timeline-slot demo-drop-row">
+                      <span class="slot-hour" id="demo-next-slot-hour">13:00</span>
+                      <button type="button" class="demo-drop-zone" id="demo-drop-zone">
+                        <span class="demo-drop-label">Drop a task here or click to timebox</span>
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -948,7 +1043,7 @@
     </div>
   </footer>
 
-  <script type="module" src="/site.js?v=20261131"></script>
+  <script type="module" src="/site.js?v=20261201"></script>
 </body>
 
 </html>
