@@ -39,6 +39,7 @@ export interface AppConfig {
   cloudSyncEncryptionKey: string;
   resendApiKey: string;
   emailFrom: string;
+  enableRestrictedGoogleScopes: boolean;
 }
 
 function parsePort(raw: string | undefined, fallback: number): number {
@@ -200,6 +201,7 @@ export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
     cloudSyncEncryptionKey: env.CLOUD_SYNC_ENCRYPTION_KEY ?? '',
     resendApiKey: env.RESEND_API_KEY ?? '',
     emailFrom: env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
+    enableRestrictedGoogleScopes: env.ENABLE_RESTRICTED_GOOGLE_SCOPES === 'true',
   };
 }
 

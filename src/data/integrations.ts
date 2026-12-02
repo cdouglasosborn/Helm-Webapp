@@ -6,6 +6,10 @@ export type IntegrationCategoryId =
   | 'crm'
   | 'automation';
 
+export type IntegrationTier = 1 | 2 | 3;
+
+export type IntegrationTier3Disposition = 'consolidate_zapier' | 'beta' | 'deprecate';
+
 export interface IntegrationCategoryMeta {
   id: IntegrationCategoryId;
   label: string;
@@ -17,6 +21,11 @@ export interface IntegrationEntry {
   slug: string;
   name: string;
   category: IntegrationCategoryId;
+  tier: IntegrationTier;
+  capabilityBadge: string;
+  capabilityTooltip: string;
+  casaGated?: boolean;
+  tier3Disposition?: IntegrationTier3Disposition;
   accent: string;
   monogram: string;
   slashCommand: string;
@@ -44,32 +53,38 @@ export const INTEGRATION_CATEGORIES: readonly IntegrationCategoryMeta[] = [
   {
     id: 'tasks',
     label: 'Tasks & PM',
-    description: 'Pull assigned issues, cards, and tasks straight onto your time-blocking calendar with 2-way sync.',
+    description:
+      'Pull assigned issues, cards, and tasks straight onto your time-blocking calendar with bulletproof 2-way sync on core trackers and reliable Search & Inbox on flexible tools.',
   },
   {
     id: 'calendar',
     label: 'Calendar & Meetings',
-    description: 'See external meetings alongside focus blocks, avoid double-booking with Auto Add, and join calls in one click.',
+    description:
+      'See external meetings alongside focus blocks, avoid double-booking with Auto Add, and join calls in one click.',
   },
   {
     id: 'comms',
     label: 'Comms & Inbox',
-    description: 'Turn high-signal messages and emails into time-blocked focus sessions without living in your inbox.',
+    description:
+      'Turn high-signal messages and emails into time-blocked focus sessions without living in your inbox.',
   },
   {
     id: 'files',
     label: 'Docs & Files',
-    description: 'Search cloud docs, pages, and notes from Helm’s unified command bar and schedule deep work around them.',
+    description:
+      'Search cloud docs, pages, and notes from Helm’s unified command bar and schedule deep work around them.',
   },
   {
     id: 'crm',
     label: 'CRM & Sales',
-    description: 'Time-block follow-ups, deals, and client activities without context-switching between tabs.',
+    description:
+      'Time-block follow-ups, deals, and client activities via Zapier workflows without context-switching between tabs.',
   },
   {
     id: 'automation',
     label: 'Automation',
-    description: 'Trigger webhooks on focus sessions and task milestones, or ingest external items directly into Helm.',
+    description:
+      'Trigger webhooks on focus sessions and task milestones, or ingest external items directly into Helm.',
   },
 ] as const;
 
@@ -79,6 +94,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'google-calendar',
     name: 'Google Calendar',
     category: 'calendar',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Google Calendar. Completing or rescheduling here updates Google Calendar automatically.',
     accent: '#4285F4',
     monogram: 'GC',
     slashCommand: '/gcal',
@@ -111,6 +130,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'outlook-calendar',
     name: 'Outlook Calendar',
     category: 'calendar',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Outlook Calendar. Completing or rescheduling here updates Outlook Calendar automatically.',
     accent: '#0078D4',
     monogram: 'OC',
     slashCommand: '/outlook',
@@ -143,12 +166,16 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'zoom',
     name: 'Zoom',
     category: 'calendar',
+    tier: 2,
+    capabilityBadge: 'Search · Calendar (Read)',
+    capabilityTooltip:
+      'Shows dated Zoom items on your calendar and in Search. Edit dates directly in Zoom (⌘ Enter to open).',
     accent: '#2D8CFF',
     monogram: 'ZM',
     slashCommand: '/zoom',
     tagline: 'See upcoming Zoom meetings on your timeline and schedule prep blocks.',
     description:
-      'Pull upcoming Zoom meetings straight into Helm’s Search, Inbox, and Calendar timeline. Create new Zoom meetings inline and block dedicated prep or follow-up focus sessions right beside them.',
+      'Pull upcoming Zoom meetings straight into Helm’s Search, Inbox, and Calendar timeline with 1-click join. Create new Zoom meetings inline and block dedicated prep or follow-up focus sessions right beside them.',
     capabilities: {
       search: true,
       import: true,
@@ -159,7 +186,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Meeting',
     },
     highlights: [
-      'Automatic display of scheduled Zoom meetings on Helm’s time-blocking grid',
+      'Automatic read-only display of scheduled Zoom meetings on Helm’s timeline',
       'Inline + Create to spin up a new Zoom meeting from Helm',
       'Turn meeting prep and post-call action items into instant focus blocks',
     ],
@@ -175,6 +202,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'linear',
     name: 'Linear',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Linear. Completing or rescheduling here updates Linear automatically.',
     accent: '#5E6AD2',
     monogram: 'LN',
     slashCommand: '/linear',
@@ -207,6 +238,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'todoist',
     name: 'Todoist',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Todoist. Completing or rescheduling here updates Todoist automatically.',
     accent: '#E44332',
     monogram: 'TD',
     slashCommand: '/todoist',
@@ -239,6 +274,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'asana',
     name: 'Asana',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Asana. Completing or rescheduling here updates Asana automatically.',
     accent: '#F06A6A',
     monogram: 'AS',
     slashCommand: '/asana',
@@ -271,6 +310,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'jira',
     name: 'Jira',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Jira. Completing or rescheduling here updates Jira automatically.',
     accent: '#0052CC',
     monogram: 'JR',
     slashCommand: '/jira',
@@ -303,6 +346,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'github',
     name: 'GitHub',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and GitHub. Completing or rescheduling here updates GitHub automatically.',
     accent: '#E6EDF3',
     monogram: 'GH',
     slashCommand: '/github',
@@ -335,25 +382,29 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'clickup',
     name: 'ClickUp',
     category: 'tasks',
+    tier: 2,
+    capabilityBadge: 'Search · Calendar (Read)',
+    capabilityTooltip:
+      'Shows dated ClickUp items on your calendar and in Search. Edit dates directly in ClickUp (⌘ Enter to open).',
     accent: '#7B68EE',
     monogram: 'CU',
     slashCommand: '/clickup',
-    tagline: 'Pull ClickUp tasks into a calm, local-first daily plan.',
+    tagline: 'Search ClickUp tasks, triage in Inbox, and time-block safely.',
     description:
-      'Replace tab overload with a focused daily execution plan. Search ClickUp tasks with /clickup, drag them onto your timeline, and sync updates back automatically.',
+      'Replace tab overload with a focused daily execution plan. Search ClickUp tasks with /clickup, view dated items on your calendar, drag them into Today, and quick-create tasks — while keeping your ClickUp custom statuses safe from silent overwrites.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Task',
     },
     highlights: [
-      'Unified Inbox & Calendar display for due ClickUp tasks',
-      '2-Way Sync updates ClickUp status as soon as you check off a task in Helm',
-      'Create new ClickUp tasks inline without leaving your keyboard',
+      'Search & Inbox read for assigned ClickUp tasks across Spaces and Lists',
+      'Read-only Calendar display for due ClickUp items with ⌘ Enter source jump',
+      'Quick-create new ClickUp tasks inline without overwriting custom statuses',
     ],
     sampleItem: {
       title: 'Audit onboarding funnel drop-off metrics',
@@ -367,25 +418,29 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'trello',
     name: 'Trello',
     category: 'tasks',
+    tier: 2,
+    capabilityBadge: 'Search · Calendar (Read)',
+    capabilityTooltip:
+      'Shows dated Trello items on your calendar and in Search. Edit dates directly in Trello (⌘ Enter to open).',
     accent: '#0079BF',
     monogram: 'TR',
     slashCommand: '/trello',
-    tagline: 'Drag Trello cards from boards straight onto your time-blocking grid.',
+    tagline: 'Search Trello cards and drag them onto your time-blocking grid.',
     description:
-      'Turn Kanban cards into concrete calendar commitments. Helm pulls your Trello cards into Inbox and Calendar views, lets you create new cards inline, and keeps completions synced both ways.',
+      'Turn Kanban cards into concrete calendar commitments. Helm pulls your assigned Trello cards into Inbox and read-only Calendar views, lets you quick-create cards inline, and links directly back to Trello.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Card',
     },
     highlights: [
-      'Due Trello cards appear automatically on Helm’s time-blocking calendar',
-      '2-Way Sync keeps card completion aligned across Helm and Trello',
+      'Due Trello cards appear read-only on Helm’s time-blocking calendar',
       'Search boards with /trello and drag cards directly onto open slots',
+      'Inline + Create adds new Trello cards without risking brittle list-ID syncs',
     ],
     sampleItem: {
       title: 'Design social launch graphics for v2.0',
@@ -399,24 +454,28 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'monday',
     name: 'Monday.com',
     category: 'tasks',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search Monday.com, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your Monday.com workspace.',
     accent: '#FF3D57',
     monogram: 'MN',
     slashCommand: '/monday',
-    tagline: 'Bridge team Monday.com boards with your personal focus schedule.',
+    tagline: 'Search Monday.com items and time-block work without schema drift.',
     description:
-      'Pull assigned Monday.com items into Helm’s Inbox, slot them into realistic daily capacity, and sync completions back to your team workspace automatically.',
+      'Pull assigned Monday.com items into Helm’s Inbox, slot them into realistic daily capacity, and quick-create new items — without risking silent failures on dynamic board column schemas.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Item',
     },
     highlights: [
       'Import and search Monday.com board items from Helm’s unified command bar',
-      '2-Way Sync updates Monday.com when you complete focus sessions',
+      'Drag assigned items onto your calendar with source deep-links back to Monday.com',
       'Inline + Create adds new board items in seconds',
     ],
     sampleItem: {
@@ -431,25 +490,30 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'airtable',
     name: 'Airtable',
     category: 'tasks',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Airtable OAuth is retiring on Mar 31. Your local Helm tasks stay intact—switch to Zapier to keep importing items.',
+    tier3Disposition: 'consolidate_zapier',
     accent: '#FCB400',
     monogram: 'AT',
     slashCommand: '/airtable',
-    tagline: 'Schedule Airtable records and editorial items directly on your calendar.',
+    tagline: 'Route Airtable views into Helm via Zapier webhook ingest.',
     description:
-      'Connect your Airtable bases to Helm to search records, view dated items on your timeline, create new records inline, and keep status synced two ways.',
+      'Because Airtable bases vary widely per team, Helm consolidates Airtable workflows into our Zapier webhook bridge (127.0.0.1:13792/zapier/ingest) so filtered views land cleanly in your Inbox.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Record',
     },
     highlights: [
-      'Live search across Airtable records with /airtable',
-      '2-Way Sync & Calendar display for dated Airtable deliverables',
-      'Inline + Create to log new Airtable records from Helm’s Inbox',
+      'Route filtered Airtable views straight into Helm Inbox via Zapier',
+      'Existing imported Helm tasks stay safely in local SQLite',
+      'Zero schema-drift failures across custom Airtable tables',
     ],
     sampleItem: {
       title: 'Publish customer case study: Northstar Labs',
@@ -463,25 +527,30 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'basecamp',
     name: 'Basecamp',
     category: 'tasks',
+    tier: 3,
+    capabilityBadge: 'Beta · Read-Only',
+    capabilityTooltip:
+      'Experimental read-only connector. Best-effort Search and Inbox; no 2-way sync.',
+    tier3Disposition: 'beta',
     accent: '#1D2D35',
     monogram: 'BC',
     slashCommand: '/basecamp',
-    tagline: 'Time-block Basecamp to-dos in a calm, distraction-free desktop workspace.',
+    tagline: 'Experimental read-only Search and Inbox for Basecamp to-dos.',
     description:
-      'Pull Basecamp to-dos into Helm’s Inbox and Calendar, complete them with 2-way sync, and create new to-dos inline without breaking your deep-work streak.',
+      'Pull Basecamp to-dos into Helm’s Inbox and Search under an explicit read-only Beta connector, keeping your Basecamp workspace untouched.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'To-do',
     },
     highlights: [
-      '2-Way Sync for Basecamp to-dos right from Helm’s Task Planner',
-      'Calendar display for upcoming Basecamp due dates',
-      'Inline + Create adds Basecamp to-dos directly from Helm',
+      'Best-effort read-only Search and Inbox for Basecamp to-dos',
+      'Drag to-dos onto your calendar as local Helm focus blocks',
+      'Explicit Beta connector with zero silent write-backs',
     ],
     sampleItem: {
       title: 'Review copy deck for partner announcement',
@@ -495,6 +564,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'google-tasks',
     name: 'Google Tasks',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Google Tasks. Completing or rescheduling here updates Google Tasks automatically.',
     accent: '#4285F4',
     monogram: 'GT',
     slashCommand: '/gtasks',
@@ -527,24 +600,28 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'microsoft-planner',
     name: 'Microsoft Planner',
     category: 'tasks',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search Microsoft Planner, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your Microsoft Planner workspace.',
     accent: '#217346',
     monogram: 'MP',
     slashCommand: '/planner',
-    tagline: 'Bring Microsoft Planner plans into your daily time-blocking flow.',
+    tagline: 'Search & Inbox triage for Microsoft Planner tasks.',
     description:
-      'Aggregate assigned Microsoft Planner tasks alongside your Outlook Calendar in Helm. Schedule blocks, track Focus ROI, and sync completions two ways.',
+      'Aggregate assigned Microsoft Planner tasks alongside your Outlook Calendar in Helm. Schedule blocks, quick-create tasks, and track Focus ROI locally without ETag concurrency conflicts.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Task',
     },
     highlights: [
       'Pull assigned Microsoft Planner tasks into Helm’s Universal Inbox',
-      '2-Way Sync marks Planner tasks complete as you wrap up blocks',
+      'Drag tasks onto your calendar with source deep-links',
       'Inline + Create to add Planner tasks from Helm',
     ],
     sampleItem: {
@@ -559,6 +636,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'microsoft-to-do',
     name: 'Microsoft To Do',
     category: 'tasks',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Microsoft To Do. Completing or rescheduling here updates Microsoft To Do automatically.',
     accent: '#3B82F6',
     monogram: 'MT',
     slashCommand: '/todo',
@@ -591,24 +672,28 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'shortcut',
     name: 'Shortcut',
     category: 'tasks',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search Shortcut, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your Shortcut workspace.',
     accent: '#5850EC',
     monogram: 'SC',
     slashCommand: '/shortcut',
-    tagline: 'Schedule Shortcut stories onto your calendar and ship faster.',
+    tagline: 'Search Shortcut stories and schedule them onto your calendar.',
     description:
-      'Pull assigned Shortcut stories into Helm’s Inbox, search epics with /shortcut, time-block deep engineering work, and sync story status two ways.',
+      'Pull assigned Shortcut stories into Helm’s Inbox, search epics with /shortcut, time-block deep engineering work, and quick-create new stories inline.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Story',
     },
     highlights: [
       'Import Shortcut stories directly into Helm’s Today and Backlog tabs',
-      '2-Way Sync keeps Shortcut stories updated on completion',
+      'Live /shortcut search with deep-links back to Shortcut',
       'Inline + Create lets you capture new stories without leaving Helm',
     ],
     sampleItem: {
@@ -623,12 +708,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'toggl',
     name: 'Toggl',
     category: 'tasks',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Toggl OAuth is retiring on Mar 31. Your local Helm tasks stay intact—switch to Zapier to keep logging Focus Blocks.',
+    tier3Disposition: 'consolidate_zapier',
     accent: '#E57CD8',
     monogram: 'TG',
     slashCommand: '/toggl',
-    tagline: 'Connect Toggl time tracking with Helm’s time-blocking & Focus ROI.',
+    tagline: 'Log Helm Focus Blocks to Toggl automatically via Zapier.',
     description:
-      'Search and view Toggl time entries inside Helm’s Calendar and Inbox, and create new time entries inline alongside your Focus ROI ledger.',
+      'Helm’s built-in Focus Timer and Focus ROI replace manual time trackers, and our Zapier focus_completed catch-hook lets you push finished sessions straight to Toggl.',
     capabilities: {
       search: true,
       import: true,
@@ -639,9 +729,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Time Entry',
     },
     highlights: [
-      'See Toggl entries right on your Helm timeline',
-      'Inline + Create to log billable Toggl time entries',
-      'Combine with Helm’s monetary Focus ROI for hourly clarity',
+      '1-click Zapier recipe on Helm’s focus_completed catch-hook',
+      'Built-in Focus Timer & monetary Focus ROI inside Helm',
+      'Local Helm session history remains intact',
     ],
     sampleItem: {
       title: 'Client Architecture Sprint — Northstar',
@@ -655,6 +745,11 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'gmail',
     name: 'Gmail',
     category: 'comms',
+    tier: 1,
+    capabilityBadge: '2-Way Sync',
+    capabilityTooltip:
+      'Changes sync both ways between Helm and Gmail. Completing or archiving here updates Gmail automatically.',
+    casaGated: true,
     accent: '#EA4335',
     monogram: 'GM',
     slashCommand: '/gmail',
@@ -687,6 +782,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'slack',
     name: 'Slack',
     category: 'comms',
+    tier: 1,
+    capabilityBadge: 'Live Sync',
+    capabilityTooltip:
+      'Updates your Slack status during Focus Blocks and syncs saved items to Inbox.',
     accent: '#E01E5A',
     monogram: 'SL',
     slashCommand: '/slack',
@@ -704,7 +803,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     },
     highlights: [
       'Automatic Slack Focus Status Sync (“In a Focus Block until HH:MM”) on timer start/stop',
-      'Pull saved/starred Slack messages into Helm’s Inbox with 2-Way Sync',
+      'Pull saved/starred Slack messages into Helm’s Inbox with Live Sync',
       'Inline + Create to set Slack reminders without opening Slack and getting distracted',
     ],
     sampleItem: {
@@ -719,6 +818,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'microsoft-teams',
     name: 'Microsoft Teams',
     category: 'comms',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search Microsoft Teams, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your Microsoft Teams workspace.',
     accent: '#6264A7',
     monogram: 'TM',
     slashCommand: '/teams',
@@ -751,12 +854,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'outlook-contacts',
     name: 'Outlook Contacts',
     category: 'comms',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Outlook Contacts OAuth is retiring on Mar 31. Your local Helm tasks stay intact.',
+    tier3Disposition: 'deprecate',
     accent: '#0078D4',
     monogram: 'CO',
     slashCommand: '/contacts',
-    tagline: 'Look up Outlook contacts instantly from Helm’s command bar.',
+    tagline: 'Attendee details are folding directly into Outlook Calendar.',
     description:
-      'Search your Outlook Contacts right from Helm’s unified search bar, import follow-up items into your Inbox, and create new contacts inline.',
+      'Helm is retiring standalone Outlook Contacts OAuth on Mar 31 and folding attendee context directly into Outlook Calendar blocks. Any imported tasks stay in your local workspace.',
     capabilities: {
       search: true,
       import: true,
@@ -767,9 +875,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Contact',
     },
     highlights: [
-      'Instant contact lookup from Helm’s global Ctrl+Space search',
-      'Inline + Create to save new Outlook Contacts in seconds',
-      'Turn contact follow-ups into time-blocked outreach sessions',
+      'Attendee context integrated directly with Outlook Calendar',
+      'Imported follow-up tasks stay preserved in local SQLite',
+      'Zero workspace disruption when retiring standalone Contacts sync',
     ],
     sampleItem: {
       title: 'Follow up with Alex Rivera (VP Ops)',
@@ -783,25 +891,29 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'notion',
     name: 'Notion',
     category: 'files',
+    tier: 2,
+    capabilityBadge: 'Search · Calendar (Read)',
+    capabilityTooltip:
+      'Shows dated Notion items on your calendar and in Search. Edit dates directly in Notion (⌘ Enter to open).',
     accent: '#F8FAFC',
     monogram: 'NT',
     slashCommand: '/notion',
-    tagline: 'Sync Notion databases & pages straight to your Inbox and Calendar.',
+    tagline: 'Search Notion pages, view dated items on Calendar, and quick-create safely.',
     description:
-      'Connect your Notion workspace to search pages with /notion, import database tasks into Helm’s Inbox, display dated pages on your calendar, create new pages inline, and keep status synced two ways.',
+      'Connect your Notion workspace to search pages with /notion, pull database tasks into Helm’s Inbox, view dated items read-only on your calendar, and create new pages inline — without overwriting custom Notion database properties.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Page',
     },
     highlights: [
-      'Full 2-Way Sync between Notion task databases and Helm’s Task Planner',
-      'Automatic Calendar display for Notion items with due dates',
-      'Inline + Create spins up new Notion pages straight from Helm',
+      'Live /notion Search and Inbox triage across your Notion workspace',
+      'Read-only Calendar display for dated Notion items (⌘ Enter to open in Notion)',
+      'Inline + Create spins up new Notion pages without property schema drift',
     ],
     sampleItem: {
       title: 'Write Q2 Architecture RFC',
@@ -815,6 +927,11 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'google-drive',
     name: 'Google Drive',
     category: 'files',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search Google Drive, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your Google Drive workspace.',
+    casaGated: true,
     accent: '#34A853',
     monogram: 'GD',
     slashCommand: '/drive',
@@ -847,12 +964,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'coda',
     name: 'Coda',
     category: 'files',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Coda OAuth is retiring on Mar 31. Your local Helm tasks stay intact—switch to Zapier to keep importing items.',
+    tier3Disposition: 'consolidate_zapier',
     accent: '#F46A54',
     monogram: 'CD',
     slashCommand: '/coda',
-    tagline: 'Search Coda docs and schedule doc work directly from Helm.',
+    tagline: 'Consolidating Coda doc triggers into Helm’s Zapier bridge.',
     description:
-      'Bring Coda docs into Helm’s unified Search and Inbox so you can find project hubs in milliseconds, create new docs inline, and time-block your writing.',
+      'Helm is consolidating Coda into our Zapier webhook bridge so doc tasks and table updates can be pushed straight into Helm Inbox without schema conflicts.',
     capabilities: {
       search: true,
       import: true,
@@ -863,9 +985,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Doc',
     },
     highlights: [
-      'Live /coda search across your workspace docs',
-      'Drag Coda docs straight onto Helm’s calendar to block writing time',
-      'Inline + Create to spin up a new Coda doc from Helm',
+      'Push Coda table rows to Helm Inbox via Zapier webhook ingest',
+      'All existing Helm tasks remain intact in local SQLite',
+      'Reliable event-driven automation without per-doc schema drift',
     ],
     sampleItem: {
       title: 'Customer Feedback Synthesis Hub',
@@ -879,6 +1001,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'dropbox',
     name: 'Dropbox',
     category: 'files',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search Dropbox, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your Dropbox workspace.',
     accent: '#0061FF',
     monogram: 'DB',
     slashCommand: '/dropbox',
@@ -911,12 +1037,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'box',
     name: 'Box',
     category: 'files',
+    tier: 3,
+    capabilityBadge: 'Beta · Read-Only',
+    capabilityTooltip:
+      'Experimental read-only connector. Best-effort Search and Inbox; no 2-way sync.',
+    tier3Disposition: 'beta',
     accent: '#0061D5',
     monogram: 'BX',
     slashCommand: '/box',
-    tagline: 'Bring enterprise Box files into Helm’s keyboard-first search and schedule.',
+    tagline: 'Experimental read-only Search and Inbox for enterprise Box files.',
     description:
-      'Search Box folders and documents from Helm’s top bar, pull key documents into your Inbox, and drag them onto your calendar to schedule focused review sessions.',
+      'Search Box folders and documents from Helm’s top bar under an explicit read-only Beta connector, and drag key documents onto your calendar.',
     capabilities: {
       search: true,
       import: true,
@@ -927,7 +1058,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: null,
     },
     highlights: [
-      'Unified /box search alongside tasks, calendar blocks, and local files',
+      'Unified /box read-only search alongside tasks and local files',
       'One-drag scheduling from Search results onto your timeline',
       'Zero-persistence OAuth handoff — files never touch Helm servers',
     ],
@@ -943,6 +1074,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'onedrive',
     name: 'OneDrive',
     category: 'files',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search OneDrive, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your OneDrive workspace.',
     accent: '#0078D4',
     monogram: 'OD',
     slashCommand: '/onedrive',
@@ -975,12 +1110,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'onenote',
     name: 'OneNote',
     category: 'files',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native OneNote OAuth is retiring on Mar 31. Your local Helm tasks stay intact.',
+    tier3Disposition: 'deprecate',
     accent: '#7719AA',
     monogram: 'ON',
     slashCommand: '/onenote',
-    tagline: 'Search OneNote pages and create new notes directly from Helm.',
+    tagline: 'Retiring native OneNote OAuth in favor of OneDrive + Browser Search.',
     description:
-      'Access your OneNote notebooks from Helm’s command bar, import action notes into your Inbox, and create new OneNote pages inline during Daily Plan or Shutdown.',
+      'Helm is retiring native OneNote OAuth on Mar 31 so engineering focus stays on deterministic sync. OneDrive search and Helm’s browser history search cover fast note lookup.',
     capabilities: {
       search: true,
       import: true,
@@ -991,9 +1131,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Page',
     },
     highlights: [
-      'Live /onenote search across sections and pages',
-      'Inline + Create to capture new OneNote pages without context-switching',
-      'Drag note pages onto your calendar for focused review',
+      'Use OneDrive and Extension history search for fast notebook lookup',
+      'Existing Helm tasks remain untouched in local SQLite',
+      'Simpler, faster Microsoft Graph surface',
     ],
     sampleItem: {
       title: 'Weekly 1:1 Notes — Engineering Leads',
@@ -1007,12 +1147,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'pcloud',
     name: 'pCloud',
     category: 'files',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native pCloud OAuth is retiring on Mar 31. Your local Helm tasks stay intact.',
+    tier3Disposition: 'deprecate',
     accent: '#17B9E7',
     monogram: 'PC',
     slashCommand: '/pcloud',
-    tagline: 'Search and schedule work on your pCloud files from one keyboard-first bar.',
+    tagline: 'Retiring native pCloud OAuth while keeping your local tasks safe.',
     description:
-      'Connect pCloud to Helm so your cloud files appear alongside local files and tasks in Search, ready to drag onto your daily timeline.',
+      'Helm is retiring native pCloud OAuth on Mar 31 to focus on core workspace integrations. Any tasks you already brought into Helm stay in your local workspace.',
     capabilities: {
       search: true,
       import: true,
@@ -1023,9 +1168,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: null,
     },
     highlights: [
-      'Unified /pcloud search with instant hover metadata',
-      'Drag pCloud files straight onto open calendar slots',
-      'Local-first architecture keeps your file index private on your machine',
+      'All imported tasks stay safely in local SQLite',
+      'Local file search continues to work offline',
+      'Clean one-click disconnect in Settings → Integrations',
     ],
     sampleItem: {
       title: 'Podcast Episode 14 Raw Audio.wav',
@@ -1039,12 +1184,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'quip',
     name: 'Quip',
     category: 'files',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Quip OAuth is retiring on Mar 31. Your local Helm tasks stay intact.',
+    tier3Disposition: 'deprecate',
     accent: '#3B99FC',
     monogram: 'QP',
     slashCommand: '/quip',
-    tagline: 'Search, create, and time-block collaborative Quip documents.',
+    tagline: 'Retiring native Quip OAuth while keeping your local workspace intact.',
     description:
-      'Find Quip docs with /quip, import review items into your Inbox, create new Quip docs inline, and protect uninterrupted writing time with Mini + Shield Mode.',
+      'Helm is retiring native Quip OAuth on Mar 31. Any tasks or blocks you created in Helm stay untouched in your local SQLite database.',
     capabilities: {
       search: true,
       import: true,
@@ -1055,9 +1205,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Doc',
     },
     highlights: [
-      'Instant /quip search inside Helm’s unified command bar',
-      'Inline + Create to start new Quip documents',
-      'Turn collaborative doc reviews into bounded calendar blocks',
+      'Imported tasks stay untouched in local SQLite',
+      'Use Slack + Zapier for team doc notifications',
+      'Zero disruption to your existing calendar blocks',
     ],
     sampleItem: {
       title: 'Q4 Account Expansion Playbook',
@@ -1071,6 +1221,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'sharepoint',
     name: 'SharePoint',
     category: 'files',
+    tier: 2,
+    capabilityBadge: 'Search & Inbox',
+    capabilityTooltip:
+      'Search SharePoint, drag items onto your calendar, and quick-create from Helm. Edits made in Helm stay local so nothing overwrites your SharePoint workspace.',
     accent: '#038387',
     monogram: 'SP',
     slashCommand: '/sharepoint',
@@ -1103,25 +1257,30 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'hubspot',
     name: 'HubSpot',
     category: 'crm',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native HubSpot OAuth is retiring on Mar 31. Your local Helm tasks stay intact—switch to Zapier to keep importing items.',
+    tier3Disposition: 'consolidate_zapier',
     accent: '#FF7A59',
     monogram: 'HS',
     slashCommand: '/hubspot',
-    tagline: 'Time-block HubSpot follow-ups and deals with 2-way task sync.',
+    tagline: 'Route HubSpot follow-ups into Helm Inbox via Zapier.',
     description:
-      'Pull HubSpot CRM tasks, contacts, and deals into Helm’s Search, Inbox, and Calendar. Block dedicated prospecting and follow-up hours and sync task completions back to HubSpot automatically.',
+      'Helm is consolidating HubSpot into our Zapier webhook bridge (127.0.0.1:13792/zapier/ingest) so deal follow-ups land cleanly in your Inbox without heavy CRM scopes.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Task',
     },
     highlights: [
-      'Search HubSpot contacts, deals, and tasks via /hubspot',
-      '2-Way Sync marks HubSpot tasks complete when you finish a focus block',
-      'Inline + Create logs new HubSpot follow-up tasks directly from Helm',
+      '1-click Zapier template sends HubSpot follow-ups to Helm Inbox',
+      'Existing imported tasks remain safe in your local workspace',
+      'Fire outgoing Helm Zaps back to HubSpot when blocks complete',
     ],
     sampleItem: {
       title: 'Send annual renewal proposal — Horizon Corp',
@@ -1135,25 +1294,30 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'pipedrive',
     name: 'Pipedrive',
     category: 'crm',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Pipedrive OAuth is retiring on Mar 31. Your local Helm tasks stay intact—switch to Zapier to keep importing items.',
+    tier3Disposition: 'consolidate_zapier',
     accent: '#28A745',
     monogram: 'PD',
     slashCommand: '/pipedrive',
-    tagline: 'Turn Pipedrive activities into focused calendar blocks with 2-way sync.',
+    tagline: 'Route Pipedrive activities into Helm Inbox via Zapier.',
     description:
-      'See scheduled Pipedrive activities on Helm’s calendar, import deal tasks into your Inbox, create new activities inline, and sync completions back to Pipedrive.',
+      'Helm is consolidating Pipedrive into our Zapier webhook bridge so deal activities flow into your Inbox cleanly while keeping core calendar & task syncs rock-solid.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Activity',
     },
     highlights: [
-      'Calendar & Inbox display for upcoming Pipedrive sales activities',
-      '2-Way Sync updates Pipedrive activities as soon as you complete them',
-      'Inline + Create logs new Pipedrive activities in seconds',
+      'Send new Pipedrive activities directly into Helm Inbox via Zapier',
+      'Existing imported tasks stay intact in local SQLite',
+      'Trigger outgoing Zapier webhooks on focus completions',
     ],
     sampleItem: {
       title: 'Discovery follow-up call with Marcus',
@@ -1167,25 +1331,30 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'salesforce',
     name: 'Salesforce',
     category: 'crm',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Salesforce OAuth is retiring on Mar 31. Your local Helm tasks stay intact—switch to Zapier to keep importing items.',
+    tier3Disposition: 'consolidate_zapier',
     accent: '#00A1E0',
     monogram: 'SF',
     slashCommand: '/salesforce',
-    tagline: 'Execute Salesforce tasks in deep focus with full 2-way sync.',
+    tagline: 'Connect Salesforce tasks into Helm Inbox via Zapier automation.',
     description:
-      'Bring your Salesforce tasks and follow-ups into Helm’s daily time-blocking workspace. Search with /salesforce, schedule blocks around customer calls, and keep Salesforce updated automatically.',
+      'Helm is consolidating Salesforce into our Zapier webhook bridge so follow-up tasks import cleanly into your Inbox without per-org instance complexity.',
     capabilities: {
       search: true,
       import: true,
       inbox: true,
       calendar: true,
       create: true,
-      twoWaySync: true,
+      twoWaySync: false,
       createLabel: 'Task',
     },
     highlights: [
-      '2-Way Sync between Salesforce tasks and Helm’s Task Planner',
-      'Calendar view for due Salesforce tasks alongside client meetings',
-      'Inline + Create adds new Salesforce tasks without opening Lightning tabs',
+      'Route Salesforce follow-up tasks to Helm Inbox via Zapier',
+      'All existing Helm tasks stay preserved locally',
+      'Trigger outgoing Zapier actions on completed focus blocks',
     ],
     sampleItem: {
       title: 'Prepare executive QBR deck — GlobalTech',
@@ -1199,12 +1368,17 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'seismic',
     name: 'Seismic',
     category: 'crm',
+    tier: 3,
+    capabilityBadge: 'Retiring Mar 31',
+    capabilityTooltip:
+      'Native Seismic OAuth is retiring on Mar 31. Your local Helm tasks stay intact.',
+    tier3Disposition: 'deprecate',
     accent: '#1E40AF',
     monogram: 'SM',
     slashCommand: '/seismic',
-    tagline: 'Search Seismic sales enablement content directly from Helm.',
+    tagline: 'Retiring native Seismic OAuth while preserving local Helm tasks.',
     description:
-      'Find pitch decks, battlecards, and customer collateral in Seismic via /seismic and drag prep items right onto your calendar before customer calls.',
+      'Helm is retiring native Seismic OAuth on Mar 31 to focus engineering effort on core calendars and task tools. Any tasks you already brought into Helm stay in your local workspace.',
     capabilities: {
       search: true,
       import: true,
@@ -1215,9 +1389,9 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: null,
     },
     highlights: [
-      'Instant /seismic lookup for enablement collateral',
-      'Drag prep materials directly onto pre-meeting focus blocks',
-      'Encrypted OS keychain token storage',
+      'Existing Helm tasks remain untouched in local SQLite',
+      'Use browser search or Zapier for sales enablement follow-ups',
+      'Simple one-click disconnect in Settings → Integrations',
     ],
     sampleItem: {
       title: 'Enterprise Security One-Pager (2026)',
@@ -1231,6 +1405,10 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slug: 'zapier',
     name: 'Zapier',
     category: 'automation',
+    tier: 2,
+    capabilityBadge: 'Webhook Bridge',
+    capabilityTooltip:
+      "Send tasks and Focus Block completions to Zapier, or push external items into Helm's Inbox locally.",
     accent: '#FF4F00',
     monogram: 'ZP',
     slashCommand: '/zapier',

@@ -20,11 +20,14 @@ function escapeHtml(value: string): string {
 function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): string {
   const featuredIntegrations = [
     { slug: 'google-calendar', name: 'Google Calendar', badge: '2-Way' },
+    { slug: 'outlook-calendar', name: 'Outlook Calendar', badge: '2-Way' },
     { slug: 'linear', name: 'Linear', badge: '2-Way' },
-    { slug: 'slack', name: 'Slack', badge: 'Focus Sync' },
-    { slug: 'notion', name: 'Notion', badge: '2-Way' },
+    { slug: 'slack', name: 'Slack', badge: 'Live Sync' },
+    { slug: 'notion', name: 'Notion', badge: 'Search & Inbox' },
     { slug: 'todoist', name: 'Todoist', badge: '2-Way' },
-    { slug: 'gmail', name: 'Gmail', badge: 'Inbox' },
+    ...(config.enableRestrictedGoogleScopes
+      ? [{ slug: 'gmail', name: 'Gmail', badge: '2-Way' }]
+      : [{ slug: 'github', name: 'GitHub', badge: '2-Way' }]),
     { slug: 'jira', name: 'Jira', badge: '2-Way' },
     { slug: 'zapier', name: 'Zapier', badge: 'Webhooks' },
   ];
@@ -147,18 +150,23 @@ function renderIntegrationsIndexPage(): string {
 
   const cardsHtml = INTEGRATIONS.map((item) => {
     const catMeta = getCategoryMeta(item.category);
-    const badges: string[] = [];
-    if (item.capabilities.twoWaySync) badges.push('2-Way Sync');
-    if (item.capabilities.calendar) badges.push('Calendar');
-    if (item.capabilities.inbox) badges.push('Inbox');
-    if (item.capabilities.createLabel) badges.push(`+ ${item.capabilities.createLabel}`);
+    const isCasaGatedDisabled = Boolean(item.casaGated && !config.enableRestrictedGoogleScopes);
+    const primaryBadge = isCasaGatedDisabled ? 'v1.1 (CASA-gated)' : item.capabilityBadge;
+    const badges: string[] = [primaryBadge];
+    if (item.capabilities.calendar && !primaryBadge.includes('Calendar')) badges.push('Calendar');
+    if (item.capabilities.inbox && !primaryBadge.includes('Inbox')) badges.push('Inbox');
+    if (item.capabilities.createLabel && badges.length < 3) {
+      badges.push(`+ ${item.capabilities.createLabel}`);
+    }
 
     return `
       <a
         href="/integrations/${escapeHtml(item.slug)}"
         class="int-card scroll-reveal"
         data-category="${escapeHtml(item.category)}"
-        data-search="${escapeHtml(`${item.name} ${item.tagline} ${catMeta.label} ${item.slashCommand}`.toLowerCase())}"
+        data-tier="${item.tier}"
+        title="${escapeHtml(item.capabilityTooltip)}"
+        data-search="${escapeHtml(`${item.name} ${item.tagline} ${catMeta.label} ${item.slashCommand} ${primaryBadge}`.toLowerCase())}"
       >
         <div class="int-card-top">
           <span class="int-monogram" style="--int-accent: ${escapeHtml(item.accent)}" aria-hidden="true">${escapeHtml(item.monogram)}</span>
@@ -197,7 +205,7 @@ function renderIntegrationsIndexPage(): string {
       <div class="container">
         <div class="eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          37 Integrations &middot; Local or Cloud Sync
+          ${config.enableRestrictedGoogleScopes ? '11' : '10'} Live 2-Way Integrations &middot; Search &amp; Inbox &middot; Zapier
         </div>
         <h1>Every tool you work in, one calm workspace.</h1>
         <p class="hero-sub">
@@ -240,8 +248,8 @@ function renderIntegrationsIndexPage(): string {
     <section class="section">
       <div class="container">
         <div class="cta-box centered">
-          <h2>Connect 3 apps free with 2-way sync, or unlock all 37 with Helm Pro</h2>
-          <p>Start with Helm Free forever, or try Helm Pro free for 30 days with unlimited integrations, inline + Create, Shield Mode, and Zapier automation.</p>
+          <h2>Bulletproof 2-way sync where it matters — Search &amp; Inbox across the rest</h2>
+          <p>Start with Helm Free forever (1 primary calendar + .ics feeds + up to 2 read-only task imports), or try Helm Pro free for 30 days with unlimited integrations, 2-Way Sync on Tier 1 apps, Shield Mode, and Zapier automation.</p>
           <div class="hero-actions">
             <a href="/pricing" class="btn btn-primary">Compare Free vs. Pro</a>
             <a href="/#download" class="btn btn-secondary">Download Helm</a>
@@ -259,6 +267,8 @@ function renderIntegrationsIndexPage(): string {
 
 function renderIntegrationDetailPage(item: IntegrationEntry): string {
   const catMeta = getCategoryMeta(item.category);
+  const isCasaGatedDisabled = Boolean(item.casaGated && !config.enableRestrictedGoogleScopes);
+  const displayBadge = isCasaGatedDisabled ? 'v1.1 (CASA-gated)' : item.capabilityBadge;
   const related = INTEGRATIONS.filter(
     (other) => other.category === item.category && other.slug !== item.slug,
   ).slice(0, 4);
@@ -277,12 +287,16 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
     {
       label: 'Calendar Timeline Sync',
       supported: item.capabilities.calendar,
-      detail: `Dated ${item.name} items display automatically on Helm’s 1-, 3-, 5-, and 7-day time-blocking grid.`,
+      detail: item.capabilities.twoWaySync
+        ? `Dated ${item.name} items display automatically on Helm’s 1-, 3-, 5-, and 7-day time-blocking grid.`
+        : `Shows dated ${item.name} items read-only on Helm’s timeline. Edit dates directly in ${item.name}.`,
     },
     {
       label: '2-Way Completion Sync',
       supported: item.capabilities.twoWaySync,
-      detail: `Checking off a task in Helm syncs status back to ${item.name} automatically.`,
+      detail: item.capabilities.twoWaySync
+        ? `Checking off a task in Helm syncs status back to ${item.name} automatically.`
+        : `Edits made in Helm stay local so nothing overwrites your ${item.name} workspace.`,
     },
     {
       label: item.capabilities.createLabel ? `Inline + Create ${item.capabilities.createLabel}` : 'Inline Create',
@@ -336,9 +350,15 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
                 <span class="int-monogram sm" style="--int-accent: ${escapeHtml(item.accent)}" aria-hidden="true">${escapeHtml(item.monogram)}</span>
                 <span>${escapeHtml(item.name)}</span>
               </span>
+              <span class="int-tag" title="${escapeHtml(item.capabilityTooltip)}">${escapeHtml(displayBadge)}</span>
             </div>
 
             <h1>${escapeHtml(item.name)} for Helm</h1>
+            ${
+              isCasaGatedDisabled
+                ? `<p class="hero-sub left"><strong>v1.1 (CASA-gated):</strong> ${escapeHtml(item.name)} launches in Helm v1.1 after Google CASA verification so v1.0 stays fast and verified.</p>`
+                : ''
+            }
             <p class="hero-sub left">${escapeHtml(item.description)}</p>
 
             <ul class="detail-highlights">
@@ -358,7 +378,7 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
             <div class="window-bar">
               <div class="traffic-lights" aria-hidden="true"><span></span><span></span><span></span></div>
               <div>Helm &middot; ${escapeHtml(item.name)} Connected</div>
-              <div class="sync-pill">${item.capabilities.twoWaySync ? '2-Way Sync On' : 'Live Sync On'}</div>
+              <div class="sync-pill" title="${escapeHtml(item.capabilityTooltip)}">${escapeHtml(displayBadge)}</div>
             </div>
             <div class="int-preview-body">
               <div class="cmd-bar-mock">
@@ -428,8 +448,8 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
             </p>
           </div>
           <div class="security-meta">
-            <div class="sec-pill"><strong>Free plan:</strong> Up to 3 connected apps with 2-way sync</div>
-            <div class="sec-pill pro"><strong>Helm Pro:</strong> All 37 apps + 2-Way Sync &amp; Inline Create</div>
+            <div class="sec-pill"><strong>Free plan:</strong> 1 primary calendar + .ics feeds + up to 2 read-only imports</div>
+            <div class="sec-pill pro"><strong>Helm Pro:</strong> Unlimited apps + 2-Way Sync on Tier 1 &amp; Inline Create</div>
           </div>
         </div>
       </div>

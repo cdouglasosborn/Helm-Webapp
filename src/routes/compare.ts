@@ -318,7 +318,7 @@ function renderCompareHubPage(): string {
           <span class="cmp-eyebrow-pill">Compare</span>
           <h1 class="editorial-display">Designed for deep work, tailored to you.</h1>
           <p class="cmp-hero-sub">
-            Most daily planners stop at moving boxes on a calendar. Helm combines calm time-blocking, 37 two-way integrations, active app &amp; browser distraction blocking, and local-first SQLite privacy — starting at $0 forever.
+            Most daily planners stop at moving boxes on a calendar. Helm combines calm time-blocking, core 2-way calendar &amp; task integrations plus unified Search &amp; Inbox across your stack, active app &amp; browser distraction blocking, and local-first SQLite privacy — starting at $0 forever.
           </p>
           ${renderCompetitorSwitcher('all')}
         </div>

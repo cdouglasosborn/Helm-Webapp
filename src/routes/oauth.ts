@@ -13,11 +13,14 @@ import {
 } from '../db/firestore.js';
 import {
   OAuthUpstreamError,
+  classifyRefreshFailure,
   exchangeAuthorizationCode,
   refreshAccessToken,
 } from '../services/oauthExchange.js';
 import { signOAuthState, verifyOAuthState } from '../services/stateJwt.js';
 import type { OAuthProviderConfig } from '../types.js';
+
+const RESTRICTED_GOOGLE_PROVIDER_IDS = new Set(['gmail', 'google_drive']);
 
 const startQuerySchema = z.object({
   provider: z
@@ -33,6 +36,10 @@ const startQuerySchema = z.object({
   state: z.preprocess(
     (val) => (val === '' || val === undefined ? undefined : val),
     z.string().min(1).max(512).optional(),
+  ),
+  login_hint: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z.string().trim().min(1).max(256).optional(),
   ),
 });
 
@@ -332,7 +339,14 @@ export function createOAuthRouter(): Router {
       return;
     }
 
-    const { provider: providerId, port, state: clientState } = parsed.data;
+    const { provider: providerId, port, state: clientState, login_hint: loginHint } = parsed.data;
+    if (!config.enableRestrictedGoogleScopes && RESTRICTED_GOOGLE_PROVIDER_IDS.has(providerId)) {
+      res.status(403).json({
+        error: 'restricted_scope_disabled',
+        message: 'This Google integration is gated for Helm v1.1 (CASA verification).',
+      });
+      return;
+    }
     const resolvedPort = resolveOAuthCallbackPort(port);
     if (!resolvedPort.ok) {
       res.status(400).json({
@@ -417,6 +431,10 @@ export function createOAuthRouter(): Router {
 
       for (const [key, value] of Object.entries(provider.extraAuthParams)) {
         authorizeUrl.searchParams.set(key, value);
+      }
+
+      if (loginHint) {
+        authorizeUrl.searchParams.set('login_hint', loginHint);
       }
 
       res.redirect(302, authorizeUrl.toString());
@@ -666,6 +684,13 @@ export function createOAuthRouter(): Router {
     }
 
     const { provider: providerId, refresh_token: refreshToken } = parsed.data;
+    if (!config.enableRestrictedGoogleScopes && RESTRICTED_GOOGLE_PROVIDER_IDS.has(providerId)) {
+      res.status(403).json({
+        error: 'restricted_scope_disabled',
+        message: 'This Google integration is gated for Helm v1.1 (CASA verification).',
+      });
+      return;
+    }
 
     try {
       const provider = await getProvider(providerId);
@@ -693,9 +718,12 @@ export function createOAuthRouter(): Router {
       });
     } catch (err) {
       if (err instanceof OAuthUpstreamError) {
+        const classified = classifyRefreshFailure(err);
         console.error('[oauth/refresh] Upstream error:', err.message);
-        res.status(err.statusCode).json({
-          error: 'refresh_failed',
+        res.status(classified.httpStatus).json({
+          error: classified.errorCode,
+          reasonCode: classified.errorCode,
+          upstreamError: err.upstreamError ?? null,
           message: err.message,
         });
         return;

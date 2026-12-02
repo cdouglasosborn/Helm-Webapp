@@ -1,15 +1,93 @@
 import type { NormalizedTokens, OAuthProviderConfig } from '../types.js';
 
+export type RefreshFailureCode =
+  | 'token_expired'
+  | 'scope_changed'
+  | 'access_revoked'
+  | 'refresh_failed';
+
 export class OAuthUpstreamError extends Error {
   public readonly statusCode: number;
   public readonly details?: unknown;
+  public readonly upstreamStatus?: number;
+  public readonly upstreamError?: string;
 
-  constructor(message: string, statusCode: number = 502, details?: unknown) {
+  constructor(
+    message: string,
+    statusCode: number = 502,
+    details?: unknown,
+    upstreamStatus?: number,
+    upstreamError?: string,
+  ) {
     super(message);
     this.name = 'OAuthUpstreamError';
     this.statusCode = statusCode;
     this.details = details;
+    this.upstreamStatus = upstreamStatus;
+    this.upstreamError = upstreamError;
   }
+}
+
+export function classifyRefreshFailure(err: OAuthUpstreamError): {
+  errorCode: RefreshFailureCode;
+  httpStatus: number;
+} {
+  const detailsObj =
+    err.details && typeof err.details === 'object'
+      ? (err.details as Record<string, unknown>)
+      : null;
+  const rawError = (
+    err.upstreamError ??
+    (typeof detailsObj?.error === 'string' ? detailsObj.error : '')
+  )
+    .trim()
+    .toLowerCase();
+  const rawDescription = (
+    typeof detailsObj?.error_description === 'string' ? detailsObj.error_description : ''
+  )
+    .trim()
+    .toLowerCase();
+  const combined = `${rawError} ${rawDescription} ${err.message}`.toLowerCase();
+
+  if (
+    rawError === 'insufficient_scope' ||
+    rawError === 'consent_required' ||
+    combined.includes('insufficient_scope') ||
+    combined.includes('consent_required') ||
+    combined.includes('scope mismatch') ||
+    combined.includes('missing scope')
+  ) {
+    return { errorCode: 'scope_changed', httpStatus: 401 };
+  }
+
+  if (
+    rawError === 'access_denied' ||
+    rawError === 'token_revoked' ||
+    rawError === 'revoked' ||
+    rawError === 'unauthorized_client' ||
+    rawError === 'account_inactive' ||
+    combined.includes('access_denied') ||
+    combined.includes('token_revoked') ||
+    combined.includes('revoked') ||
+    combined.includes('account_inactive')
+  ) {
+    return { errorCode: 'access_revoked', httpStatus: 401 };
+  }
+
+  if (
+    rawError === 'invalid_grant' ||
+    rawError === 'invalid_token' ||
+    rawError === 'expired_token' ||
+    rawError === 'token_expired' ||
+    combined.includes('invalid_grant') ||
+    combined.includes('invalid_token') ||
+    combined.includes('expired_token') ||
+    err.upstreamStatus === 401
+  ) {
+    return { errorCode: 'token_expired', httpStatus: 401 };
+  }
+
+  return { errorCode: 'refresh_failed', httpStatus: err.statusCode };
 }
 
 export function extractByDotPath(source: unknown, dotPath: string): unknown {
@@ -139,10 +217,14 @@ async function performTokenRequest(
           ? parsed.error
           : `HTTP ${response.status}`;
 
+    const upstreamError = typeof parsed.error === 'string' ? parsed.error : undefined;
+
     throw new OAuthUpstreamError(
       `OAuth token exchange failed for "${provider.id}": ${upstreamMsg}`,
       response.status >= 400 && response.status < 500 ? 400 : 502,
       parsed,
+      response.status,
+      upstreamError,
     );
   }
 
