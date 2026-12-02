@@ -211,9 +211,9 @@ export function validateReleasesDirectory(
         `Version mismatch between latest-mac.yml (${parsedMac.version}) and manifest.json (${manifest.version}).`,
       );
     }
-    if (parsedMac.path && !parsedMac.path.toLowerCase().endsWith('.zip')) {
+    if (!parsedMac.path || !parsedMac.path.toLowerCase().endsWith('.zip')) {
       throw new Error(
-        `latest-mac.yml primary \`path\` must reference a .zip artifact for Squirrel.Mac (got "${parsedMac.path}").`,
+        `latest-mac.yml primary \`path\` must reference a .zip artifact for Squirrel.Mac (got "${parsedMac.path || 'missing'}").`,
       );
     }
 
@@ -237,7 +237,12 @@ export function validateReleasesDirectory(
         throw new Error(`Missing differential .blockmap for macOS artifact: ${name}.blockmap`);
       }
 
-      if (fileEntry.sha512) {
+      if (lower.endsWith('.zip') || lower.endsWith('.dmg')) {
+        if (!fileEntry.sha512) {
+          throw new Error(
+            `Artifact ${name} in latest-mac.yml is missing a required sha512 digest.`,
+          );
+        }
         const actualSha512 = sha512Base64File(path.join(sourceDir, name));
         if (actualSha512 !== fileEntry.sha512) {
           throw new Error(

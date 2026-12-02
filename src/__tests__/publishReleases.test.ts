@@ -177,6 +177,17 @@ test('validateReleasesDirectory passes for complete dual dmg+zip+blockmap+Ed2551
     assert.throws(() => validateReleasesDirectory(dir), /SHA-512 mismatch/i);
     fs.writeFileSync(dmgPath, origDmg, 'utf8');
 
+    // Missing sha512 on an artifact entry in latest-mac.yml is rejected
+    const withoutShaYaml = origYaml.replace(/^\s+sha512: .*\n/m, '');
+    fs.writeFileSync(path.join(dir, 'latest-mac.yml'), withoutShaYaml, 'utf8');
+    assert.throws(() => validateReleasesDirectory(dir, { allowUnsigned: true }), /missing a required sha512/i);
+
+    // Missing primary path in latest-mac.yml is rejected
+    const withoutPathYaml = origYaml.replace(/^path: .*\n/m, '');
+    fs.writeFileSync(path.join(dir, 'latest-mac.yml'), withoutPathYaml, 'utf8');
+    assert.throws(() => validateReleasesDirectory(dir, { allowUnsigned: true }), /primary `path` must reference a \.zip/i);
+    fs.writeFileSync(path.join(dir, 'latest-mac.yml'), origYaml, 'utf8');
+
     // Missing latest-mac.yml.sig fails unless --allow-unsigned
     const origSig = fs.readFileSync(path.join(dir, 'latest-mac.yml.sig'), 'utf8');
     fs.unlinkSync(path.join(dir, 'latest-mac.yml.sig'));

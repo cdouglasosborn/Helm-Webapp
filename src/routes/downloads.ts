@@ -47,6 +47,11 @@ export interface ReleaseManifest {
     win?: ReleaseAssetInfo | null;
     linux?: ReleaseAssetInfo | null;
   };
+  signatures?: {
+    mac?: string | null;
+    win?: string | null;
+    linux?: string | null;
+  };
   files?: string[];
 }
 
