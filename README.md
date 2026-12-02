@@ -49,7 +49,7 @@ Production-ready Node.js + TypeScript web application for **Google Cloud Run** h
 
 | Method & Path | Description |
 | --- | --- |
-| `GET /oauth/start?provider=<id>[&port=<port>][&state=<clientState>]` | Loads enabled provider from Firestore, signs state JWT (defaulting `port` to `DEFAULT_CALLBACK_PORT`, `13791`), and `302` redirects to `authorizeUrl`. |
+| `GET /oauth/start?provider=<id>[&port=<port>][&state=<clientState>]` | Loads enabled provider from Firestore, signs state JWT (defaulting `port` to `23791` in local dev via `DEFAULT_CALLBACK_PORT`, and locked to `13791` in production), and `302` redirects to `authorizeUrl`. |
 | `GET /oauth/callback?provider=<id>&code=<code>&state=<jwt>` | Verifies JWT, exchanges `code` at `tokenUrl`, saves normalized tokens into `claim_codes` (60s TTL), and `302` redirects to `http://127.0.0.1:<port>/callback?claim_id=<uuid>[&state=<clientState>]`. |
 | `POST /oauth/claim` | Body: `{ "claim_id": "..." }`. Atomically reads & deletes the claim code in a Firestore transaction; returns `404` if missing or expired. |
 | `POST /oauth/refresh` | Body: `{ "provider": "<id>", "refresh_token": "..." }`. Exchanges the refresh token using the provider config in Firestore and returns normalized JSON. |

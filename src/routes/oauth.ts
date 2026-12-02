@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { config } from '../config.js';
+import { config, PROD_OAUTH_CALLBACK_PORT, type AppConfig } from '../config.js';
 import {
   consumeClaimCode,
   consumePkceVerifier,
@@ -291,6 +291,32 @@ function renderApiKeyPage(options: {
 </html>`;
 }
 
+export function resolveOAuthCallbackPort(
+  requestedPort: number | undefined,
+  cfg: Pick<AppConfig, 'isProd' | 'appEnv' | 'defaultCallbackPort'> = config,
+): { ok: true; port: number } | { ok: false; message: string } {
+  if (cfg.isProd || cfg.appEnv === 'production') {
+    if (requestedPort !== undefined && requestedPort !== PROD_OAUTH_CALLBACK_PORT) {
+      return {
+        ok: false,
+        message: 'Production OAuth broker is locked to callback port 13791.',
+      };
+    }
+    return { ok: true, port: PROD_OAUTH_CALLBACK_PORT };
+  }
+  return { ok: true, port: requestedPort ?? cfg.defaultCallbackPort };
+}
+
+export function resolveCallbackRedirectPort(
+  statePort: number | undefined,
+  cfg: Pick<AppConfig, 'isProd' | 'appEnv' | 'defaultCallbackPort'> = config,
+): number {
+  if (cfg.isProd || cfg.appEnv === 'production') {
+    return PROD_OAUTH_CALLBACK_PORT;
+  }
+  return statePort ?? cfg.defaultCallbackPort;
+}
+
 export function createOAuthRouter(): Router {
   const router = Router();
   router.use(express.urlencoded({ extended: false }));
@@ -307,7 +333,15 @@ export function createOAuthRouter(): Router {
     }
 
     const { provider: providerId, port, state: clientState } = parsed.data;
-    const callbackPort = port ?? config.defaultCallbackPort;
+    const resolvedPort = resolveOAuthCallbackPort(port);
+    if (!resolvedPort.ok) {
+      res.status(400).json({
+        error: 'invalid_callback_port',
+        message: resolvedPort.message,
+      });
+      return;
+    }
+    const callbackPort = resolvedPort.port;
 
     try {
       const provider = await getProvider(providerId);
@@ -416,7 +450,7 @@ export function createOAuthRouter(): Router {
       return;
     }
 
-    const callbackPort = stateClaims.port ?? config.defaultCallbackPort;
+    const callbackPort = resolveCallbackRedirectPort(stateClaims.port);
     const providerId = stateClaims.providerId;
 
     try {
@@ -490,7 +524,7 @@ export function createOAuthRouter(): Router {
       return;
     }
 
-    const callbackPort = stateClaims.port ?? config.defaultCallbackPort;
+    const callbackPort = resolveCallbackRedirectPort(stateClaims.port);
 
     if (error) {
       const localErrorUrl = new URL(`http://127.0.0.1:${callbackPort}/callback`);

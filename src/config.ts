@@ -93,6 +93,23 @@ export function renderEnvBadgeHtml(env: AppEnv = config.appEnv): string {
   return `<span class="helm-env-badge helm-env-badge--${env}" data-env="${env}" title="${title}">${label}</span>`;
 }
 
+export const PROD_OAUTH_CALLBACK_PORT = 13791;
+export const DEV_OAUTH_CALLBACK_PORT = 23791;
+
+export function resolveDefaultCallbackPort(
+  rawPort: string | undefined,
+  appEnv: AppEnv,
+  isProd: boolean,
+): number {
+  if (isProd || appEnv === 'production') {
+    return PROD_OAUTH_CALLBACK_PORT;
+  }
+  if (appEnv === 'dev') {
+    return parsePort(rawPort, DEV_OAUTH_CALLBACK_PORT);
+  }
+  return parsePort(rawPort, PROD_OAUTH_CALLBACK_PORT);
+}
+
 export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const usdStripeMonthly =
     env.STRIPE_PRICE_PRO_USD_MONTHLY ?? env.STRIPE_PRICE_PRO_MONTHLY ?? '';
@@ -100,13 +117,19 @@ export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
     env.STRIPE_PRICE_PRO_USD_ANNUAL ?? env.STRIPE_PRICE_PRO_ANNUAL ?? '';
   const resolvedNodeEnv = env.NODE_ENV ?? 'development';
   const resolvedAppBaseUrl = (env.APP_BASE_URL ?? 'http://localhost:8080').replace(/\/+$/, '');
+  const resolvedAppEnv = parseAppEnv(env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl);
+  const resolvedIsProd = resolvedNodeEnv === 'production';
 
   return {
     port: parsePort(env.PORT, 8080),
-    defaultCallbackPort: parsePort(env.DEFAULT_CALLBACK_PORT, 13791),
+    defaultCallbackPort: resolveDefaultCallbackPort(
+      env.DEFAULT_CALLBACK_PORT,
+      resolvedAppEnv,
+      resolvedIsProd,
+    ),
     nodeEnv: resolvedNodeEnv,
-    appEnv: parseAppEnv(env.APP_ENV, resolvedNodeEnv, resolvedAppBaseUrl),
-    isProd: resolvedNodeEnv === 'production',
+    appEnv: resolvedAppEnv,
+    isProd: resolvedIsProd,
     stateSigningSecret: env.STATE_SIGNING_SECRET ?? '',
     adminUser: env.ADMIN_USER ?? '',
     adminPassword: env.ADMIN_PASSWORD ?? '',
