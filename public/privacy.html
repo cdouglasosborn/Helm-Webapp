@@ -40,16 +40,21 @@
 
       <h2>1. Local-First Data Storage &amp; Optional Encrypted Cloud Sync</h2>
       <p>
-        By default, your tasks, time blocks, focus sessions, browser distraction settings, and
-        preferences are stored locally on your device in SQLite. You can use Helm completely
-        offline without creating an account.
+        By default, your tasks, time blocks, focus sessions, Focus ROI telemetry, browser
+        distraction settings, and preferences are stored exclusively on your device in a local
+        SQLite database (and OAuth tokens are stored in your operating system&rsquo;s secure
+        keychain). You can use Helm completely offline without creating an account, and no
+        workspace data is sent to our servers.
       </p>
       <p>
-        Only if you explicitly sign in and enable <strong>Encrypted Cloud Sync V3</strong> does
-        Helm upload an encrypted workspace snapshot (compressed with <code>gzip</code> and
-        encrypted with <strong>AES-256-GCM</strong> bound to your account UID) to
-        <code>www.helmplanner.com</code> so your own authorized Helm Desktop and Mobile devices
-        stay in sync. You can turn off Cloud Sync V3 and delete your cloud backup at any time.
+        Only if you explicitly sign in and enable optional <strong>Encrypted Cloud Sync V3</strong>
+        does Helm transmit workspace snapshots over HTTPS to <code>www.helmplanner.com</code>,
+        where our API compresses them with <code>gzip</code> and stores them encrypted at rest in
+        Google Cloud Firestore (<code>cloud_backups/{uid}</code>) using
+        <strong>AES-256-GCM</strong> authenticated with your account UID so your authorized Helm
+        Desktop and Mobile devices stay in sync. This uses server-managed encryption at rest:
+        encryption and decryption occur at our Cloud Run API layer before writing to Firestore. You
+        can disable Cloud Sync and delete your cloud snapshot at any time.
       </p>
 
       <h2>2. OAuth 2.0 Broker &amp; Ephemeral Token Handoff</h2>
@@ -143,8 +148,10 @@
           aggregated daily per-domain Browser Guard detour telemetry (active seconds, blocked
           attempts, and returns to Helm)—never leaves your computer unless you explicitly sign in
           and enable <strong>Encrypted Cloud Sync V3</strong> in Helm Desktop. When Cloud Sync V3 is
-          enabled, those derived records are compressed and encrypted with AES-256-GCM before
-          reaching <code>www.helmplanner.com</code> solely to sync your own devices.
+          enabled, those derived records are transmitted over HTTPS to
+          <code>www.helmplanner.com</code> and stored encrypted at rest in Google Cloud Firestore
+          using <code>gzip</code> compression and <strong>AES-256-GCM</strong> solely to sync your
+          own devices.
         </li>
       </ul>
 

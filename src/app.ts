@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Express, type NextFunction, type Request, type Response } from 'express';
 import { config, renderEnvBadgeHtml } from './config.js';
+import { getProvider } from './db/firestore.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthApiRouter } from './routes/auth.js';
 import { createBillingApiRouter, createStripeWebhookHandler } from './routes/billing.js';
@@ -29,7 +30,23 @@ function isDirectServiceHostname(hostname: string): boolean {
   );
 }
 
-export function createApp(): Express {
+const MICROSOFT_GRAPH_PROVIDER_IDS = [
+  'outlook_calendar',
+  'microsoft_to_do',
+  'microsoft_planner',
+  'microsoft_teams',
+  'onedrive',
+  'onenote',
+  'outlook_contacts',
+  'sharepoint',
+] as const;
+
+export interface CreateAppOptions {
+  entraAssociatedAppIds?: string[];
+  skipFirestoreEntraLookup?: boolean;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
 
   // Trust Cloud Run / GCP Load Balancer proxy headers
@@ -47,6 +64,45 @@ export function createApp(): Express {
   // Cloud Run health check (accessible regardless of host or protocol)
   app.get('/healthz', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok' });
+  });
+
+  // Microsoft Entra ID Publisher Verification domain association JSON (must work on root, www, and auth subdomains)
+  app.get('/.well-known/microsoft-identity-association.json', async (_req: Request, res: Response) => {
+    const appIds = new Set<string>(
+      (options.entraAssociatedAppIds ?? config.entraAssociatedAppIds).filter(Boolean),
+    );
+
+    if (appIds.size === 0 && !options.skipFirestoreEntraLookup) {
+      try {
+        const docs = await Promise.race([
+          Promise.all(MICROSOFT_GRAPH_PROVIDER_IDS.map((id) => getProvider(id).catch(() => null))),
+          new Promise<null[]>((resolve) => setTimeout(() => resolve([]), 2000)),
+        ]);
+        for (const doc of docs) {
+          const cid = doc?.clientId?.trim();
+          if (cid && !cid.startsWith('REPLACE_WITH_')) {
+            appIds.add(cid);
+          }
+        }
+      } catch {
+        // Non-fatal fallback
+      }
+    }
+
+    if (appIds.size === 0) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(404).json({
+        error: 'entra_not_configured',
+        message:
+          'No Microsoft Entra ID applicationId is configured yet. Set ENTRA_ASSOCIATED_APP_IDS or configure a Microsoft OAuth provider clientId in /admin.',
+      });
+      return;
+    }
+
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.status(200).json({
+      associatedApplications: Array.from(appIds).map((applicationId) => ({ applicationId })),
+    });
   });
 
   // Enforce HTTPS in production behind load balancer / Cloud Run proxy

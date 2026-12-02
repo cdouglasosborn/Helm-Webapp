@@ -53,7 +53,10 @@ Production-ready Node.js + TypeScript web application for **Google Cloud Run** h
 | `GET /oauth/callback?provider=<id>&code=<code>&state=<jwt>` | Verifies JWT, exchanges `code` at `tokenUrl`, saves normalized tokens into `claim_codes` (60s TTL), and `302` redirects to `http://127.0.0.1:<port>/callback?claim_id=<uuid>[&state=<clientState>]`. |
 | `POST /oauth/claim` | Body: `{ "claim_id": "..." }`. Atomically reads & deletes the claim code in a Firestore transaction; returns `404` if missing or expired. |
 | `POST /oauth/refresh` | Body: `{ "provider": "<id>", "refresh_token": "..." }`. Exchanges the refresh token using the provider config in Firestore and returns normalized JSON. |
-| `GET /admin` | HTTP Basic Auth protected (`ADMIN_USER` / `ADMIN_PASSWORD`) UI to list, add, edit, toggle, and delete providers. |
+| `GET /admin` | HTTP Basic Auth protected (`ADMIN_USER` / `ADMIN_PASSWORD`) UI to list, add, edit, toggle, and delete providers, plus third-party OAuth & directory readiness summary. |
+| `GET /admin/oauth-readiness` | HTTP Basic Auth protected JSON readiness report for Microsoft Graph, Slack, Notion, Linear, and Todoist (`src/services/oauthReadiness.ts`). |
+| `GET /.well-known/microsoft-identity-association.json` | Microsoft Entra ID Publisher Verification domain association JSON (`ENTRA_ASSOCIATED_APP_IDS` or configured Microsoft provider `clientId`s). |
+| `GET /support.html` | Public Support & integration revocation page (required for Slack App Directory & Entra branding). |
 | `GET /healthz` | Health check endpoint for Cloud Run (`200 { "status": "ok" }`). |
 
 ---
@@ -101,6 +104,8 @@ Production-ready Node.js + TypeScript web application for **Google Cloud Run** h
 - `npm run dev` — Start hot-reloading TypeScript dev server (`tsx watch`).
 - `npm run typecheck` — Run strict TypeScript typechecking (`tsc --noEmit`).
 - `npm run build` — Compile TypeScript to `dist/`.
+- `npm test` — Run unit and HTTP endpoint tests (`tsx --test src/__tests__/*.test.ts`).
+- `npm run audit:oauth` — Audit least-privilege OAuth scopes, Entra ID Publisher Verification (`docs/OAUTH_READINESS.md`), and Slack App Directory readiness (`--local-only` or `--strict`).
 - `npm start` — Run compiled production server (`node dist/index.js`).
 - `npm run seed` — Populate `todoist` and `notion` templates in Firestore `oauth_providers`.
 - `npm run publish:releases` — Upload `public/releases/*` to GCS `helm-planner-releases` (binaries first, manifests last; supports `-- --dry-run`).

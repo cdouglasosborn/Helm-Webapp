@@ -40,6 +40,10 @@ export interface AppConfig {
   resendApiKey: string;
   emailFrom: string;
   enableRestrictedGoogleScopes: boolean;
+  entraAssociatedAppIds: string[];
+  entraApplicationObjectId: string;
+  entraMpnId: string;
+  entraPublisherVerified: boolean;
 }
 
 function parsePort(raw: string | undefined, fallback: number): number {
@@ -202,6 +206,13 @@ export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
     resendApiKey: env.RESEND_API_KEY ?? '',
     emailFrom: env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
     enableRestrictedGoogleScopes: env.ENABLE_RESTRICTED_GOOGLE_SCOPES === 'true',
+    entraAssociatedAppIds: (env.ENTRA_ASSOCIATED_APP_IDS ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean),
+    entraApplicationObjectId: (env.ENTRA_APPLICATION_OBJECT_ID ?? '').trim(),
+    entraMpnId: (env.ENTRA_MPN_ID ?? '').trim(),
+    entraPublisherVerified: env.ENTRA_PUBLISHER_VERIFIED === 'true',
   };
 }
 

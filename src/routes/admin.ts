@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express, { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { config, renderEnvBadgeHtml } from '../config.js';
@@ -5,6 +7,7 @@ import {
   deleteProvider,
   getConnectionMetricsSummary,
   getProvider,
+  getSlackWorkspaceCount,
   listProviders,
   setProviderEnabled,
   upsertProvider,
@@ -24,6 +27,7 @@ import {
   parseProvidersCsv,
   serializeProvidersCsv,
 } from '../services/csv.js';
+import { auditOAuthReadiness } from '../services/oauthReadiness.js';
 import type {
   BillingInterval,
   ConnectionMetricsSummary,
@@ -31,6 +35,10 @@ import type {
   PromoCodeDocument,
   SupportedCurrency,
 } from '../types.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const publicDir = path.resolve(__dirname, '../../public');
 
 const providerFormSchema = z.object({
   providerId: z
@@ -222,6 +230,36 @@ function renderAdminPage(options: {
   const extraParamsValue = editing
     ? JSON.stringify(editing.extraAuthParams, null, 2)
     : '{}';
+
+  const readiness = auditOAuthReadiness({
+    liveProviders: providers,
+    publicDir,
+    uniqueSlackWorkspaces: metrics.slackUniqueWorkspaces ?? 0,
+    applicationObjectId: config.entraApplicationObjectId,
+    mpnId: config.entraMpnId,
+    associatedAppIds: config.entraAssociatedAppIds,
+    publisherVerified: config.entraPublisherVerified,
+  });
+
+  const readinessProviderRows = readiness.providers
+    .map((p) => {
+      const scopeBadge = p.leastPrivilegeOk
+        ? '<span class="badge badge-enabled">Least-Privilege OK</span>'
+        : '<span class="badge badge-warn">Scope Issue</span>';
+      const credsBadge = p.credentialsConfigured && p.enabled
+        ? '<span class="badge badge-enabled">Live Keys Set</span>'
+        : p.credentialsConfigured
+          ? '<span class="badge badge-disabled">Disabled</span>'
+          : '<span class="badge badge-warn">Needs Keys</span>';
+      const issueText = p.issues.length > 0 ? `<div class="meta">${escapeHtml(p.issues.join(' '))}</div>` : '';
+      return `<tr>
+        <td><code>${escapeHtml(p.providerId)}</code></td>
+        <td>${scopeBadge}</td>
+        <td>${credsBadge}</td>
+        <td><code class="callback-url">${escapeHtml(p.redirectUri)}</code>${issueText}</td>
+      </tr>`;
+    })
+    .join('\n');
 
   const nowMs = Date.now();
   const promoRows =
@@ -668,10 +706,63 @@ function renderAdminPage(options: {
           <div class="metric-label">Last 30 Days</div>
           <div class="metric-value">${metrics.last30Days.toLocaleString('en-US')}</div>
         </div>
+        <div class="metric-tile">
+          <div class="metric-label">Slack Workspaces</div>
+          <div class="metric-value">${(metrics.slackUniqueWorkspaces ?? 0).toLocaleString('en-US')} / 10</div>
+        </div>
       </div>
       <p class="hint" style="margin: 0;">
         Each completed provider connection is stored as an individual record in <code>provider_connections</code> (provider ID, auth type, and timestamp only — no tokens or user data are tracked).
       </p>
+    </section>
+
+    <section class="card" aria-labelledby="readiness-heading">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem">
+        <h2 id="readiness-heading" style="margin:0">Third-Party OAuth &amp; Directory Readiness</h2>
+        <a class="btn btn-secondary" href="/admin/oauth-readiness">View JSON Audit</a>
+      </div>
+      <div class="metrics-grid" style="margin-bottom:1rem">
+        <div class="metric-tile">
+          <div class="metric-label">Least-Privilege Audits</div>
+          <div class="metric-value">${readiness.summary.policiesPassing} / ${readiness.summary.policiesChecked}</div>
+        </div>
+        <div class="metric-tile">
+          <div class="metric-label">Entra Publisher Verification</div>
+          <div class="metric-value" style="font-size:1.1rem">${readiness.entraVerification.ready ? 'Verified' : 'Action Required'}</div>
+        </div>
+        <div class="metric-tile">
+          <div class="metric-label">Slack App Directory</div>
+          <div class="metric-value" style="font-size:1.1rem">${readiness.slackDirectory.ready ? 'Ready' : `${readiness.slackDirectory.uniqueWorkspaces}/10 Workspaces`}</div>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:0">
+        <strong>Entra Graph Explorer fallback:</strong>
+        <code>POST ${escapeHtml(readiness.entraVerification.graphEndpoint)}</code>
+        with body <code>${escapeHtml(JSON.stringify(readiness.entraVerification.graphPayload))}</code>.
+        Domain association: <a href="/.well-known/microsoft-identity-association.json" style="color:#a5b4fc">/.well-known/microsoft-identity-association.json</a>.
+      </p>
+      <p class="hint">
+        <strong>Slack Directory URLs:</strong>
+        Icon <code>${escapeHtml(readiness.slackDirectory.iconPresent ? 'OK' : 'Missing')}</code> ·
+        Privacy <code>${escapeHtml(readiness.slackDirectory.privacyPolicyPresent ? 'OK' : 'Missing')}</code> ·
+        Terms <code>${escapeHtml(readiness.slackDirectory.termsPresent ? 'OK' : 'Missing')}</code> ·
+        Support <code>${escapeHtml(readiness.slackDirectory.supportPagePresent ? 'OK' : 'Missing')}</code>
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Scope Audit</th>
+              <th>Credentials</th>
+              <th>Expected Redirect URI &amp; Findings</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${readinessProviderRows}
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card" aria-labelledby="promos-heading">
@@ -1521,6 +1612,29 @@ export function createAdminRouter(): Router {
           error: 'Could not load providers from Firestore. Check GCP credentials and Firestore setup.',
         }),
       );
+    }
+  });
+
+  router.get('/oauth-readiness', async (_req: Request, res: Response) => {
+    try {
+      const [providers, slackWorkspaces] = await Promise.all([
+        listProviders(),
+        getSlackWorkspaceCount().catch(() => 0),
+      ]);
+      const report = auditOAuthReadiness({
+        liveProviders: providers,
+        publicDir,
+        uniqueSlackWorkspaces: slackWorkspaces,
+        applicationObjectId: config.entraApplicationObjectId,
+        mpnId: config.entraMpnId,
+        associatedAppIds: config.entraAssociatedAppIds,
+        publisherVerified: config.entraPublisherVerified,
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.status(200).json(report);
+    } catch (err) {
+      console.error('[admin] Failed to build OAuth readiness report:', err);
+      res.status(500).json({ error: 'readiness_failed', message: 'Could not evaluate live Firestore OAuth readiness.' });
     }
   });
 

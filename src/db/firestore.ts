@@ -18,6 +18,7 @@ export const OAUTH_PROVIDERS_COLLECTION = 'oauth_providers';
 export const CLAIM_CODES_COLLECTION = 'claim_codes';
 export const PKCE_VERIFIERS_COLLECTION = 'pkce_verifiers';
 export const PROVIDER_CONNECTIONS_COLLECTION = 'provider_connections';
+export const SLACK_WORKSPACES_COLLECTION = 'slack_workspaces';
 
 let firestoreInstance: Firestore | null = null;
 
@@ -187,6 +188,7 @@ export async function recordProviderInterest(providerId: string): Promise<void> 
 export async function recordProviderConnection(
   providerId: string,
   authType: ProviderAuthType,
+  workspaceHash?: string,
 ): Promise<void> {
   const db = getFirestore();
   const now = Timestamp.now();
@@ -210,7 +212,26 @@ export async function recordProviderConnection(
     { merge: true },
   );
 
+  // Anonymously track unique Slack workspace installs (SHA-256 hash only; zero PII/names)
+  // to verify the Slack App Directory 10+ workspace threshold.
+  if (providerId === 'slack' && workspaceHash) {
+    const wsRef = db.collection(SLACK_WORKSPACES_COLLECTION).doc(workspaceHash);
+    batch.set(
+      wsRef,
+      {
+        lastConnectedAt: now,
+      },
+      { merge: true },
+    );
+  }
+
   await batch.commit();
+}
+
+export async function getSlackWorkspaceCount(): Promise<number> {
+  const db = getFirestore();
+  const snap = await db.collection(SLACK_WORKSPACES_COLLECTION).count().get();
+  return snap.data().count;
 }
 
 export async function getConnectionMetricsSummary(): Promise<ConnectionMetricsSummary> {
@@ -220,16 +241,18 @@ export async function getConnectionMetricsSummary(): Promise<ConnectionMetricsSu
   const sevenDaysAgo = Timestamp.fromMillis(nowMs - 7 * 24 * 60 * 60 * 1000);
   const thirtyDaysAgo = Timestamp.fromMillis(nowMs - 30 * 24 * 60 * 60 * 1000);
 
-  const [totalSnap, last7Snap, last30Snap] = await Promise.all([
+  const [totalSnap, last7Snap, last30Snap, slackUniqueWorkspaces] = await Promise.all([
     col.count().get(),
     col.where('createdAt', '>=', sevenDaysAgo).count().get(),
     col.where('createdAt', '>=', thirtyDaysAgo).count().get(),
+    getSlackWorkspaceCount().catch(() => 0),
   ]);
 
   return {
     totalConnections: totalSnap.data().count,
     last7Days: last7Snap.data().count,
     last30Days: last30Snap.data().count,
+    slackUniqueWorkspaces,
   };
 }
 
