@@ -13,9 +13,9 @@
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/styles.css?v=20261202" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261203" />
   <style>
     .auth-main {
       min-block-size: calc(100dvh - var(--header-height) - 5.5rem);
@@ -39,11 +39,11 @@
       margin-block-end: 1.75rem;
     }
     .auth-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
+      background: var(--stage-bg);
+      border: 1px solid var(--stage-border);
+      border-radius: 26px;
       padding: clamp(1.5rem, 4vw, 2rem);
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--stage-shadow);
       color: var(--ink);
       text-align: start;
     }
@@ -60,8 +60,8 @@
       inline-size: 100%;
       min-block-size: 46px;
       padding: 0.72rem 1rem;
-      border-radius: 12px;
-      border: 1px solid #9a9186;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink);
       font-family: inherit;
@@ -73,7 +73,7 @@
     }
     .auth-oauth-btn:hover:not(:disabled) {
       background: var(--surface-tint);
-      border-color: var(--navy);
+      border-color: rgba(99, 56, 245, 0.3);
       box-shadow: var(--shadow-sm);
     }
     .auth-oauth-btn:disabled {
@@ -113,20 +113,21 @@
       min-block-size: 44px;
       padding: 0.68rem 0.9rem;
       border-radius: var(--radius-sm);
-      border: 1.5px solid #9a9186;
-      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-tint);
       color: var(--ink);
       font-family: inherit;
       font-size: 0.95rem;
-      transition: border-color 140ms ease, box-shadow 140ms ease;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
     }
     .auth-field input::placeholder {
-      color: var(--muted);
+      color: var(--ink-subtle);
     }
     .auth-field input:focus {
       outline: 2px solid var(--violet);
       outline-offset: 1px;
       border-color: var(--violet);
+      background: var(--surface);
     }
     .auth-password-wrap {
       position: relative;
@@ -181,6 +182,14 @@
     }
 
     /* Signed-in Account Dashboard */
+    .eyebrow[hidden],
+    .hero-sub[hidden],
+    .site-nav[hidden],
+    .account-header[hidden],
+    .account-footer-actions[hidden],
+    .auth-outside-danger[hidden] {
+      display: none;
+    }
     .account-header {
       display: flex;
       flex-wrap: wrap;
@@ -221,6 +230,9 @@
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink-soft);
+    }
+    .plan-pill[hidden] {
+      display: none;
     }
     .plan-pill.is-pro {
       background: var(--gold-soft);
@@ -406,6 +418,9 @@
       align-items: center;
       gap: 0.35rem 0.75rem;
     }
+    .sub-detail-row[hidden] {
+      display: none;
+    }
     .sub-detail-label {
       color: var(--muted);
       font-weight: 600;
@@ -417,6 +432,9 @@
     .sub-actions-stack {
       display: grid;
       gap: 0.55rem;
+    }
+    .sub-actions-stack[hidden] {
+      display: none;
     }
     .sub-actions-row {
       display: flex;
@@ -437,15 +455,161 @@
       padding-block-start: 1.1rem;
       border-block-start: 1px solid var(--border);
     }
-    .btn-danger-outline {
-      background: transparent;
-      border: 1px solid #fecdd3;
+    .account-section.is-handoff-only {
+      margin-block-start: 0;
+      padding-block-start: 0;
+      border-block-start: 0;
+      gap: 0.9rem;
+    }
+    .continue-primary-group {
+      display: grid;
+      gap: 0.42rem;
+      text-align: center;
+    }
+    .continue-account-sub {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .auth-outside-danger {
+      margin-block-start: 0.95rem;
+      text-align: center;
+    }
+    .delete-account-text-btn {
+      appearance: none;
+      background: none;
+      border: 0;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--muted);
+      opacity: 0.55;
+      cursor: pointer;
+      transition: opacity 140ms ease, color 140ms ease;
+    }
+    .delete-account-text-btn:hover:not(:disabled),
+    .delete-account-text-btn:focus-visible {
+      opacity: 0.95;
       color: #9f1239;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
-    .btn-danger-outline:hover:not(:disabled) {
-      background: var(--rose-soft);
-      border-color: #fda4af;
+    .delete-account-text-btn:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
     }
+
+    /* Indeterminate button loader (modern-web-guidance: spinner) */
+    @property --arc-start {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @property --arc-end {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @property --progress-dash-animation {
+      syntax: "*";
+      inherits: false;
+      initial-value: , progress-dash 3s ease-in-out infinite;
+    }
+    progress.btn-spinner[hidden] {
+      display: none;
+    }
+    progress.btn-spinner:indeterminate::-webkit-progress-bar,
+    progress.btn-spinner:indeterminate::-webkit-progress-value {
+      display: none;
+      background: none;
+    }
+    progress.btn-spinner:indeterminate::-moz-progress-bar {
+      display: none;
+      background: none;
+    }
+    progress.btn-spinner:indeterminate {
+      --_from: calc(90deg + var(--arc-start, 0deg));
+      --_to: calc(90deg + var(--arc-end, 158deg));
+      --size: 16px;
+      --thickness: 2px;
+      --spinner-color: #ffffff;
+      --track-color: rgba(255, 255, 255, 0.28);
+      --spinner-duration: 1.1s;
+      --_used-spinner-duration: var(--spinner-duration);
+      position: relative;
+      inline-size: var(--size);
+      block-size: var(--size);
+      flex-shrink: 0;
+      border-radius: 50%;
+      appearance: none;
+      background: conic-gradient(
+          from var(--_from),
+          var(--spinner-color) calc(var(--_to) - var(--_from)),
+          transparent 0
+        )
+        var(--track-color);
+      animation:
+        progress-spin var(--_used-spinner-duration) linear infinite
+        var(--progress-dash-animation, );
+    }
+    @supports (background-clip: border-area) {
+      progress.btn-spinner:indeterminate {
+        background-clip: border-area;
+        border: var(--thickness) solid transparent;
+        background-origin: border-box;
+      }
+    }
+    @supports not (background-clip: border-area) {
+      progress.btn-spinner:indeterminate {
+        --clip-boundary: calc(100% - var(--thickness));
+        mask-image: radial-gradient(
+          farthest-side,
+          transparent var(--clip-boundary),
+          black var(--clip-boundary)
+        );
+        border: 0;
+      }
+    }
+    @keyframes progress-spin {
+      to {
+        rotate: 1turn;
+      }
+    }
+    @keyframes progress-dash {
+      from {
+        --arc-start: 0deg;
+        --arc-end: 3deg;
+      }
+      50% {
+        --arc-start: 100deg;
+        --arc-end: 358deg;
+      }
+      to {
+        --arc-start: 360deg;
+        --arc-end: 363deg;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      progress.btn-spinner:indeterminate {
+        --_used-spinner-duration: 6s;
+        --progress-dash-animation: ;
+        --arc-end: 158deg;
+      }
+    }
+    @media (forced-colors: active) {
+      progress.btn-spinner:indeterminate {
+        forced-color-adjust: none;
+        --spinner-color: ButtonText;
+        --track-color: ButtonFace;
+      }
+    }
+
     .btn-danger {
       background: #be123c;
       color: #ffffff;
@@ -561,12 +725,12 @@
 </head>
 <body>
   <header class="site-header" id="site-header">
-    <div class="container header-inner">
+    <div class="header-inner">
       <a href="/" class="brand-lockup" aria-label="helm home">
-        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
         <span class="brand-wordmark-text">helm</span>
       </a>
-      <nav class="site-nav" aria-label="Primary navigation">
+      <nav class="site-nav" id="site-primary-nav" aria-label="Primary navigation">
         <a href="/" class="btn btn-ghost btn-sm">Home</a>
         <a href="/pricing" class="btn btn-secondary btn-sm">Pricing</a>
       </nav>
@@ -576,7 +740,7 @@
   <main class="auth-main">
     <section class="sub-hero auth-section">
       <div class="container auth-shell">
-        <div class="eyebrow">
+        <div class="eyebrow" id="auth-eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
           Helm Account
         </div>
@@ -598,7 +762,7 @@
 
           <!-- Signed-In Account & Subscription Dashboard -->
           <div id="auth-signed-in-panel" style="display:none">
-            <div class="account-header">
+            <div class="account-header" id="account-header">
               <div class="account-identity">
                 <span class="account-identity-label">Signed in as</span>
                 <strong id="signed-in-email"></strong>
@@ -607,8 +771,15 @@
             </div>
 
             <div id="desktop-continue-wrap" class="account-section" hidden>
-              <button type="button" id="continue-desktop-btn" class="btn btn-primary" style="inline-size:100%">
-                Continue to Helm Desktop
+              <div class="continue-primary-group">
+                <button type="button" id="continue-desktop-btn" class="btn btn-primary" style="inline-size:100%">
+                  <progress id="continue-btn-spinner" aria-label="Loading" class="btn-spinner" hidden></progress>
+                  <span id="continue-desktop-btn-label">Continue to Helm Desktop</span>
+                </button>
+                <p id="continue-account-sub" class="continue-account-sub"></p>
+              </div>
+              <button type="button" id="back-to-account-btn" class="btn btn-secondary" style="inline-size:100%">
+                Back to account
               </button>
             </div>
 
@@ -733,10 +904,10 @@
               </div>
             </div>
 
-            <!-- Sign Out & Delete Account -->
-            <div class="account-footer-actions">
+            <!-- Sign Out & Web App -->
+            <div class="account-footer-actions" id="account-footer-actions">
+              <a href="/app" id="open-helm-web-btn" class="btn btn-primary btn-sm">Open Helm Web &rarr;</a>
               <button type="button" id="sign-out-btn" class="btn btn-secondary btn-sm">Sign out</button>
-              <button type="button" id="delete-account-btn" class="btn btn-danger-outline btn-sm">Delete account</button>
             </div>
           </div>
 
@@ -818,6 +989,12 @@
 
           <div id="auth-status" class="auth-status" role="status" aria-live="polite"></div>
         </div>
+
+        <div id="delete-account-outside-wrap" class="auth-outside-danger" hidden>
+          <button type="button" id="delete-account-btn" class="delete-account-text-btn">
+            Delete account
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -843,12 +1020,17 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>&copy; 2026 Helm Productivity.</div>
+      <div>&copy; 2026 Helm Productivity &middot; Offline-ready &amp; local-first.</div>
       <nav class="footer-links" aria-label="Legal links">
         <a href="/">Home</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/contact">Contact Us</a>
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
+    </div>
+    <div class="footer-watermark-wrap" aria-hidden="true">
+      <div class="footer-watermark">helm</div>
     </div>
   </footer>
 
@@ -863,15 +1045,115 @@
     const desktopPortRaw = params.get('desktop_port');
     const desktopPort = desktopPortRaw ? Number.parseInt(desktopPortRaw, 10) : null;
     const desktopState = params.get('state') || '';
+    const desktopCodeChallengeRaw = params.get('code_challenge') || '';
+    const desktopCodeChallengeMethod = params.get('code_challenge_method') || '';
+    const desktopCodeChallenge =
+      /^[A-Za-z0-9_-]{32,256}$/.test(desktopCodeChallengeRaw) &&
+      (!desktopCodeChallengeMethod || desktopCodeChallengeMethod === 'S256')
+        ? desktopCodeChallengeRaw
+        : '';
     const mobileRedirectRaw = params.get('mobile_redirect') || '';
     const explicitRedirect = params.get('redirect') || '';
+    function isSafeStripeOrSameOriginUrl(raw) {
+      if (!raw || typeof raw !== 'string') return false;
+      try {
+        const parsed = new URL(raw, window.location.origin);
+        if (parsed.username || parsed.password) return false;
+        if (parsed.origin === window.location.origin) return true;
+        if (parsed.protocol !== 'https:') return false;
+        return (
+          parsed.hostname === 'checkout.stripe.com' ||
+          parsed.hostname === 'billing.stripe.com' ||
+          parsed.hostname.endsWith('.stripe.com')
+        );
+      } catch {
+        return false;
+      }
+    }
+    function parseSafeRelativeRedirect(raw) {
+      if (!raw || typeof raw !== 'string') return null;
+      const trimmed = raw.trim();
+      if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+        return null;
+      }
+      try {
+        const resolved = new URL(trimmed, window.location.origin);
+        if (resolved.origin !== window.location.origin) {
+          return null;
+        }
+        return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+      } catch {
+        return null;
+      }
+    }
+    const safeExplicitRedirect = parseSafeRelativeRedirect(explicitRedirect);
+    const isWebAppRedirect =
+      safeExplicitRedirect === '/app' ||
+      Boolean(
+        safeExplicitRedirect &&
+          (safeExplicitRedirect.startsWith('/app?') || safeExplicitRedirect.startsWith('/app/')),
+      );
     const isBillingRedirect = params.get('billingredirect') === 'true';
-    const isDesktopFlow = Number.isInteger(desktopPort) && desktopPort >= 1024 && desktopPort <= 65535;
+    const isLocalWebsiteHost =
+      window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const isDesktopFlow =
+      Number.isInteger(desktopPort) &&
+      (isLocalWebsiteHost ? desktopPort >= 1024 && desktopPort <= 65535 : desktopPort === 13791);
+    const HANDOFF_CONFIRMED_STORAGE_KEY = 'helm_handoff_confirmed_v1';
+    let interactiveAuthInitiated = false;
+    function hasSameOriginOrEmptyReferrer() {
+      if (!document.referrer) return true;
+      try {
+        return new URL(document.referrer).origin === window.location.origin;
+      } catch {
+        return false;
+      }
+    }
+    function hasSessionHandoffConfirmation(uid) {
+      if (!uid || !hasSameOriginOrEmptyReferrer()) return false;
+      try {
+        const raw = window.sessionStorage.getItem(HANDOFF_CONFIRMED_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        return (
+          Boolean(parsed) &&
+          parsed.uid === uid &&
+          typeof parsed.ts === 'number' &&
+          Date.now() - parsed.ts < 15 * 60 * 1000
+        );
+      } catch {
+        return false;
+      }
+    }
+    function saveSessionHandoffConfirmation(uid) {
+      if (!uid) return;
+      try {
+        window.sessionStorage.setItem(
+          HANDOFF_CONFIRMED_STORAGE_KEY,
+          JSON.stringify({ uid, ts: Date.now() }),
+        );
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+    function clearSessionHandoffConfirmation() {
+      try {
+        window.sessionStorage.removeItem(HANDOFF_CONFIRMED_STORAGE_KEY);
+      } catch {
+        // Ignore
+      }
+    }
     function parseAllowedMobileRedirect(raw) {
       if (!raw) return null;
       try {
         const parsed = new URL(raw);
         if (parsed.protocol === 'helm:' || parsed.protocol === 'exp:') {
+          if (parsed.username || parsed.password) return null;
+          if (parsed.protocol === 'helm:') {
+            if (parsed.hostname !== 'auth' || parsed.pathname !== '/callback') return null;
+          } else if (parsed.protocol === 'exp:') {
+            if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') return null;
+          }
           return parsed.toString();
         }
       } catch {
@@ -886,14 +1168,24 @@
     const openUpgradeImmediately = params.get('upgrade') === '1' || checkoutCanceled;
 
     const loadingEl = document.getElementById('auth-loading');
+    const siteNav = document.getElementById('site-primary-nav');
+    const eyebrowEl = document.getElementById('auth-eyebrow');
     const formPanel = document.getElementById('auth-form-panel');
     const signedInPanel = document.getElementById('auth-signed-in-panel');
+    const accountHeaderEl = document.getElementById('account-header');
     const signedInEmailEl = document.getElementById('signed-in-email');
     const accountPlanPill = document.getElementById('account-plan-pill');
     const desktopBanner = document.getElementById('desktop-handoff-banner');
     const billingRedirectBanner = document.getElementById('billing-redirect-banner');
     const desktopContinueWrap = document.getElementById('desktop-continue-wrap');
     const continueDesktopBtn = document.getElementById('continue-desktop-btn');
+    const continueBtnSpinner = document.getElementById('continue-btn-spinner');
+    const continueDesktopBtnLabel = document.getElementById('continue-desktop-btn-label');
+    const continueAccountSub = document.getElementById('continue-account-sub');
+    const backToAccountBtn = document.getElementById('back-to-account-btn');
+    const accountFooterActions = document.getElementById('account-footer-actions');
+    const openHelmWebBtn = document.getElementById('open-helm-web-btn');
+    const deleteAccountOutsideWrap = document.getElementById('delete-account-outside-wrap');
     const statusEl = document.getElementById('auth-status');
     const headingEl = document.getElementById('auth-heading');
     const subtitleEl = document.getElementById('auth-subtitle');
@@ -942,9 +1234,16 @@
     const deleteAccountDialog = document.getElementById('delete-account-dialog');
 
     if (isAppHandoffFlow) {
+      if (siteNav) siteNav.hidden = true;
       desktopBanner.style.display = 'block';
-      if (isMobileFlow && continueDesktopBtn) {
-        continueDesktopBtn.textContent = 'Continue to Helm Mobile →';
+      if (isMobileFlow) {
+        desktopBanner.innerHTML =
+          'Signing in for <strong>Helm Mobile</strong>. Once you sign in, you will be returned to the app automatically.';
+        if (continueDesktopBtnLabel) {
+          continueDesktopBtnLabel.textContent = 'Continue to Helm Mobile';
+        }
+      } else if (continueDesktopBtnLabel) {
+        continueDesktopBtnLabel.textContent = 'Continue to Helm Desktop';
       }
     } else if (isBillingRedirect) {
       billingRedirectBanner.style.display = 'block';
@@ -954,7 +1253,10 @@
     let firebaseAuth = null;
     let authModule = null;
     let currentLicense = null;
-    let appHandoffStarted = false;
+    let appHandoffPromise = null;
+    let lastAutoHandoffUid = null;
+    let pendingHandoffCallback = null;
+    let handoffFallbackTimer = null;
     let selectedCurrency = 'USD';
     let selectedInterval = 'annual';
     let pricingCatalog = {
@@ -1017,6 +1319,22 @@
         } else {
           headingEl.textContent = 'Sign in to set up billing';
           emailSubmitBtn.textContent = 'Sign in & Continue to Billing';
+          toggleModeBtn.textContent = 'Need an account? Sign up free';
+          passwordInput.setAttribute('autocomplete', 'current-password');
+        }
+        return;
+      }
+      if (isWebAppRedirect) {
+        subtitleEl.textContent =
+          'Start planning Today right in your browser — no install required. Free accounts save locally in this browser; Helm Pro syncs across Desktop & Mobile.';
+        if (isSignUpMode) {
+          headingEl.textContent = 'Create a free account to open Helm Web';
+          emailSubmitBtn.textContent = 'Create Free Account & Open Helm Web';
+          toggleModeBtn.textContent = 'Already have an account? Sign in';
+          passwordInput.setAttribute('autocomplete', 'new-password');
+        } else {
+          headingEl.textContent = 'Sign in or create a free account to open Helm Web';
+          emailSubmitBtn.textContent = 'Sign in & Open Helm Web';
           toggleModeBtn.textContent = 'Need an account? Sign up free';
           passwordInput.setAttribute('autocomplete', 'current-password');
         }
@@ -1246,68 +1564,140 @@
       }
     }
 
+    function syncOpenWebButtonPriority() {
+      if (!openHelmWebBtn || !desktopContinueWrap) return;
+      const continueVisible = !desktopContinueWrap.hidden;
+      openHelmWebBtn.classList.toggle('btn-secondary', continueVisible);
+      openHelmWebBtn.classList.toggle('btn-primary', !continueVisible);
+    }
+
+    function setContinueLoading(loading) {
+      if (continueBtnSpinner) {
+        continueBtnSpinner.hidden = !loading;
+      }
+      if (continueDesktopBtn) {
+        continueDesktopBtn.disabled = loading;
+        continueDesktopBtn.setAttribute('aria-busy', String(loading));
+      }
+      if (backToAccountBtn) {
+        backToAccountBtn.disabled = loading;
+      }
+    }
+
+    function showHandoffContinueView(user) {
+      const accountLabel = user.email || user.displayName || 'Helm User';
+      document.title = 'Helm Continue — helm';
+      if (siteNav) siteNav.hidden = true;
+      if (eyebrowEl) eyebrowEl.hidden = true;
+      headingEl.textContent = 'Helm Continue';
+      subtitleEl.textContent = '';
+      subtitleEl.hidden = true;
+      desktopBanner.style.display = 'none';
+      formPanel.style.display = 'none';
+      signedInPanel.style.display = 'block';
+      signedInEmailEl.textContent = accountLabel;
+      if (accountHeaderEl) accountHeaderEl.hidden = true;
+      if (accountPlanPill) accountPlanPill.hidden = true;
+      upgradeSection.hidden = true;
+      subscriptionSection.hidden = true;
+      if (accountFooterActions) accountFooterActions.hidden = true;
+      if (deleteAccountOutsideWrap) deleteAccountOutsideWrap.hidden = true;
+      desktopContinueWrap.classList.add('is-handoff-only');
+      desktopContinueWrap.hidden = false;
+      if (continueDesktopBtnLabel) {
+        continueDesktopBtnLabel.textContent = isMobileFlow
+          ? 'Continue to Helm Mobile'
+          : 'Continue to Helm Desktop';
+      }
+      if (continueAccountSub) {
+        continueAccountSub.textContent = `As ${accountLabel}`;
+      }
+      syncOpenWebButtonPriority();
+    }
+
+    function clearHandoffState() {
+      if (handoffFallbackTimer) {
+        clearTimeout(handoffFallbackTimer);
+        handoffFallbackTimer = null;
+      }
+      setContinueLoading(false);
+      pendingHandoffCallback = null;
+      lastAutoHandoffUid = null;
+      appHandoffPromise = null;
+    }
+
+    function navigateToHandoffTarget(targetUrl) {
+      if (isDesktopFlow) {
+        window.location.replace(targetUrl);
+      } else {
+        window.location.href = targetUrl;
+      }
+    }
+
     async function completeAuthHandoff(user) {
       if (isAppHandoffFlow) {
-        if (appHandoffStarted) return;
-        appHandoffStarted = true;
-        desktopContinueWrap.hidden = true;
-        upgradeSection.hidden = true;
-        subscriptionSection.hidden = true;
-        if (accountPlanPill) accountPlanPill.hidden = true;
-      }
+        if (appHandoffPromise) return appHandoffPromise;
 
-      setStatus(
-        isAppHandoffFlow
-          ? isMobileFlow
-            ? 'Signed in! Returning to Helm Mobile...'
-            : 'Signed in! Returning to Helm Desktop...'
-          : 'Finalizing secure sign-in...',
-        'info',
-      );
+        if (handoffFallbackTimer) {
+          clearTimeout(handoffFallbackTimer);
+          handoffFallbackTimer = null;
+        }
+        pendingHandoffCallback = null;
+        showHandoffContinueView(user);
+        setContinueLoading(true);
+        setStatus('');
 
-      try {
-        const idToken = await user.getIdToken(true);
-        const refreshToken = user.refreshToken || '';
-        storeWebSession(idToken, user.email || '');
+        appHandoffPromise = (async () => {
+          try {
+            const idToken = await user.getIdToken(true);
+            const refreshToken = user.refreshToken || '';
+            storeWebSession(idToken, user.email || '');
 
-        if (isAppHandoffFlow) {
-          const res = await fetch('/api/auth/desktop-claim', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${idToken}`,
-            },
-            body: JSON.stringify({
-              idToken,
-              refreshToken,
-              expiresIn: 3600,
-            }),
-          });
-          const data = await res.json();
-          if (!res.ok || !data.claimCode) {
-            throw new Error(data.message || 'Could not hand off sign-in to Helm.');
+            const res = await fetch('/api/auth/desktop-claim', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idToken}`,
+              },
+              body: JSON.stringify({
+                idToken,
+                refreshToken,
+                expiresIn: 3600,
+                ...(desktopCodeChallenge ? { codeChallenge: desktopCodeChallenge } : {}),
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.claimCode) {
+              throw new Error(data.message || 'Could not hand off sign-in to Helm.');
+            }
+
+            const callbackUrl = isDesktopFlow
+              ? new URL(`http://127.0.0.1:${desktopPort}/auth/callback`)
+              : new URL(mobileRedirectUrl);
+            callbackUrl.searchParams.set('claim', data.claimCode);
+            if (desktopState) callbackUrl.searchParams.set('state', desktopState);
+
+            const targetUrl = callbackUrl.toString();
+            pendingHandoffCallback = { url: targetUrl, createdAt: Date.now() };
+            handoffFallbackTimer = setTimeout(() => {
+              setContinueLoading(false);
+            }, 8000);
+            navigateToHandoffTarget(targetUrl);
+          } catch (err) {
+            pendingHandoffCallback = null;
+            setContinueLoading(false);
+            throw err;
+          } finally {
+            appHandoffPromise = null;
           }
+        })();
 
-          const callbackUrl = isDesktopFlow
-            ? new URL(`http://127.0.0.1:${desktopPort}/auth/callback`)
-            : new URL(mobileRedirectUrl);
-          callbackUrl.searchParams.set('claim', data.claimCode);
-          if (desktopState) callbackUrl.searchParams.set('state', desktopState);
-          setStatus(
-            isMobileFlow ? 'Signed in! Returning to Helm Mobile...' : 'Signed in! Returning to Helm Desktop...',
-            'success',
-          );
-          window.location.href = callbackUrl.toString();
-          return;
-        }
-      } catch (err) {
-        if (isAppHandoffFlow) {
-          appHandoffStarted = false;
-          desktopContinueWrap.hidden = false;
-          if (continueDesktopBtn) continueDesktopBtn.disabled = false;
-        }
-        throw err;
+        return appHandoffPromise;
       }
+
+      setStatus('Finalizing secure sign-in...', 'info');
+      const idToken = await user.getIdToken(true);
+      storeWebSession(idToken, user.email || '');
 
       if (isBillingRedirect) {
         setStatus('Signed in! Taking you to billing setup...', 'success');
@@ -1315,9 +1705,9 @@
         return;
       }
 
-      if (explicitRedirect && explicitRedirect.startsWith('/') && !explicitRedirect.startsWith('//')) {
+      if (safeExplicitRedirect) {
         setStatus('Signed in! Redirecting...', 'success');
-        window.location.href = explicitRedirect;
+        window.location.href = safeExplicitRedirect;
         return;
       }
 
@@ -1348,12 +1738,34 @@
         if (!res.ok || !data.url) {
           throw new Error(data.message || 'Could not open Stripe billing portal.');
         }
+        if (!isSafeStripeOrSameOriginUrl(data.url)) {
+          throw new Error('Blocked unexpected billing portal URL.');
+        }
         window.location.href = data.url;
       } catch (err) {
         setStatus(err instanceof Error ? err.message : 'Could not open billing portal.', 'error');
         triggerBtn.disabled = false;
         triggerBtn.textContent = originalLabel;
       }
+    }
+
+    async function triggerAutoHandoff(user) {
+      if (!isAppHandoffFlow) {
+        return completeAuthHandoff(user);
+      }
+      if (appHandoffPromise) {
+        return appHandoffPromise;
+      }
+      showHandoffContinueView(user);
+      if (!interactiveAuthInitiated && !hasSessionHandoffConfirmation(user.uid)) {
+        setContinueLoading(false);
+        return;
+      }
+      if (lastAutoHandoffUid === user.uid) {
+        return;
+      }
+      lastAutoHandoffUid = user.uid;
+      return completeAuthHandoff(user);
     }
 
     async function bootstrap() {
@@ -1379,17 +1791,9 @@
         authModule.onAuthStateChanged(firebaseAuth, async (user) => {
           if (user) {
             if (isAppHandoffFlow) {
-              headingEl.textContent = isMobileFlow ? 'Returning to Helm Mobile' : 'Returning to Helm Desktop';
-              subtitleEl.textContent = 'Completing secure sign-in — you will be returned to the app automatically.';
-              formPanel.style.display = 'none';
-              signedInPanel.style.display = 'block';
-              signedInEmailEl.textContent = user.email || user.displayName || 'Helm User';
-              if (accountPlanPill) accountPlanPill.hidden = true;
-              upgradeSection.hidden = true;
-              subscriptionSection.hidden = true;
-              desktopContinueWrap.hidden = true;
+              showHandoffContinueView(user);
               try {
-                await completeAuthHandoff(user);
+                await triggerAutoHandoff(user);
               } catch (err) {
                 setStatus(err instanceof Error ? err.message : 'Handoff failed. Please try again.', 'error');
               }
@@ -1407,12 +1811,10 @@
               return;
             }
 
-            // If redirected from /pricing with auto_checkout=1 while already signed in, send them right back with a fresh token
+            // If redirected from /pricing with auto_checkout=1 or from /app while already signed in, send them right back with a fresh token
             if (
-              explicitRedirect &&
-              explicitRedirect.startsWith('/') &&
-              !explicitRedirect.startsWith('//') &&
-              explicitRedirect.includes('auto_checkout=1')
+              safeExplicitRedirect &&
+              (safeExplicitRedirect.includes('auto_checkout=1') || isWebAppRedirect)
             ) {
               try {
                 const freshToken = await user.getIdToken();
@@ -1420,25 +1822,43 @@
               } catch {
                 // Continue redirect
               }
-              window.location.href = explicitRedirect;
+              window.location.href = safeExplicitRedirect;
               return;
             }
 
+            document.title = 'Account — helm';
+            if (siteNav) siteNav.hidden = false;
+            if (eyebrowEl) eyebrowEl.hidden = false;
             headingEl.textContent = 'Your Helm Account';
+            subtitleEl.hidden = false;
             subtitleEl.textContent = 'Manage your Helm Pro subscription, billing cycle, and payment details.';
             formPanel.style.display = 'none';
             signedInPanel.style.display = 'block';
+            if (accountHeaderEl) accountHeaderEl.hidden = false;
             signedInEmailEl.textContent = user.email || user.displayName || 'Helm User';
             if (accountPlanPill) accountPlanPill.hidden = false;
+            desktopContinueWrap.classList.remove('is-handoff-only');
             desktopContinueWrap.hidden = true;
+            if (accountFooterActions) accountFooterActions.hidden = false;
+            if (deleteAccountOutsideWrap) deleteAccountOutsideWrap.hidden = false;
+            syncOpenWebButtonPriority();
 
             if (checkoutCanceled) {
               setStatus('Checkout was canceled. You can choose a plan anytime below.', 'info');
             }
             await loadAccountProfile(user);
           } else {
-            appHandoffStarted = false;
+            clearHandoffState();
             clearStoredWebSession();
+            if (eyebrowEl) eyebrowEl.hidden = false;
+            subtitleEl.hidden = false;
+            if (isAppHandoffFlow) {
+              desktopBanner.style.display = 'block';
+              if (siteNav) siteNav.hidden = true;
+            } else if (siteNav) {
+              siteNav.hidden = false;
+            }
+            if (deleteAccountOutsideWrap) deleteAccountOutsideWrap.hidden = true;
             signedInPanel.style.display = 'none';
             formPanel.style.display = 'block';
             updateSignedOutModeUI();
@@ -1504,6 +1924,9 @@
         const data = await res.json();
         if (!res.ok || !data.url) {
           throw new Error(data.message || 'Could not start Stripe Checkout.');
+        }
+        if (!isSafeStripeOrSameOriginUrl(data.url)) {
+          throw new Error('Blocked unexpected checkout redirect URL.');
         }
         window.location.href = data.url;
       } catch (err) {
@@ -1572,17 +1995,35 @@
 
     continueDesktopBtn?.addEventListener('click', async () => {
       if (!firebaseAuth?.currentUser) return;
-      continueDesktopBtn.disabled = true;
+      saveSessionHandoffConfirmation(firebaseAuth.currentUser.uid);
+      setStatus('');
+      setContinueLoading(true);
+      if (pendingHandoffCallback && Date.now() - pendingHandoffCallback.createdAt < 45_000) {
+        if (handoffFallbackTimer) clearTimeout(handoffFallbackTimer);
+        handoffFallbackTimer = setTimeout(() => {
+          setContinueLoading(false);
+        }, 8000);
+        navigateToHandoffTarget(pendingHandoffCallback.url);
+        return;
+      }
       try {
         await completeAuthHandoff(firebaseAuth.currentUser);
       } catch (err) {
         setStatus(err instanceof Error ? err.message : 'Handoff failed.', 'error');
-        continueDesktopBtn.disabled = false;
+        setContinueLoading(false);
       }
+    });
+
+    backToAccountBtn?.addEventListener('click', () => {
+      clearHandoffState();
+      window.location.href = '/login';
     });
 
     signOutBtn?.addEventListener('click', async () => {
       if (!firebaseAuth || !authModule) return;
+      interactiveAuthInitiated = false;
+      clearSessionHandoffConfirmation();
+      clearHandoffState();
       await authModule.signOut(firebaseAuth);
       clearStoredWebSession();
       setStatus('Signed out.', 'info');
@@ -1662,9 +2103,12 @@
         const provider = new authModule.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         const cred = await authModule.signInWithPopup(firebaseAuth, provider);
-        await completeAuthHandoff(cred.user);
+        interactiveAuthInitiated = true;
+        saveSessionHandoffConfirmation(cred.user.uid);
+        await triggerAutoHandoff(cred.user);
       } catch (err) {
         setStatus(err instanceof Error ? err.message : 'Google sign-in failed.', 'error');
+      } finally {
         googleBtn.disabled = false;
       }
     });
@@ -1677,9 +2121,12 @@
         provider.addScope('email');
         provider.addScope('name');
         const cred = await authModule.signInWithPopup(firebaseAuth, provider);
-        await completeAuthHandoff(cred.user);
+        interactiveAuthInitiated = true;
+        saveSessionHandoffConfirmation(cred.user.uid);
+        await triggerAutoHandoff(cred.user);
       } catch (err) {
         setStatus(err instanceof Error ? err.message : 'Apple sign-in failed.', 'error');
+      } finally {
         appleBtn.disabled = false;
       }
     });
@@ -1695,9 +2142,12 @@
         const cred = isSignUpMode
           ? await authModule.createUserWithEmailAndPassword(firebaseAuth, email, password)
           : await authModule.signInWithEmailAndPassword(firebaseAuth, email, password);
-        await completeAuthHandoff(cred.user);
+        interactiveAuthInitiated = true;
+        saveSessionHandoffConfirmation(cred.user.uid);
+        await triggerAutoHandoff(cred.user);
       } catch (err) {
         setStatus(err instanceof Error ? err.message : 'Authentication failed.', 'error');
+      } finally {
         emailSubmitBtn.disabled = false;
       }
     });

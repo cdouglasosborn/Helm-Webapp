@@ -3,21 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Request, type Response } from 'express';
 import { config } from '../config.js';
+import { BoundedSlidingWindow } from '../middleware/rateLimit.js';
 
 const EMAIL_LINK_RATE_WINDOW_MS = 10 * 60 * 1000;
 const EMAIL_LINK_RATE_MAX = 5;
-const emailLinkHits = new Map<string, number[]>();
+const emailLinkWindow = new BoundedSlidingWindow(EMAIL_LINK_RATE_WINDOW_MS, EMAIL_LINK_RATE_MAX);
 
 function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (emailLinkHits.get(ip) ?? []).filter((ts) => now - ts < EMAIL_LINK_RATE_WINDOW_MS);
-  if (recent.length >= EMAIL_LINK_RATE_MAX) {
-    emailLinkHits.set(ip, recent);
-    return true;
-  }
-  recent.push(now);
-  emailLinkHits.set(ip, recent);
-  return false;
+  return emailLinkWindow.consume(ip).limited;
 }
 
 function isValidEmail(value: string): boolean {

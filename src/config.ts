@@ -40,6 +40,9 @@ export interface AppConfig {
   oauthTokenEncryptionKey: string;
   resendApiKey: string;
   emailFrom: string;
+  contactRecipientEmail: string;
+  hcaptchaSiteKey: string;
+  hcaptchaSecretKey: string;
   enableRestrictedGoogleScopes: boolean;
   entraAssociatedAppIds: string[];
   entraApplicationObjectId: string;
@@ -115,6 +118,9 @@ export function resolveDefaultCallbackPort(
   }
   return parsePort(rawPort, PROD_OAUTH_CALLBACK_PORT);
 }
+
+export const HCAPTCHA_DEV_TEST_SITE_KEY = '10000000-ffff-ffff-ffff-000000000001';
+export const HCAPTCHA_DEV_TEST_SECRET_KEY = '0x0000000000000000000000000000000000000000';
 
 export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const usdStripeMonthly =
@@ -207,6 +213,13 @@ export function buildAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig 
     oauthTokenEncryptionKey: env.OAUTH_TOKEN_ENCRYPTION_KEY ?? '',
     resendApiKey: env.RESEND_API_KEY ?? '',
     emailFrom: env.EMAIL_FROM ?? 'Captain Pip at Helm <hello@helmplanner.com>',
+    contactRecipientEmail: (env.CONTACT_TO_EMAIL ?? 'hello@helmplanner.com').trim(),
+    hcaptchaSiteKey:
+      (env.HCAPTCHA_SITE_KEY ?? '').trim() ||
+      (resolvedIsProd ? '' : HCAPTCHA_DEV_TEST_SITE_KEY),
+    hcaptchaSecretKey:
+      (env.HCAPTCHA_SECRET_KEY ?? '').trim() ||
+      (resolvedIsProd ? '' : HCAPTCHA_DEV_TEST_SECRET_KEY),
     enableRestrictedGoogleScopes:
       env.ENABLE_RESTRICTED_GOOGLE_SCOPES?.trim().toLowerCase() === 'true',
     entraAssociatedAppIds: (env.ENTRA_ASSOCIATED_APP_IDS ?? '')

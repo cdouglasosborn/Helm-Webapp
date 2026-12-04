@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Contact Us — helm</title>
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://www.helmplanner.com/contact" />
+  <meta name="description"
+    content="Get in touch with the Helm team for product questions, desktop or integration support, billing & Founding Member help, or feedback." />
+  <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+  </noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261203" />
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+</head>
+
+<body>
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a href="/" class="brand-lockup" aria-label="helm home">
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
+        <span class="brand-wordmark-text">helm</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle"
+          aria-controls="site-menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="/#why-helm">Why Helm</a></li>
+          <li><a href="/#meet-pip">Meet Pip</a></li>
+          <li class="nav-dropdown">
+            <button class="dropdown-trigger" type="button" aria-expanded="false" aria-controls="integrations-submenu"
+              popovertarget="integrations-submenu">
+              <span>Integrations</span>
+              <svg class="chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <ul id="integrations-submenu" class="dropdown-list">
+              <li><a href="/integrations/google-calendar"><span>Google Calendar</span><span
+                    class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/linear"><span>Linear</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/slack"><span>Slack</span><span class="nav-pill">Focus Sync</span></a></li>
+              <li><a href="/integrations/notion"><span>Notion</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/todoist"><span>Todoist</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/gmail"><span>Gmail</span><span class="nav-pill">Inbox</span></a></li>
+              <li><a href="/integrations/jira"><span>Jira</span><span class="nav-pill">2-Way</span></a></li>
+              <li><a href="/integrations/zapier"><span>Zapier</span><span class="nav-pill">Webhooks</span></a></li>
+              <li class="dropdown-divider"><a href="/integrations" class="dropdown-all">Browse all 37 integrations
+                  &rarr;</a></li>
+            </ul>
+          </li>
+          <li><a href="/pricing">Pricing</a></li>
+          <li><a href="/contact" aria-current="page">Contact Us</a></li>
+          <li class="nav-login-item"><a href="/login" class="btn btn-secondary btn-sm">Login</a></li>
+          <li class="nav-cta-item"><a href="/#download" class="btn btn-primary btn-sm">Download</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="sub-hero contact-hero">
+      <div class="container">
+        <span class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Contact Us</span>
+        <h1 class="editorial-display" id="contact-form-heading">How can we <span class="text-gold-fade">help?</span></h1>
+        <p class="hero-sub">
+          Questions about Helm Desktop, integrations, billing, or the Founding Member offer? Send us a note below and we&rsquo;ll reply directly to your inbox.
+        </p>
+      </div>
+    </section>
+
+    <section class="section contact-section">
+      <div class="container">
+        <div class="contact-card">
+          <div id="contact-sent-banner" class="contact-sent-banner" role="status" hidden>
+            <span data-pip-slot="contact-pip" data-pip-mood="celebrate" data-pip-size="52"></span>
+            <div>
+              <strong>Message received!</strong>
+              <p id="contact-sent-detail">Thanks for reaching out. We&rsquo;ll get back to you shortly.</p>
+            </div>
+          </div>
+
+          <form id="contact-form" class="contact-form" action="/api/contact" method="POST"
+            aria-labelledby="contact-form-heading" novalidate>
+            <!-- Honeypot field hidden from human users and assistive technologies -->
+            <div class="sr-only" aria-hidden="true">
+              <label for="contact-website">Website</label>
+              <input type="text" id="contact-website" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="contact-field">
+              <label for="contact-name">Full name <span class="required-mark" aria-hidden="true">*</span></label>
+              <input type="text" id="contact-name" name="name" autocomplete="name" maxlength="120" enterkeyhint="next"
+                required aria-invalid="false" data-error="contact-name-error" />
+              <div id="contact-name-error" class="field-error">
+                <span role="img" aria-label="Error">&#9888;</span> Please enter your name so we know how to address you.
+              </div>
+            </div>
+
+            <div class="contact-field">
+              <label for="contact-email">Email address <span class="required-mark" aria-hidden="true">*</span></label>
+              <span id="contact-email-hint" class="field-hint">We only use this to reply to your message. Format:
+                you@example.com</span>
+              <input type="email" id="contact-email" name="email" autocomplete="email" autocorrect="off"
+                autocapitalize="none" spellcheck="false" maxlength="254" enterkeyhint="next" required
+                aria-describedby="contact-email-hint" aria-invalid="false" data-error="contact-email-error" />
+              <div id="contact-email-error" class="field-error">
+                <span role="img" aria-label="Error">&#9888;</span> Enter an email address in the format
+                you@example.com.
+              </div>
+            </div>
+
+            <div class="contact-field">
+              <label for="contact-topic">What is this about?</label>
+              <select id="contact-topic" name="topic" aria-invalid="false">
+                <option value="general">Product &amp; General Question</option>
+                <option value="support">Technical &amp; Desktop Support</option>
+                <option value="integrations">Integrations &amp; OAuth Sync</option>
+                <option value="billing">Billing, Trials &amp; Founding Member</option>
+                <option value="feedback">Feature Request or Story</option>
+                <option value="privacy">Privacy &amp; Data Inquiry</option>
+              </select>
+            </div>
+
+            <div class="contact-field">
+              <label for="contact-message">Message <span class="required-mark" aria-hidden="true">*</span></label>
+              <span id="contact-message-hint" class="field-hint">Include any helpful context (such as macOS/Windows/Linux
+                or the integration you&rsquo;re connecting). At least 10 characters.</span>
+              <textarea id="contact-message" name="message" rows="5" minlength="10" maxlength="5000" required
+                aria-describedby="contact-message-hint" aria-invalid="false"
+                data-error="contact-message-error"></textarea>
+              <div id="contact-message-error" class="field-error">
+                <span role="img" aria-label="Error">&#9888;</span> Please enter a message of at least 10 characters.
+              </div>
+            </div>
+
+            <div class="contact-captcha-group">
+              <div class="h-captcha" id="contact-hcaptcha" data-sitekey="__HCAPTCHA_SITE_KEY__"></div>
+              <div id="contact-captcha-error" class="field-error contact-captcha-error" hidden>
+                <span role="img" aria-label="Error">&#9888;</span> Please complete the hCaptcha verification challenge
+                above before sending.
+              </div>
+            </div>
+
+            <div class="contact-actions">
+              <button type="submit" id="contact-submit-btn" class="btn btn-primary">
+                Send Message
+              </button>
+              <p id="contact-form-status" class="dialog-status" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+
+          <footer class="contact-card-links">
+            <span>Looking for quick self-serve answers?</span>
+            <div class="contact-quick-links">
+              <a href="/support.html">Integration &amp; OAuth Guide</a>
+              <span aria-hidden="true">&middot;</span>
+              <a href="/billing">Manage Subscription</a>
+              <span aria-hidden="true">&middot;</span>
+              <a href="/pricing">Pricing &amp; Founding Offer</a>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid footer-grid-5">
+      <div class="footer-brand">
+        <a href="/" class="brand-lockup sm" aria-label="helm home">
+          <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="24" height="24" />
+          <span class="brand-wordmark-text">helm</span>
+        </a>
+        <p class="footer-tagline">
+          Plan your workday and protect your personal time across desktop, web, and mobile.
+        </p>
+      </div>
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="/#why-helm">Why Helm</a></li>
+          <li><a href="/#meet-pip">Meet Pip</a></li>
+          <li><a href="/pricing">Pricing &amp; 30-Day Trial</a></li>
+          <li><a href="/#download">Download</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Integrations</h3>
+        <ul>
+          <li><a href="/integrations/google-calendar">Google Calendar</a></li>
+          <li><a href="/integrations/linear">Linear</a></li>
+          <li><a href="/integrations/slack">Slack</a></li>
+          <li><a href="/integrations/notion">Notion</a></li>
+          <li><a href="/integrations">All 37 Integrations</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Compare</h3>
+        <ul>
+          <li><a href="/compare">All Comparisons</a></li>
+          <li><a href="/compare/sunsama">Helm vs. Sunsama</a></li>
+          <li><a href="/compare/akiflow">Helm vs. Akiflow</a></li>
+          <li><a href="/compare/motion">Helm vs. Motion</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Trust &amp; Legal</h3>
+        <ul>
+          <li><a href="/contact" aria-current="page">Contact Us</a></li>
+          <li><a href="/support.html">Support Guide</a></li>
+          <li><a href="/privacy.html">Privacy Policy</a></li>
+          <li><a href="/terms.html">Terms of Service</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 Helm Productivity &middot; Offline-ready &amp; local-first by default.</span>
+      <span>Get more done. Enjoy your evenings.</span>
+    </div>
+    <div class="footer-watermark-wrap" aria-hidden="true">
+      <div class="footer-watermark">helm</div>
+    </div>
+  </footer>
+
+  <script type="module" src="/site.js?v=20261203" fetchpriority="low"></script>
+</body>
+
+</html>

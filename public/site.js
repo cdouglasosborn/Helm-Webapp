@@ -1,10 +1,3 @@
-// Progressive enhancement for Helm Website:
-// 1. Responsive Navbar (modern-web-guidance: navbar)
-// 2. Interactive Hero Showcase Tabs + live Rapid-Add & Mini HUD animation (modern-web-guidance: tabs)
-// 3. Scroll-driven animation fallback (modern-web-guidance: scroll-entry-exit-effects)
-// 4. Integrations live search & category filter
-// 5. Pricing page Monthly/Annual toggle + Stripe Checkout
-
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
   import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
 }
@@ -191,118 +184,34 @@ function buildPipSvg(mood = 'happy', size = 64) {
 
   let eyesMarkup = '';
   if (isSleep) {
-    eyesMarkup = `
-      <path d="M21.5 34 Q24.5 36.5 27.5 34" stroke="#2D1A0E" stroke-width="2.4" stroke-linecap="round" />
-      <path d="M36.5 34 Q39.5 36.5 42.5 34" stroke="#2D1A0E" stroke-width="2.4" stroke-linecap="round" />
-    `;
+    eyesMarkup = '<path d="M21.5 34 Q24.5 36.5 27.5 34" stroke="#2D1A0E" stroke-width="2.4" stroke-linecap="round"/><path d="M36.5 34 Q39.5 36.5 42.5 34" stroke="#2D1A0E" stroke-width="2.4" stroke-linecap="round"/>';
   } else if (isCelebrate) {
-    eyesMarkup = `
-      <path d="M21.5 34.5 Q24.5 30.8 27.5 34.5" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round" />
-      <path d="M36.5 34.5 Q39.5 30.8 42.5 34.5" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round" />
-    `;
+    eyesMarkup = '<path d="M21.5 34.5 Q24.5 30.8 27.5 34.5" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round"/><path d="M36.5 34.5 Q39.5 30.8 42.5 34.5" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round"/>';
   } else if (isWink) {
-    eyesMarkup = `
-      <path d="M21.5 34.2 Q24.5 31.2 27.5 34.2" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round" />
-      <circle cx="39.5" cy="33.5" r="3.5" fill="#2D1A0E" />
-      <circle cx="40.7" cy="32.2" r="1.25" fill="#FFFFFF" />
-      <circle cx="38.4" cy="34.7" r="0.6" fill="#FFFFFF" />
-    `;
+    eyesMarkup = '<path d="M21.5 34.2 Q24.5 31.2 27.5 34.2" stroke="#2D1A0E" stroke-width="2.5" stroke-linecap="round"/><circle cx="39.5" cy="33.5" r="3.5" fill="#2D1A0E"/><circle cx="40.7" cy="32.2" r="1.25" fill="#FFFFFF"/><circle cx="38.4" cy="34.7" r="0.6" fill="#FFFFFF"/>';
   } else {
-    eyesMarkup = `
-      <circle cx="24.5" cy="33.5" r="3.6" fill="#FFFFFF" />
-      <circle cx="39.5" cy="33.5" r="3.6" fill="#FFFFFF" />
-      <circle cx="${24.5 + px}" cy="${33.5 + py}" r="2.7" fill="#2D1A0E" />
-      <circle cx="${39.5 + px}" cy="${33.5 + py}" r="2.7" fill="#2D1A0E" />
-      <circle cx="${25.5 + px}" cy="${32.3 + py}" r="1.05" fill="#FFFFFF" />
-      <circle cx="${40.5 + px}" cy="${32.3 + py}" r="1.05" fill="#FFFFFF" />
-    `;
+    eyesMarkup = `<circle cx="24.5" cy="33.5" r="3.6" fill="#FFFFFF"/><circle cx="39.5" cy="33.5" r="3.6" fill="#FFFFFF"/><circle cx="${24.5 + px}" cy="${33.5 + py}" r="2.7" fill="#2D1A0E"/><circle cx="${39.5 + px}" cy="${33.5 + py}" r="2.7" fill="#2D1A0E"/><circle cx="${25.5 + px}" cy="${32.3 + py}" r="1.05" fill="#FFFFFF"/><circle cx="${40.5 + px}" cy="${32.3 + py}" r="1.05" fill="#FFFFFF"/>`;
   }
 
-  let browsMarkup = '';
-  if (isSad) {
-    browsMarkup = `
-      <path d="M21 30.2 Q24.5 27.6 27.8 28.9" stroke="#6B3E16" stroke-width="2" stroke-linecap="round" />
-      <path d="M43 30.2 Q39.5 27.6 36.2 28.9" stroke="#6B3E16" stroke-width="2" stroke-linecap="round" />
-      <path d="M21.2 38.2 C20.2 39.8, 20.6 41.2, 21.6 41.2 C22.6 41.2, 23 39.8, 22 38.2 Z" fill="#60A5FA" />
-    `;
-  } else if (isCurious) {
-    browsMarkup = `<path d="M36.5 27.8 Q39.8 26 43 28" stroke="#78441E" stroke-width="1.7" stroke-linecap="round" />`;
-  }
+  const browsMarkup = isSad
+    ? '<path d="M21 30.2 Q24.5 27.6 27.8 28.9" stroke="#6B3E16" stroke-width="2" stroke-linecap="round"/><path d="M43 30.2 Q39.5 27.6 36.2 28.9" stroke="#6B3E16" stroke-width="2" stroke-linecap="round"/><path d="M21.2 38.2 C20.2 39.8,20.6 41.2,21.6 41.2 C22.6 41.2,23 39.8,22 38.2 Z" fill="#60A5FA"/>'
+    : isCurious
+      ? '<path d="M36.5 27.8 Q39.8 26 43 28" stroke="#78441E" stroke-width="1.7" stroke-linecap="round"/>'
+      : '';
 
-  let mouthMarkup = '';
-  if (isSad) {
-    mouthMarkup = `<path d="M27.6 46.2 Q32 42.8 36.4 46.2" stroke="#2D1A0E" stroke-width="1.9" stroke-linecap="round" />`;
-  } else if (isBark) {
-    mouthMarkup = `
-      <path d="M27.2 43.2 Q32 49.5 36.8 43.2 Z" fill="#991B1B" stroke="#2D1A0E" stroke-width="1.5" stroke-linejoin="round" />
-      <ellipse cx="32" cy="46.4" rx="2.2" ry="1.3" fill="#FB7185" />
-    `;
-  } else {
-    mouthMarkup = `
-      <path d="M32 41.8 V44.2" stroke="#2D1A0E" stroke-width="1.5" stroke-linecap="round" />
-      <path d="M27.6 43.8 Q30 46.2 32 44.2 Q34 46.2 36.4 43.8" stroke="#2D1A0E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-      ${isHappy ? '<path d="M30 45.2 C30 48.2, 34 48.2, 34 45.2 Z" fill="#FB7185" />' : ''}
-    `;
-  }
+  const mouthMarkup = isSad
+    ? '<path d="M27.6 46.2 Q32 42.8 36.4 46.2" stroke="#2D1A0E" stroke-width="1.9" stroke-linecap="round"/>'
+    : isBark
+      ? '<path d="M27.2 43.2 Q32 49.5 36.8 43.2 Z" fill="#991B1B" stroke="#2D1A0E" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="32" cy="46.4" rx="2.2" ry="1.3" fill="#FB7185"/>'
+      : `<path d="M32 41.8 V44.2" stroke="#2D1A0E" stroke-width="1.5" stroke-linecap="round"/><path d="M27.6 43.8 Q30 46.2 32 44.2 Q34 46.2 36.4 43.8" stroke="#2D1A0E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${isHappy ? '<path d="M30 45.2 C30 48.2,34 48.2,34 45.2 Z" fill="#FB7185"/>' : ''}`;
 
   let overlayMarkup = '';
-  if (isFocus) {
-    overlayMarkup += `
-      <rect x="12.5" y="29" width="4.5" height="9.5" rx="2.2" fill="#6d28d9" />
-      <rect x="47" y="29" width="4.5" height="9.5" rx="2.2" fill="#6d28d9" />
-    `;
-  }
-  if (isCelebrate || isWink) {
-    overlayMarkup += `<path d="M52 13 L53.2 16 L56.2 17.2 L53.2 18.4 L52 21.4 L50.8 18.4 L47.8 17.2 L50.8 16 Z" fill="#10B981" />`;
-  }
-  if (isBark) {
-    overlayMarkup += `
-      <g stroke="#0284C7" stroke-width="1.9" stroke-linecap="round">
-        <path d="M51 35 Q54 37.5 51 40" />
-        <path d="M54.5 32.5 Q59 37.5 54.5 42.5" opacity="0.7" />
-      </g>
-    `;
-  }
-  if (isSleep) {
-    overlayMarkup += `<path d="M48 13 H55 L48.5 20 H55.5" stroke="#6366F1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />`;
-  }
+  if (isFocus) overlayMarkup += '<rect x="12.5" y="29" width="4.5" height="9.5" rx="2.2" fill="#6d28d9"/><rect x="47" y="29" width="4.5" height="9.5" rx="2.2" fill="#6d28d9"/>';
+  if (isCelebrate || isWink) overlayMarkup += '<path d="M52 13 L53.2 16 L56.2 17.2 L53.2 18.4 L52 21.4 L50.8 18.4 L47.8 17.2 L50.8 16 Z" fill="#10B981"/>';
+  if (isBark) overlayMarkup += '<g stroke="#0284C7" stroke-width="1.9" stroke-linecap="round"><path d="M51 35 Q54 37.5 51 40"/><path d="M54.5 32.5 Q59 37.5 54.5 42.5" opacity="0.7"/></g>';
+  if (isSleep) overlayMarkup += '<path d="M48 13 H55 L48.5 20 H55.5" stroke="#6366F1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>';
 
-  return `
-    <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true" class="${animClass}" style="display:block;flex-shrink:0;overflow:visible">
-      <circle cx="32" cy="34" r="28" fill="${bgFill}" />
-      <path d="M18 55 C21 48, 43 48, 46 55 C42 59, 22 59, 18 55 Z" fill="#E5A847" />
-      <path d="M23 52 Q32 56 41 52" stroke="#1E3A8A" stroke-width="3.2" stroke-linecap="round" />
-      <circle cx="32" cy="55.2" r="2.2" fill="#FBBF24" stroke="#B45309" stroke-width="0.8" />
-      <g class="helm-pip-head-group">
-        <path d="M17 28 C10 30, 8 42, 13 47 C16 50, 20 46, 20 39 Z" fill="#D99436" stroke="#B4721E" stroke-width="1.2" stroke-linejoin="round" class="helm-pip-ear-left" />
-        <path d="M47 28 C54 30, 56 42, 51 47 C48 50, 44 46, 44 39 Z" fill="#D99436" stroke="#B4721E" stroke-width="1.2" stroke-linejoin="round" class="helm-pip-ear-right" />
-        <path d="M16 34 C16 22, 23 18, 32 18 C41 18, 48 22, 48 34 C48 45, 42 51, 32 51 C22 51, 16 45, 16 34 Z" fill="#F6C36B" stroke="#D99436" stroke-width="1.2" />
-        <ellipse cx="25" cy="27.5" rx="3.2" ry="1.8" fill="#FFE8BC" opacity="0.9" />
-        <ellipse cx="39" cy="27.5" rx="3.2" ry="1.8" fill="#FFE8BC" opacity="0.9" />
-        <ellipse cx="32" cy="41.2" rx="9.8" ry="7.4" fill="#FFF3DC" />
-        <ellipse cx="32" cy="40.5" rx="8.6" ry="6.2" fill="#FFF8EB" />
-        <ellipse cx="20.5" cy="39.5" rx="2.6" ry="1.6" fill="#FB7185" opacity="${isHappy ? '0.6' : '0.35'}" />
-        <ellipse cx="43.5" cy="39.5" rx="2.6" ry="1.6" fill="#FB7185" opacity="${isHappy ? '0.6' : '0.35'}" />
-        <g>${eyesMarkup}</g>
-        ${browsMarkup}
-        <g class="helm-pip-nose-twitch">
-          <path d="M28.2 38.4 C28.2 36.8, 35.8 36.8, 35.8 38.4 C35.8 40.4, 33.6 41.8, 32 41.8 C30.4 41.8, 28.2 40.4, 28.2 38.4 Z" fill="#2D1A0E" />
-          <ellipse cx="30.6" cy="38.2" rx="1.2" ry="0.65" fill="#FFFFFF" opacity="0.5" />
-        </g>
-        ${mouthMarkup}
-        <g class="helm-pip-hat">
-          <path d="M15 20.5 C15 11.5, 22.5 8, 32 8 C41.5 8, 49 11.5, 49 20.5 L45 23.5 L19 23.5 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" stroke-linejoin="round" />
-          <path d="M21 12.2 Q32 9.5 43 12.2" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round" />
-          <rect x="18.5" y="19.5" width="27" height="4.8" rx="1.6" fill="#1E293B" />
-          <line x1="19.5" y1="22.8" x2="44.5" y2="22.8" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round" />
-          <path d="M18 23.8 C22 27.6, 42 27.6, 46 23.8 C42 25.2, 22 25.2, 18 23.8 Z" fill="#0F172A" />
-          <circle cx="32" cy="15.2" r="3.4" fill="#1E293B" />
-          <path d="M32 13 V17.2 M30.2 14.5 H33.8 M30.1 16.2 Q32 18 33.9 16.2" stroke="#FBBF24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
-        </g>
-      </g>
-      ${overlayMarkup}
-    </svg>
-  `;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true" class="${animClass}" style="display:block;flex-shrink:0;overflow:visible"><circle cx="32" cy="34" r="28" fill="${bgFill}"/><path d="M18 55 C21 48,43 48,46 55 C42 59,22 59,18 55 Z" fill="#E5A847"/><path d="M23 52 Q32 56 41 52" stroke="#1E3A8A" stroke-width="3.2" stroke-linecap="round"/><circle cx="32" cy="55.2" r="2.2" fill="#FBBF24" stroke="#B45309" stroke-width="0.8"/><g class="helm-pip-head-group"><path d="M17 28 C10 30,8 42,13 47 C16 50,20 46,20 39 Z" fill="#D99436" stroke="#B4721E" stroke-width="1.2" stroke-linejoin="round" class="helm-pip-ear-left"/><path d="M47 28 C54 30,56 42,51 47 C48 50,44 46,44 39 Z" fill="#D99436" stroke="#B4721E" stroke-width="1.2" stroke-linejoin="round" class="helm-pip-ear-right"/><path d="M16 34 C16 22,23 18,32 18 C41 18,48 22,48 34 C48 45,42 51,32 51 C22 51,16 45,16 34 Z" fill="#F6C36B" stroke="#D99436" stroke-width="1.2"/><ellipse cx="25" cy="27.5" rx="3.2" ry="1.8" fill="#FFE8BC" opacity="0.9"/><ellipse cx="39" cy="27.5" rx="3.2" ry="1.8" fill="#FFE8BC" opacity="0.9"/><ellipse cx="32" cy="41.2" rx="9.8" ry="7.4" fill="#FFF3DC"/><ellipse cx="32" cy="40.5" rx="8.6" ry="6.2" fill="#FFF8EB"/><ellipse cx="20.5" cy="39.5" rx="2.6" ry="1.6" fill="#FB7185" opacity="${isHappy ? '0.6' : '0.35'}"/><ellipse cx="43.5" cy="39.5" rx="2.6" ry="1.6" fill="#FB7185" opacity="${isHappy ? '0.6' : '0.35'}"/><g>${eyesMarkup}</g>${browsMarkup}<g class="helm-pip-nose-twitch"><path d="M28.2 38.4 C28.2 36.8,35.8 36.8,35.8 38.4 C35.8 40.4,33.6 41.8,32 41.8 C30.4 41.8,28.2 40.4,28.2 38.4 Z" fill="#2D1A0E"/><ellipse cx="30.6" cy="38.2" rx="1.2" ry="0.65" fill="#FFFFFF" opacity="0.5"/></g>${mouthMarkup}<g class="helm-pip-hat"><path d="M15 20.5 C15 11.5,22.5 8,32 8 C41.5 8,49 11.5,49 20.5 L45 23.5 L19 23.5 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" stroke-linejoin="round"/><path d="M21 12.2 Q32 9.5 43 12.2" stroke="#F1F5F9" stroke-width="2" stroke-linecap="round"/><rect x="18.5" y="19.5" width="27" height="4.8" rx="1.6" fill="#1E293B"/><line x1="19.5" y1="22.8" x2="44.5" y2="22.8" stroke="#F59E0B" stroke-width="1.5" stroke-linecap="round"/><path d="M18 23.8 C22 27.6,42 27.6,46 23.8 C42 25.2,22 25.2,18 23.8 Z" fill="#0F172A"/><circle cx="32" cy="15.2" r="3.4" fill="#1E293B"/><path d="M32 13 V17.2 M30.2 14.5 H33.8 M30.1 16.2 Q32 18 33.9 16.2" stroke="#FBBF24" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></g></g>${overlayMarkup}</svg>`;
 }
 
 function setPipSlot(slotName, mood) {
@@ -385,9 +294,14 @@ function initHeroDemo() {
   const stageHint = document.getElementById('demo-stage-hint');
   const timeline = document.getElementById('demo-timeline');
   const scheduledSlotsWrap = document.getElementById('demo-scheduled-slots');
+  const eveningSlotsWrap = document.getElementById('demo-evening-slots');
   const dropZone = document.getElementById('demo-drop-zone');
   const nextSlotHourEl = document.getElementById('demo-next-slot-hour');
   const scheduledCountEl = document.getElementById('demo-scheduled-count');
+  const queueCountEl = document.getElementById('demo-queue-count');
+  const roiCounterText = document.getElementById('roiCounterText');
+  const pipRoiToast = document.getElementById('pipRoiToast');
+  const pipToastMsg = document.getElementById('pipToastMsg');
   const capacityPill = document.getElementById('demo-capacity-pill');
   const capacityStatus = document.getElementById('demo-capacity-status');
   const capacityBar = document.getElementById('demo-capacity-bar');
@@ -401,15 +315,17 @@ function initHeroDemo() {
 
   if (!form || !input || !taskList) return;
 
-  const BASELINE_MINS = 150; // 09:00 Daily Plan (30m) + 09:30 Deep Work (90m) + 11:00 Sync (30m)
-  const DAILY_LIMIT_MINS = 360; // 6h calm daily guardrail
-  const SLOT_HOURS = ['13:00', '14:00', '15:00', '16:00', '16:30'];
+  const BASELINE_MINS = 120; // 09:00 Standup (30m) + 09:30 Deep Work (90m)
+  const DAILY_LIMIT_MINS = 360; // 6h sustainable daily guardrail
+  const SLOT_HOURS = ['11:30', '13:30', '15:00', '16:00', '16:30'];
 
   const scheduledTasks = new Map();
   let rolledOverCards = [];
   let draggedTaskId = null;
-  let taskCounter = 4;
+  let taskCounter = 5;
   let surpriseCursor = 0;
+  let focusRoiMinutes = 20;
+  let roiToastTimer = null;
 
   let timerInterval = null;
   let timerSecondsLeft = 120;
@@ -425,6 +341,16 @@ function initHeroDemo() {
 
   function setStatusMessage(text) {
     if (stageHint) stageHint.textContent = text;
+  }
+
+  function showRoiToast(msg) {
+    if (!pipRoiToast) return;
+    if (pipToastMsg) pipToastMsg.textContent = msg;
+    pipRoiToast.classList.add('is-visible');
+    clearTimeout(roiToastTimer);
+    roiToastTimer = window.setTimeout(() => {
+      pipRoiToast.classList.remove('is-visible');
+    }, 2600);
   }
 
   function pulseElement(el) {
@@ -454,16 +380,23 @@ function initHeroDemo() {
   function updateCapacityUI() {
     let addedMins = 0;
     scheduledTasks.forEach((entry) => {
-      addedMins += entry.mins;
+      if (!entry.isEvening) {
+        addedMins += entry.mins;
+      }
     });
 
     const totalMins = BASELINE_MINS + addedMins;
     const ratio = Math.min(1, totalMins / DAILY_LIMIT_MINS);
     const formatted = formatCapacityMinutes(totalMins);
     const isOver = totalMins > DAILY_LIMIT_MINS;
-    const isRolledOver = rolledOverCards.length > 0 && taskList.querySelectorAll('.demo-task-card:not(.is-done):not([hidden])').length === 0;
+    const openUnscheduledCount = taskList.querySelectorAll(
+      '.demo-task-card:not(.is-done):not(.is-scheduled):not([hidden])',
+    ).length;
+    const isRolledOver =
+      rolledOverCards.length > 0 &&
+      taskList.querySelectorAll('.demo-task-card:not(.is-done):not([hidden])').length === 0;
 
-    let paceText = 'Calm pace';
+    let paceText = 'Sustainable pace';
     if (isRolledOver) {
       paceText = 'Clean 5pm wrap-up';
     } else if (isOver) {
@@ -472,6 +405,13 @@ function initHeroDemo() {
       paceText = 'Focused & realistic';
     }
 
+    if (queueCountEl) {
+      queueCountEl.textContent =
+        openUnscheduledCount === 0 ? 'All planned' : `${openUnscheduledCount} to plan`;
+    }
+    if (roiCounterText) {
+      roiCounterText.textContent = `Focus ROI: +${focusRoiMinutes}m`;
+    }
     if (capacityPill) {
       capacityPill.textContent = `${formatted} / 6h planned`;
       capacityPill.classList.toggle('is-warn', isOver);
@@ -488,8 +428,8 @@ function initHeroDemo() {
       loadFill.classList.toggle('is-warn', isOver);
     }
     if (scheduledCountEl) {
-      const totalBlocks = 3 + scheduledTasks.size;
-      scheduledCountEl.textContent = `${totalBlocks} blocks`;
+      const totalBlocks = 2 + scheduledTasks.size;
+      scheduledCountEl.textContent = `${totalBlocks} blocks · 09:00–19:00`;
     }
     if (nextSlotHourEl) {
       nextSlotHourEl.textContent = getNextOpenSlotHour();
@@ -624,6 +564,7 @@ function initHeroDemo() {
     if (!entry) return;
     entry.slotEl.remove();
     scheduledTasks.delete(taskId);
+    focusRoiMinutes = Math.max(20, focusRoiMinutes - 5);
 
     const card = taskList.querySelector(`.demo-task-card[data-task-id="${CSS.escape(taskId)}"]`);
     if (card) {
@@ -638,7 +579,7 @@ function initHeroDemo() {
 
     updateCapacityUI();
     if (announce) {
-      setStatusMessage(`Removed "${entry.title}" from ${entry.slotHour} — capacity updated`);
+      setStatusMessage(`Removed "${entry.title}" from ${entry.slotHour}`);
     }
   }
 
@@ -650,6 +591,7 @@ function initHeroDemo() {
     const title = card.querySelector('.demo-task-title')?.textContent?.trim() || 'Task';
     const mins = Number(card.dataset.mins) || 30;
     const app = (card.dataset.app || '#Helm').replace(/^#/, '');
+    const isEvening = card.dataset.category === 'life' || app.toLowerCase() === 'personal';
 
     if (scheduledTasks.has(taskId)) {
       const existing = scheduledTasks.get(taskId);
@@ -659,9 +601,9 @@ function initHeroDemo() {
       return;
     }
 
-    const slotHour = getNextOpenSlotHour();
+    const slotHour = card.dataset.slotHour || (isEvening ? '18:30' : getNextOpenSlotHour());
     const slotEl = document.createElement('div');
-    slotEl.className = 'timeline-slot is-dynamic-slot';
+    slotEl.className = 'timeline-slot is-dynamic-slot animate-block-in';
     slotEl.dataset.taskId = taskId;
 
     const hourSpan = document.createElement('span');
@@ -669,7 +611,7 @@ function initHeroDemo() {
     hourSpan.textContent = slotHour;
 
     const block = document.createElement('div');
-    block.className = 'cal-block is-scheduled';
+    block.className = isEvening ? 'cal-block is-evening' : 'cal-block is-scheduled';
     if (card.classList.contains('is-done')) {
       block.classList.add('is-done');
     }
@@ -699,9 +641,12 @@ function initHeroDemo() {
     row.append(blockTitle, rightWrap);
     block.appendChild(row);
     slotEl.append(hourSpan, block);
-    scheduledSlotsWrap.appendChild(slotEl);
 
-    scheduledTasks.set(taskId, { title, mins, app, slotHour, slotEl });
+    const targetContainer = isEvening && eveningSlotsWrap ? eveningSlotsWrap : scheduledSlotsWrap;
+    targetContainer.appendChild(slotEl);
+
+    scheduledTasks.set(taskId, { title, mins, app, slotHour, slotEl, isEvening });
+    focusRoiMinutes += 5;
 
     card.classList.add('is-scheduled');
     const timeboxBtn = card.querySelector('[data-action="timebox"]');
@@ -715,7 +660,11 @@ function initHeroDemo() {
     markGuideStep('timebox');
     pulseElement(block);
     pulseElement(capacityPill);
-    setStatusMessage(`Timeboxed "${title}" (${mins}m) at ${slotHour} · capacity updated`);
+    const note = isEvening
+      ? `Protected evening slot at ${slotHour} — laptop stays closed!`
+      : `Timeboxed "${title}" at ${slotHour} — your evening stays clear.`;
+    showRoiToast(note);
+    setStatusMessage(note);
   }
 
   function restoreRolledOverTasks(announce = true) {
@@ -726,7 +675,7 @@ function initHeroDemo() {
     rolledOverCards = [];
     if (rolloverBanner) rolloverBanner.hidden = true;
     if (rolloverList) rolloverList.textContent = '';
-    if (beginAgainBtn) beginAgainBtn.textContent = '🌅 Begin Again';
+    if (beginAgainBtn) beginAgainBtn.textContent = 'Begin Again';
     updateCapacityUI();
     if (announce) {
       setStatusMessage('Restored tasks to Today — ready to plan or timebox');
@@ -1076,217 +1025,6 @@ function initHeroDemo() {
   });
 }
 
-function initPipPlayground() {
-  const buttons = Array.from(document.querySelectorAll('[data-pip-scene]'));
-  const badge = document.getElementById('playground-badge');
-  const bubble = document.getElementById('playground-bubble');
-  const mechTitle = document.getElementById('playground-mech-title');
-  const note = document.getElementById('playground-note');
-  if (!buttons.length || !bubble) return;
-
-  const scenes = {
-    stuck: {
-      mood: 'curious',
-      badge: '2-Minute Win',
-      speech: '“Not sure where to start? Click ‘I don’t know what to do’ and let’s spend 2 minutes on one small, concrete step.”',
-      mechTitle: 'How "I don’t know what to do" works',
-      note: 'Pip scans your open tasks and calendar gaps to suggest a low-friction 2-minute entry point—no nagging, no mandatory virtual pet.',
-    },
-    split: {
-      mood: 'happy',
-      badge: 'BYO AI or Local Rules',
-      speech: '“Want to split this spec into three 20-minute steps? Outline goals, draft trade-offs, and post for review.”',
-      mechTitle: 'Bring your own key—or run 100% locally',
-      note: 'Split overwhelming tasks into manageable steps using your own AI key (Gemini, Claude, or ChatGPT) or built-in local heuristics with zero cloud calls.',
-    },
-    flow: {
-      mood: 'focus',
-      badge: 'Full · Minimal · Quiet (Off)',
-      speech: '“You’re in a focus block—stay in flow with zero interruptions. Adjust me anytime or turn me off in Settings.”',
-      mechTitle: 'Configurable to match your workday',
-      note: 'Switch between Full, Minimal, or Quiet (Off) in Settings. Optional drift nudges gently point you back to your focus block without harsh site locks.',
-    },
-    wrapup: {
-      mood: 'sleep',
-      badge: '5pm Wrap-Up',
-      speech: '“It’s 4:55 PM—you finished 4h 20m across 3 deep-work blocks. Ready to summarize your day and park leftovers for tomorrow?”',
-      mechTitle: 'Calm end-of-day summary',
-      note: 'At 5pm, Pip summarizes what you completed and rolls unfinished tasks to tomorrow in one click so you can close your laptop cleanly.',
-    },
-  };
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-pip-scene');
-      const scene = scenes[key];
-      if (!scene) return;
-      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      setPipSlot('playground', scene.mood);
-      if (badge) badge.textContent = scene.badge;
-      bubble.textContent = scene.speech;
-      if (mechTitle) mechTitle.textContent = scene.mechTitle;
-      if (note) note.textContent = scene.note;
-    });
-  });
-}
-
-function initRoleSwitcher() {
-  const tabs = Array.from(document.querySelectorAll('.role-tab[role="tab"]'));
-  if (!tabs.length) return;
-
-  const panels = tabs
-    .map((tab) => document.getElementById(`panel-${tab.getAttribute('data-role')}`))
-    .filter(Boolean);
-
-  function syncTabStops(selectedTab) {
-    tabs.forEach((tab) => {
-      tab.setAttribute('tabindex', tab === selectedTab ? '0' : '-1');
-    });
-  }
-
-  function selectTab(selectedTab) {
-    const selectedKey = selectedTab.getAttribute('data-role');
-    tabs.forEach((tab) => {
-      const isSelected = tab === selectedTab;
-      tab.setAttribute('aria-selected', String(isSelected));
-      tab.toggleAttribute('focusgroupstart', isSelected);
-    });
-    syncTabStops(selectedTab);
-    panels.forEach((panel) => {
-      const isActive = panel.id === `panel-${selectedKey}`;
-      if (isActive) {
-        panel.hidden = false;
-        panel.setAttribute('tabindex', '0');
-      } else {
-        panel.hidden = 'until-found';
-        panel.removeAttribute('tabindex');
-      }
-    });
-    selectedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  const initialSelected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true') || tabs[0];
-  syncTabStops(initialSelected);
-
-  tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => selectTab(tab));
-    tab.addEventListener('focus', () => selectTab(tab));
-    tab.addEventListener('keydown', (event) => {
-      if (event.isComposing) return;
-      let nextIndex = -1;
-      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
-      else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
-      else if (event.key === 'Home') nextIndex = 0;
-      else if (event.key === 'End') nextIndex = tabs.length - 1;
-      if (nextIndex !== -1) {
-        event.preventDefault();
-        tabs[nextIndex].focus();
-      }
-    });
-  });
-
-  panels.forEach((panel) => {
-    panel.addEventListener('beforematch', () => {
-      const key = panel.id.replace(/^panel-/, '');
-      const matchingTab = tabs.find((t) => t.getAttribute('data-role') === key);
-      if (matchingTab) selectTab(matchingTab);
-    });
-  });
-}
-
-function initSavingsCalculator() {
-  const checks = Array.from(document.querySelectorAll('.calc-check'));
-  const savingsEl = document.getElementById('calc-savings');
-  const breakdownEl = document.getElementById('calc-breakdown');
-  const hoursEl = document.getElementById('calc-hours');
-  if (!checks.length || !savingsEl) return;
-
-  function recalc() {
-    let monthlyTotal = 0;
-    let weeklyHours = 0;
-    let selectedCount = 0;
-    for (const box of checks) {
-      if (box.checked) {
-        monthlyTotal += Number(box.dataset.cost) || 0;
-        weeklyHours += Number(box.dataset.hours) || 0;
-        selectedCount += 1;
-      }
-    }
-    const annualSavings = Math.max(0, (monthlyTotal - 9) * 12);
-    savingsEl.textContent = `$${annualSavings} / yr`;
-    if (breakdownEl) {
-      breakdownEl.textContent =
-        selectedCount > 0
-          ? `You’d spend $${monthlyTotal}/mo across ${selectedCount} ${selectedCount === 1 ? 'tool' : 'tools'} vs. $9/mo for Helm Pro (or $0 on Helm Free).`
-          : 'Check any tools you use to compare against Helm Pro ($9/mo) or Helm Free ($0).';
-    }
-    if (hoursEl) {
-      hoursEl.textContent = `${Math.max(1.5, weeklyHours).toFixed(1)} hrs / wk`;
-    }
-  }
-
-  checks.forEach((box) => box.addEventListener('change', recalc));
-  recalc();
-}
-
-function initPipCornerWidget() {
-  const trigger = document.getElementById('pip-corner-trigger');
-  const panel = document.getElementById('pip-corner-panel');
-  const closeBtn = document.getElementById('pip-corner-close');
-  const replyEl = document.getElementById('pip-corner-reply');
-  if (!trigger || !panel) return;
-
-  const answers = {
-    free: {
-      mood: 'happy',
-      text: 'Helm Free is free forever — no card needed! You get Task Planning, 1 & 3-Day Calendar, Mini Timer with me (Pip!), 2-Minute Starts, single-task voice capture, live Monetary Focus ROI, Free Browser Guard, 1 primary calendar + .ics feeds, and up to 2 read-only task imports.',
-    },
-    sync: {
-      mood: 'wink',
-      text: 'Helm Free runs 100% locally on your computer with full offline support. Upgrade to Helm Pro to unlock AES-256-GCM Encrypted Cloud Sync V3 and the Helm Mobile companion across up to 5 devices.',
-    },
-    chrome: {
-      mood: 'curious',
-      text: 'Pair Helm with the Browser Extension for quiet, non-punitive drift reminders if you open an off-track site during a focus block.',
-    },
-    price: {
-      mood: 'celebrate',
-      text: 'Helm Pro is $9/mo billed annually ($12/mo monthly, or $79/yr Founding Member locked for life) — starting with a 30-day no-card free trial, instead of $16–$34/mo.',
-    },
-  };
-
-  function setOpen(open) {
-    panel.hidden = !open;
-    trigger.setAttribute('aria-expanded', String(open));
-    if (open) {
-      setPipSlot('corner-head', 'bark');
-    }
-  }
-
-  trigger.addEventListener('click', () => setOpen(panel.hidden));
-  closeBtn?.addEventListener('click', () => {
-    setOpen(false);
-    trigger.focus();
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !panel.hidden) {
-      setOpen(false);
-      trigger.focus();
-    }
-  });
-
-  panel.querySelectorAll('[data-pip-q]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-pip-q');
-      const ans = answers[key];
-      if (!ans || !replyEl) return;
-      replyEl.textContent = ans.text;
-      setPipSlot('corner-head', ans.mood);
-    });
-  });
-}
-
 function initIntegrationsFilter() {
   const grid = document.getElementById('integrations-grid');
   if (!grid) return;
@@ -1328,80 +1066,19 @@ function initIntegrationsFilter() {
 
 const SUPPORTED_CURRENCIES = ['USD', 'GBP', 'EUR'];
 
-const GBP_TIMEZONES = new Set([
-  'Europe/London',
-  'Europe/Belfast',
-  'Europe/Guernsey',
-  'Europe/Jersey',
-  'Europe/Isle_of_Man',
-  'Europe/Gibraltar',
-]);
-
-const EUR_TIMEZONES = new Set([
-  'Europe/Amsterdam',
-  'Europe/Andorra',
-  'Europe/Athens',
-  'Europe/Berlin',
-  'Europe/Bratislava',
-  'Europe/Brussels',
-  'Europe/Busingen',
-  'Europe/Dublin',
-  'Europe/Helsinki',
-  'Europe/Lisbon',
-  'Europe/Ljubljana',
-  'Europe/Luxembourg',
-  'Europe/Madrid',
-  'Europe/Malta',
-  'Europe/Mariehamn',
-  'Europe/Monaco',
-  'Europe/Nicosia',
-  'Europe/Paris',
-  'Europe/Podgorica',
-  'Europe/Riga',
-  'Europe/Rome',
-  'Europe/San_Marino',
-  'Europe/Sofia',
-  'Europe/Tallinn',
-  'Europe/Vatican',
-  'Europe/Vienna',
-  'Europe/Vilnius',
-  'Europe/Zagreb',
-  'Asia/Nicosia',
-  'Atlantic/Azores',
-  'Atlantic/Canary',
-  'Atlantic/Madeira',
-]);
-
-const GBP_REGIONS = new Set(['GB', 'UK', 'GG', 'JE', 'IM', 'GI']);
-const EUR_REGIONS = new Set([
-  'AT',
-  'BE',
-  'BG',
-  'CY',
-  'DE',
-  'EE',
-  'ES',
-  'FI',
-  'FR',
-  'GR',
-  'HR',
-  'IE',
-  'IT',
-  'LT',
-  'LU',
-  'LV',
-  'MT',
-  'NL',
-  'PT',
-  'SI',
-  'SK',
-  'AD',
-  'MC',
-  'SM',
-  'VA',
-  'ME',
-  'XK',
-]);
+const GBP_TIMEZONES = new Set(
+  'London,Belfast,Guernsey,Jersey,Isle_of_Man,Gibraltar'.split(',').map((c) => `Europe/${c}`).concat(['GB', 'GB-Eire']),
+);
+const EUR_TIMEZONES = new Set(
+  'Amsterdam,Andorra,Athens,Berlin,Bratislava,Brussels,Busingen,Dublin,Helsinki,Lisbon,Ljubljana,Luxembourg,Madrid,Malta,Mariehamn,Monaco,Nicosia,Paris,Podgorica,Riga,Rome,San_Marino,Sofia,Tallinn,Vatican,Vienna,Vilnius,Zagreb'
+    .split(',')
+    .map((c) => `Europe/${c}`)
+    .concat(['Eire', 'Portugal', 'Asia/Nicosia', 'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Madeira']),
+);
+const GBP_REGIONS = new Set('GB,UK,GG,JE,IM,GI'.split(','));
+const EUR_REGIONS = new Set(
+  'AT,BE,BG,CY,DE,EE,ES,FI,FR,GR,HR,IE,IT,LT,LU,LV,MT,NL,PT,SI,SK,AD,MC,SM,VA,ME,XK'.split(','),
+);
 
 function normalizeCurrency(raw) {
   const code = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
@@ -1458,7 +1135,6 @@ function initPricingPage() {
   const saveBadgeEl = document.getElementById('annual-save-badge');
   const compareFreeEl = document.getElementById('compare-free-heading');
   const compareProEl = document.getElementById('compare-pro-heading');
-  const homeProPriceEl = document.getElementById('home-pro-price');
   const checkoutBtn = document.getElementById('start-stripe-checkout');
   const promoLinkEl = document.getElementById('pricing-promo-link');
   const fairBillingNoteEl = document.getElementById('fair-billing-note');
@@ -1467,10 +1143,16 @@ function initPricingPage() {
   const foundingMonthlyEquivEl = document.getElementById('founding-monthly-equiv');
   const foundingLinkEl = document.getElementById('founding-checkout-link');
   const breakEvenCopyEl = document.getElementById('break-even-copy');
+  const stackReplaceHeadingEl = document.getElementById('stack-replace-heading');
+  const stackReplaceCopyEl = document.getElementById('stack-replace-copy');
   const stackReplaceProEl = document.getElementById('stack-replace-pro');
+  const faqFoundingSummaryEl = document.getElementById('faq-founding-summary');
+  const faqFoundingCopyEl = document.getElementById('faq-founding-copy');
+  const faqCompetitorSummaryEl = document.getElementById('faq-competitor-summary');
 
-  if (!toggleBtns.length && !homeProPriceEl) return;
+  if (!toggleBtns.length) return;
 
+  // APO-44 fair pricing catalog ($9/mo billed annually, $12/mo monthly, $79/yr Founding Member)
   let catalog = {
     defaultCurrency: 'USD',
     trialDays: 30,
@@ -1519,13 +1201,12 @@ function initPricingPage() {
     const trialDays = catalog.trialDays || 30;
     const displayMonthly = selectedInterval === 'annual' ? tier.annualMonthly : tier.monthly;
     const formattedPrice = formatMoney(displayMonthly, tier.symbol);
+    const formattedMonthly = formatMoney(tier.monthly, tier.symbol);
     const formattedAnnualMonthly = formatMoney(tier.annualMonthly, tier.symbol);
     const formattedAnnualTotal = formatMoney(tier.annual, tier.symbol);
     const formattedZero = formatMoney(0, tier.symbol);
-
-    if (homeProPriceEl) {
-      homeProPriceEl.textContent = `${formattedAnnualMonthly}/mo`;
-    }
+    const formattedFoundingAnnual = formatMoney(tier.foundingAnnual || 79, tier.symbol);
+    const vatTag = tier.vatIncluded ? ' inc. VAT' : '';
 
     toggleBtns.forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.getAttribute('data-billing-interval') === selectedInterval));
@@ -1574,10 +1255,12 @@ function initPricingPage() {
 
     if (foundingBannerEl) {
       foundingBannerEl.hidden = catalog.foundingOfferEnabled === false;
-      const formattedFoundingAnnual = formatMoney(tier.foundingAnnual || 79, tier.symbol);
+      const foundingPillEl = document.getElementById('founding-offer-pill');
+      if (foundingPillEl && catalog.foundingMemberCap) {
+        foundingPillEl.textContent = `Launch Offer · First ${catalog.foundingMemberCap} Buyers`;
+      }
       const foundingMonthlyVal = tier.foundingMonthly || Math.round(((tier.foundingAnnual || 79) / 12) * 100) / 100;
       const formattedFoundingMonthly = formatMoney(foundingMonthlyVal, tier.symbol);
-      const vatTag = tier.vatIncluded ? ' inc. VAT' : '';
       if (foundingHeadlineEl) {
         foundingHeadlineEl.textContent = `${formattedFoundingAnnual}/yr${vatTag}`;
       }
@@ -1599,8 +1282,29 @@ function initPricingPage() {
         `At ${tier.symbol}${assumedRate}/hr, Helm Pro (${formattedAnnualMonthly}/mo) pays for the entire month if it saves you <strong>${breakEvenMins} minutes</strong> &mdash; one rescued tab rabbit hole.`;
     }
 
-    if (stackReplaceProEl) {
+    if (stackReplaceHeadingEl && stackReplaceCopyEl) {
+      const stackRange = selectedCurrency === 'GBP'
+        ? { total: '£22&ndash;£28/mo', tb: '£12&ndash;£15/mo', blocker: '£6&ndash;£8/mo', hud: '£4&ndash;£5/mo' }
+        : selectedCurrency === 'EUR'
+          ? { total: '€24&ndash;€30/mo', tb: '€14&ndash;€17/mo', blocker: '€6&ndash;€8/mo', hud: '€4&ndash;€5/mo' }
+          : { total: '$27&ndash;$34/mo', tb: '$15&ndash;$19/mo', blocker: '$7&ndash;$10/mo', hud: '$5/mo' };
+      stackReplaceHeadingEl.innerHTML = `${stackRange.total} replaced by <span id="stack-replace-pro">${formattedAnnualMonthly}/mo</span>`;
+      stackReplaceCopyEl.innerHTML =
+        `Replaces a cloud timeboxer (${stackRange.tb}) + distraction blocker like Freedom/Opal (${stackRange.blocker}) + ambient focus HUD (${stackRange.hud}) in one local-first app.`;
+    } else if (stackReplaceProEl) {
       stackReplaceProEl.textContent = `${formattedAnnualMonthly}/mo`;
+    }
+
+    if (faqFoundingSummaryEl) {
+      faqFoundingSummaryEl.textContent = `How does the Founding Member offer (${formattedFoundingAnnual}/yr${vatTag}) work?`;
+    }
+    if (faqFoundingCopyEl) {
+      faqFoundingCopyEl.innerHTML =
+        `Our first ${catalog.foundingMemberCap || 500} Founding Members lock in Helm Pro Annual at <strong>${formattedFoundingAnnual}/yr${vatTag}</strong> for life &mdash; keeping that exact renewal rate as long as your subscription stays active.`;
+    }
+    if (faqCompetitorSummaryEl) {
+      faqCompetitorSummaryEl.textContent =
+        `Why is Helm ${formattedAnnualMonthly}–${formattedMonthly}/mo when Sunsama is $16–$20/mo and Akiflow is $19–$34/mo?`;
     }
 
     if (promoLinkEl) {
@@ -1871,7 +1575,8 @@ function initDownloadLinks() {
   const mobile = isMobileVisitor();
   const primaryBtn = document.getElementById('download-primary-btn');
   const heroBtn = document.getElementById('hero-download-btn');
-  const heroOsBtns = Array.from(document.querySelectorAll('[data-hero-os]'));
+  const heroLabel = document.getElementById('hero-download-label');
+  const heroIcon = document.getElementById('hero-os-icon');
   const macBtn = document.getElementById('download-mac-btn');
   const winBtn = document.getElementById('download-win-btn');
   const linuxBtn = document.getElementById('download-linux-btn');
@@ -1880,46 +1585,37 @@ function initDownloadLinks() {
   if (!primaryBtn && !heroBtn && !macBtn && !winBtn && !linuxBtn) return;
 
   const detectedOs = detectVisitorOs();
-  const osLabels = {
-    mac: { name: 'macOS', label: 'Download Helm for macOS', href: '/downloads/latest/mac' },
-    win: { name: 'Windows', label: 'Download Helm for Windows', href: '/downloads/latest/win' },
-    linux: { name: 'Linux', label: 'Download Helm for Linux', href: '/downloads/latest/linux' },
+  const osIcons = {
+    mac: '<path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-1.15 1.85-1 2.96 1.07.08 2.16-.53 2.82-1.34z"/>',
+    win: '<path d="M3 5.5L10.5 4.4V11.4H3V5.5ZM11.5 4.25L21 2.9V11.4H11.5V4.25ZM3 12.4H10.5V19.45L3 18.4V12.4ZM11.5 12.4H21V21L11.5 19.65V12.4Z"/>',
+    linux: '<path d="M12 2C9.5 2 8 4.1 8 6.8C8 8.3 8.4 9.7 7.2 11.4C5.8 13.4 5 15.3 5 17.2C5 19.8 7.2 22 12 22C16.8 22 19 19.8 19 17.2C19 15.3 18.2 13.4 16.8 11.4C15.6 9.7 16 8.3 16 6.8C16 4.1 14.5 2 12 2Z"/>',
   };
-  let selectedHeroOs = osLabels[detectedOs] ? detectedOs : 'mac';
+  const osLabels = {
+    mac: { label: 'Download for macOS', href: '/downloads/latest/mac' },
+    win: { label: 'Download for Windows', href: '/downloads/latest/win' },
+    linux: { label: 'Download for Linux', href: '/downloads/latest/linux' },
+  };
+  const selectedHeroOs = osLabels[detectedOs] ? detectedOs : 'mac';
   let latestDownloads = null;
 
-  function resolveHeroAssetUrl(os) {
-    const fallback = (osLabels[os] || osLabels.mac).href;
-    if (!latestDownloads) return fallback;
+  function applyHeroOs(os) {
+    const meta = osLabels[os] || osLabels.mac;
     const asset =
-      os === 'win'
+      latestDownloads &&
+      (os === 'win'
         ? latestDownloads.win
         : os === 'linux'
           ? latestDownloads.linux
-          : latestDownloads.mac || latestDownloads.macArm64 || latestDownloads.macX64;
-    return asset?.url || fallback;
-  }
-
-  function applyHeroOs(os) {
-    selectedHeroOs = osLabels[os] ? os : 'mac';
-    const meta = osLabels[selectedHeroOs];
-    if (heroBtn) {
-      heroBtn.setAttribute('href', resolveHeroAssetUrl(selectedHeroOs));
-      heroBtn.setAttribute('aria-label', `Download Helm for Free (${meta.name})`);
-      heroBtn.title = `Download for ${meta.name}`;
+          : latestDownloads.mac || latestDownloads.macArm64 || latestDownloads.macX64);
+    if (heroBtn && !mobile) {
+      heroBtn.setAttribute('href', asset?.url || meta.href);
+      heroBtn.title = meta.label;
+      if (heroLabel) heroLabel.textContent = meta.label;
+      if (heroIcon && osIcons[os]) heroIcon.innerHTML = osIcons[os];
     }
-    heroOsBtns.forEach((btn) => {
-      const isSelected = btn.dataset.heroOs === selectedHeroOs;
-      btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-    });
   }
 
   applyHeroOs(selectedHeroOs);
-  heroOsBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      applyHeroOs(btn.dataset.heroOs || 'mac');
-    });
-  });
 
   if (mobile) return;
 
@@ -1986,14 +1682,728 @@ function initDownloadLinks() {
     });
 }
 
+function initWebAppFallbackLink() {
+  try {
+    const token = window.sessionStorage.getItem('helm_web_id_token');
+    if (token && token.trim().length > 0) {
+      document.querySelectorAll('a[href="/login?redirect=/app"]').forEach((el) => {
+        el.setAttribute('href', '/app');
+      });
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+/* Notion-inspired animated particle flow into the real Helm hub & Today's Plan */
+function initIntegrationFlow() {
+  const layer = document.getElementById('particleLayer');
+  const toggleBtn = document.getElementById('toggleFlowBtn');
+  const pauseIcon = document.getElementById('flowPauseIcon');
+  const playIcon = document.getElementById('flowPlayIcon');
+  if (!layer) return;
+
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let flowPaused = reducedMotionQuery.matches;
+  const particles = [];
+
+  const specs = [
+    { pathId: 'inPath0', color: '#6338F5', filter: 'url(#particleGlowPurple)', speed: 0.24, offset: 0.05 },
+    { pathId: 'inPath1', color: '#8B5CF6', filter: 'url(#particleGlowPurple)', speed: 0.28, offset: 0.42 },
+    { pathId: 'inPath2', color: '#C99342', filter: 'url(#particleGlowGold)', speed: 0.22, offset: 0.72 },
+    { pathId: 'inPath3', color: '#6338F5', filter: 'url(#particleGlowPurple)', speed: 0.26, offset: 0.25 },
+    { pathId: 'inPath4', color: '#DFB36B', filter: 'url(#particleGlowGold)', speed: 0.23, offset: 0.60 },
+    { pathId: 'outPath0', color: '#6338F5', filter: 'url(#particleGlowPurple)', speed: 0.25, offset: 0.15 },
+    { pathId: 'outPath1', color: '#8B5CF6', filter: 'url(#particleGlowPurple)', speed: 0.22, offset: 0.58 },
+    { pathId: 'outPath2', color: '#C99342', filter: 'url(#particleGlowGold)', speed: 0.24, offset: 0.34 },
+    { pathId: 'outPath3', color: '#DFB36B', filter: 'url(#particleGlowGold)', speed: 0.21, offset: 0.80 },
+  ];
+
+  specs.forEach((spec) => {
+    const pathEl = document.getElementById(spec.pathId);
+    if (!pathEl || typeof pathEl.getTotalLength !== 'function') return;
+    const len = pathEl.getTotalLength();
+    if (!len) return;
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('r', '3.8');
+    circle.setAttribute('fill', spec.color);
+    circle.setAttribute('filter', spec.filter);
+    layer.appendChild(circle);
+
+    particles.push({
+      el: circle,
+      path: pathEl,
+      len,
+      progress: spec.offset,
+      speed: spec.speed,
+    });
+  });
+
+  function renderParticlePositions() {
+    particles.forEach((p) => {
+      const pt = p.path.getPointAtLength(p.progress * p.len);
+      p.el.setAttribute('cx', pt.x.toFixed(1));
+      p.el.setAttribute('cy', pt.y.toFixed(1));
+      const edgeAlpha = Math.sin(p.progress * Math.PI);
+      p.el.setAttribute('opacity', Math.max(0.18, edgeAlpha).toFixed(2));
+    });
+  }
+
+  function syncFlowControl() {
+    pauseIcon?.toggleAttribute('hidden', flowPaused);
+    playIcon?.toggleAttribute('hidden', !flowPaused);
+    if (toggleBtn) {
+      toggleBtn.setAttribute(
+        'aria-label',
+        flowPaused ? 'Play integration flow animation' : 'Pause integration flow animation',
+      );
+    }
+  }
+
+  let rafId = null;
+  let lastTime = performance.now();
+
+  function tick(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    if (!flowPaused) {
+      particles.forEach((p) => {
+        p.progress = (p.progress + p.speed * dt) % 1;
+      });
+      renderParticlePositions();
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function startOrStopLoop() {
+    syncFlowControl();
+    renderParticlePositions();
+    if (!flowPaused && rafId === null) {
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    } else if (flowPaused && rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  toggleBtn?.addEventListener('click', () => {
+    flowPaused = !flowPaused;
+    startOrStopLoop();
+  });
+
+  reducedMotionQuery.addEventListener?.('change', (e) => {
+    flowPaused = e.matches;
+    startOrStopLoop();
+  });
+
+  startOrStopLoop();
+}
+
+/* Interactive Captain Pip Chrome Guard & Workday Moments */
+function initPipGuardAndMoments() {
+  const titleEl = document.getElementById('pipGuardTitle');
+  const descEl = document.getElementById('pipGuardDesc');
+  const backBtn = document.getElementById('pipBackBtn');
+  const resetBtn = document.getElementById('pipResetBtn');
+  const momentChips = Array.from(document.querySelectorAll('[data-guard-moment]'));
+  if (!titleEl || !descEl || !backBtn) return;
+
+  const moments = {
+    detour: {
+      mood: 'sad',
+      title: 'Quick detour? You’re in Q4 Spec.',
+      desc: 'Finish this block on time and keep your 5pm free.',
+      ctaHtml:
+        '<span>Back to Q4 Spec</span><span class="font-mono" style="font-size:0.68rem;background:rgba(255,255,255,0.2);padding:0.1rem 0.45rem;border-radius:999px">+2m Focus ROI</span>',
+    },
+    stuck: {
+      mood: 'curious',
+      title: 'Not sure where to start?',
+      desc: 'Let’s take 2 low-friction minutes on the first concrete step of Q4 Spec.',
+      ctaHtml: '<span>Start 2-Minute Win</span>',
+    },
+    split: {
+      mood: 'happy',
+      title: 'Split Q4 Spec into 3 steps',
+      desc: '1. Outline goals (15m) · 2. Trade-offs (15m) · 3. Share draft (15m).',
+      ctaHtml: '<span>Apply 3 Steps</span>',
+    },
+    wrapup: {
+      mood: 'sleep',
+      title: '5:00 PM · Clean wrap-up',
+      desc: '4h 15m focused today. Unfinished tasks roll to tomorrow with zero overdue badges.',
+      ctaHtml: '<span>Close Laptop Cleanly</span>',
+    },
+  };
+
+  function applyMoment(key) {
+    const m = moments[key] || moments.detour;
+    setPipSlot('guard-card', m.mood);
+    titleEl.textContent = m.title;
+    descEl.textContent = m.desc;
+    backBtn.innerHTML = m.ctaHtml;
+    momentChips.forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(chip.getAttribute('data-guard-moment') === key));
+    });
+  }
+
+  backBtn.addEventListener('click', () => {
+    setPipSlot('guard-card', 'celebrate');
+    titleEl.textContent = 'Nice catch! Back in flow.';
+    descEl.textContent = 'Captain Pip added +2m to your Focus ROI. Evening still protected.';
+    backBtn.innerHTML = '<span>Protected · +2m Saved</span>';
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    applyMoment('detour');
+  });
+
+  momentChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      applyMoment(chip.getAttribute('data-guard-moment') || 'detour');
+    });
+  });
+}
+
+/* Interactive Modern iPhone Companion (+ Add Task & Check-off) */
+function initIphoneCompanion() {
+  const addBtn = document.getElementById('iphone-add-task-btn');
+  const form = document.getElementById('iphone-quick-form');
+  const input = document.getElementById('iphone-task-input');
+  const catBtn = document.getElementById('iphone-cat-btn');
+  const list = document.getElementById('iphone-task-list');
+  if (!addBtn || !form || !input || !list) return;
+
+  const sampleSuggestions = [
+    { title: 'Pick up sourdough', cat: 'personal', meta: '18:15 · 15m · Personal' },
+    { title: 'Book weekend trains', cat: 'personal', meta: '18:40 · 15m · Personal' },
+    { title: 'Review API PR #142', cat: 'work', meta: '15:30 · 25m · Work' },
+    { title: 'Call Mum on walk', cat: 'personal', meta: '19:00 · 20m · Personal' },
+  ];
+  let sampleIdx = 0;
+
+  function syncCatButton(cat) {
+    if (!catBtn) return;
+    catBtn.dataset.cat = cat;
+    catBtn.textContent = cat === 'work' ? 'Work · 15:30' : 'Personal · 18:15';
+  }
+
+  addBtn.addEventListener('click', () => {
+    const willOpen = form.hidden;
+    form.hidden = !willOpen;
+    addBtn.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen) {
+      const nextSample = sampleSuggestions[sampleIdx % sampleSuggestions.length];
+      input.placeholder = `e.g. ${nextSample.title}`;
+      syncCatButton(nextSample.cat);
+      input.focus();
+    }
+  });
+
+  catBtn?.addEventListener('click', () => {
+    const next = catBtn.dataset.cat === 'work' ? 'personal' : 'work';
+    syncCatButton(next);
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.isComposing) {
+      e.preventDefault();
+    }
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fallback = sampleSuggestions[sampleIdx % sampleSuggestions.length];
+    const typed = input.value.trim();
+    const title = typed || fallback.title;
+    const cat = catBtn?.dataset.cat || fallback.cat;
+    const meta = typed
+      ? cat === 'work'
+        ? '15:30 · 25m · Work'
+        : '18:15 · 20m · Personal'
+      : fallback.meta;
+    sampleIdx += 1;
+
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = `iphone-task-item animate-block-in${cat === 'work' ? ' is-work' : ''}`;
+    item.setAttribute('data-iphone-task', '');
+
+    const left = document.createElement('span');
+    left.className = 'iphone-task-left';
+
+    const check = document.createElement('span');
+    check.className = 'iphone-task-check';
+    check.setAttribute('aria-hidden', 'true');
+    check.textContent = '✓';
+
+    const textWrap = document.createElement('span');
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'iphone-task-title';
+    titleSpan.textContent = title;
+
+    const metaSpan = document.createElement('span');
+    metaSpan.className = 'iphone-task-meta';
+    metaSpan.textContent = meta;
+
+    textWrap.append(titleSpan, metaSpan);
+    left.append(check, textWrap);
+    item.appendChild(left);
+
+    list.prepend(item);
+    while (list.children.length > 4) {
+      list.lastElementChild?.remove();
+    }
+
+    input.value = '';
+    form.hidden = true;
+    addBtn.setAttribute('aria-expanded', 'false');
+  });
+
+  list.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-iphone-task]');
+    if (!item) return;
+    item.classList.toggle('is-done');
+  });
+}
+
+/* 2-Minute Warm-Up Mini HUD Spotlight */
+function initMiniHudSpotlight() {
+  const displayEl = document.getElementById('miniTimerDisplay');
+  const btn = document.getElementById('miniTimerBtn');
+  const playIcon = document.getElementById('miniPlayIcon');
+  const pauseIcon = document.getElementById('miniPauseIcon');
+  const barEl = document.getElementById('miniTimerBar');
+  if (!displayEl || !btn || !barEl) return;
+
+  let miniSeconds = 108; // 01:48
+  let miniRunning = false;
+  let miniInterval = null;
+
+  function renderMiniTimer() {
+    const mins = String(Math.floor(miniSeconds / 60)).padStart(2, '0');
+    const secs = String(miniSeconds % 60).padStart(2, '0');
+    displayEl.textContent = `${mins}:${secs}`;
+    const pct = Math.min(100, Math.round(((120 - miniSeconds) / 120) * 100));
+    barEl.style.width = `${pct}%`;
+  }
+
+  function setMiniState(running) {
+    miniRunning = running;
+    playIcon?.toggleAttribute('hidden', running);
+    pauseIcon?.toggleAttribute('hidden', !running);
+    btn.setAttribute(
+      'aria-label',
+      running ? 'Pause 2-minute warm-up timer' : 'Start 2-minute warm-up timer',
+    );
+  }
+
+  btn.addEventListener('click', () => {
+    if (miniRunning) {
+      clearInterval(miniInterval);
+      miniInterval = null;
+      setMiniState(false);
+      return;
+    }
+    if (miniSeconds <= 0) miniSeconds = 120;
+    setMiniState(true);
+    miniInterval = window.setInterval(() => {
+      miniSeconds -= 1;
+      if (miniSeconds <= 0) {
+        miniSeconds = 0;
+        renderMiniTimer();
+        clearInterval(miniInterval);
+        miniInterval = null;
+        setMiniState(false);
+        displayEl.textContent = 'Done!';
+      } else {
+        renderMiniTimer();
+      }
+    }, 1000);
+  });
+
+  renderMiniTimer();
+}
+
+function initCopyButtons() {
+  const timers = new WeakMap();
+  let lastMessage = '';
+
+  function legacyCopy(text) {
+    const previousFocus = document.activeElement;
+    const field = Object.assign(document.createElement('textarea'), { value: text });
+    field.setAttribute('readonly', '');
+    field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+    document.body.append(field);
+    field.select();
+    try {
+      return document.execCommand('copy');
+    } finally {
+      field.remove();
+      previousFocus?.focus?.({ preventScroll: true });
+    }
+  }
+
+  function report(button, ok) {
+    const tip = button.nextElementSibling;
+    clearTimeout(timers.get(button));
+    button.removeAttribute('data-copied');
+    button.removeAttribute('data-failed');
+    let message = ok ? 'Copied' : 'Copy failed';
+    if (message === lastMessage) message += '\u00A0';
+    lastMessage = message;
+    if (tip) tip.textContent = '';
+    void button.offsetWidth;
+    button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+    if (tip) {
+      requestAnimationFrame(() => {
+        tip.textContent = message;
+      });
+    }
+    timers.set(
+      button,
+      setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        if (tip) tip.textContent = '';
+      }, 2000),
+    );
+  }
+
+  async function copyFromTarget(button, target) {
+    if (!button || !target) return;
+    const raw = target.matches('input, textarea')
+      ? target.value
+      : (target.innerText || target.textContent || '');
+    const text = raw.replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      report(button, true);
+    } catch {
+      try {
+        if (!legacyCopy(text)) throw new Error('Copy failed');
+        report(button, true);
+      } catch {
+        report(button, false);
+      }
+    }
+  }
+
+  if ('CommandEvent' in window) {
+    document.addEventListener(
+      'command',
+      (event) => {
+        if (event.command && event.command.startsWith('--copy')) {
+          copyFromTarget(event.source, event.target);
+        }
+      },
+      true,
+    );
+  } else {
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented) return;
+      const button = event.target.closest?.('button[command^="--copy"]');
+      if (!button) return;
+      const targetId = button.getAttribute('commandfor');
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (target) copyFromTarget(button, target);
+    });
+  }
+}
+
+function initContactForm() {
+  const form = document.getElementById('contact-form');
+  if (!form) return;
+
+  const nameInput = document.getElementById('contact-name');
+  const emailInput = document.getElementById('contact-email');
+  const topicSelect = document.getElementById('contact-topic');
+  const messageInput = document.getElementById('contact-message');
+  const websiteInput = document.getElementById('contact-website');
+  const captchaContainer = document.getElementById('contact-hcaptcha');
+  const captchaErrorEl = document.getElementById('contact-captcha-error');
+  const submitBtn = document.getElementById('contact-submit-btn');
+  const statusEl = document.getElementById('contact-form-status');
+  const sentBanner = document.getElementById('contact-sent-banner');
+  const sentDetail = document.getElementById('contact-sent-detail');
+
+  const params = new URLSearchParams(window.location.search);
+  const preselectedTopic = (params.get('topic') || '').trim().toLowerCase();
+  if (
+    topicSelect &&
+    preselectedTopic &&
+    Array.from(topicSelect.options).some((opt) => opt.value === preselectedTopic)
+  ) {
+    topicSelect.value = preselectedTopic;
+  }
+
+  if (params.get('sent') === '1' && sentBanner) {
+    sentBanner.hidden = false;
+    setPipSlot('contact-pip', 'celebrate');
+  }
+
+  // Fallback sitekey hydration if contact.html was loaded statically without placeholder replacement
+  if (captchaContainer) {
+    const currentSiteKey = captchaContainer.getAttribute('data-sitekey') || '';
+    if (!currentSiteKey || currentSiteKey === '__HCAPTCHA_SITE_KEY__') {
+      fetch('/api/contact/config')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((cfg) => {
+          if (!cfg?.hcaptchaSiteKey) return;
+          captchaContainer.setAttribute('data-sitekey', cfg.hcaptchaSiteKey);
+          if (window.hcaptcha && typeof window.hcaptcha.render === 'function' && !captchaContainer.childElementCount) {
+            try {
+              window.hcaptcha.render(captchaContainer, { sitekey: cfg.hcaptchaSiteKey });
+            } catch {
+              // Widget already rendered
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  const supportsUserInvalid = CSS.supports('selector(:user-invalid)');
+  const dirtyState = new WeakMap();
+  const flagged = new WeakSet();
+  const announced = new WeakSet();
+
+  const announcer = document.createElement('div');
+  announcer.setAttribute('aria-live', 'polite');
+  announcer.className = 'sr-only';
+  document.body.appendChild(announcer);
+  let announceTimer = null;
+  let announcedField = null;
+
+  function linkError(el, shown) {
+    const errorId = el.dataset?.error;
+    if (!errorId) return;
+    const ids = (el.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId);
+    if (shown) ids.push(errorId);
+    if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+    else el.removeAttribute('aria-describedby');
+  }
+
+  function spokenText(node) {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    copy.querySelectorAll('[role="img"][aria-label]').forEach((n) => {
+      n.replaceWith(`${n.getAttribute('aria-label')}: `);
+    });
+    return (copy.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function announceError(el) {
+    const errorId = el.dataset?.error;
+    const errorEl = errorId ? document.getElementById(errorId) : null;
+    if (!errorEl) return;
+    const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : '';
+    clearTimeout(announceTimer);
+    announcer.textContent = '';
+    announcedField = el;
+    announceTimer = setTimeout(() => {
+      announcer.textContent = label + spokenText(errorEl);
+    }, 500);
+  }
+
+  function syncFieldAria(el, announce = false) {
+    if (!el || !el.matches?.('input, select, textarea') || el === websiteInput) return;
+    const invalid =
+      (supportsUserInvalid && el.matches(':user-invalid')) ||
+      el.classList.contains('user-invalid-fallback');
+    if (invalid) {
+      if (announce && !announced.has(el)) {
+        announceError(el);
+        announced.add(el);
+      }
+      el.setAttribute('aria-invalid', 'true');
+      linkError(el, true);
+      flagged.add(el);
+    } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+      el.setAttribute('aria-invalid', 'false');
+      linkError(el, false);
+      flagged.delete(el);
+      announced.delete(el);
+      if (announcedField === el) {
+        clearTimeout(announceTimer);
+        announcer.textContent = '';
+      }
+    }
+  }
+
+  const controls = [nameInput, emailInput, topicSelect, messageInput].filter(Boolean);
+  controls.forEach((el) => {
+    syncFieldAria(el, false);
+
+    el.addEventListener('blur', () => {
+      if (!supportsUserInvalid) {
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasBlurred = true;
+        dirtyState.set(el, state);
+        if (state.hasInteracted) {
+          el.classList.toggle('user-invalid-fallback', !el.validity.valid);
+        }
+      }
+      syncFieldAria(el, true);
+    });
+
+    el.addEventListener('input', () => {
+      if (!supportsUserInvalid) {
+        const state = dirtyState.get(el) || { hasInteracted: false, hasBlurred: false };
+        state.hasInteracted = true;
+        dirtyState.set(el, state);
+        if (state.hasBlurred) {
+          el.classList.toggle('user-invalid-fallback', !el.validity.valid);
+        } else {
+          el.classList.remove('user-invalid-fallback');
+        }
+      }
+      syncFieldAria(el, false);
+    });
+
+    el.addEventListener('invalid', () => {
+      if (!supportsUserInvalid) {
+        dirtyState.set(el, { hasInteracted: true, hasBlurred: true });
+        el.classList.add('user-invalid-fallback');
+      }
+      announced.add(el);
+      syncFieldAria(el, false);
+    });
+  });
+
+  function readCaptchaToken() {
+    if (window.hcaptcha && typeof window.hcaptcha.getResponse === 'function') {
+      const resp = window.hcaptcha.getResponse();
+      if (resp) return resp.trim();
+    }
+    const responseField = form.querySelector('[name="h-captcha-response"]');
+    return responseField && typeof responseField.value === 'string'
+      ? responseField.value.trim()
+      : '';
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (statusEl) {
+      statusEl.textContent = '';
+      statusEl.classList.remove('is-success', 'is-error');
+    }
+    if (captchaErrorEl) captchaErrorEl.hidden = true;
+
+    if (!form.checkValidity()) {
+      const firstInvalid = controls.find((el) => !el.validity.valid);
+      controls.forEach((el) => {
+        if (!el.validity.valid) {
+          if (!supportsUserInvalid) el.classList.add('user-invalid-fallback');
+          announced.add(el);
+          syncFieldAria(el, false);
+        }
+      });
+      firstInvalid?.focus();
+      return;
+    }
+
+    const hCaptchaToken = readCaptchaToken();
+    if (!hCaptchaToken) {
+      if (captchaErrorEl) captchaErrorEl.hidden = false;
+      if (statusEl) {
+        statusEl.textContent = 'Please complete the hCaptcha verification challenge above.';
+        statusEl.classList.add('is-error');
+      }
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+    }
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          name: nameInput?.value.trim() || '',
+          email: emailInput?.value.trim() || '',
+          topic: topicSelect?.value || 'general',
+          message: messageInput?.value.trim() || '',
+          website: websiteInput?.value || '',
+          hCaptchaToken,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        if (window.hcaptcha && typeof window.hcaptcha.reset === 'function') {
+          try {
+            window.hcaptcha.reset();
+          } catch {
+            // Ignore widget reset errors
+          }
+        }
+        throw new Error(data.message || 'Could not send your message right now. Please try again.');
+      }
+
+      form.reset();
+      controls.forEach((el) => {
+        el.classList.remove('user-invalid-fallback');
+        syncFieldAria(el, false);
+      });
+      if (window.hcaptcha && typeof window.hcaptcha.reset === 'function') {
+        try {
+          window.hcaptcha.reset();
+        } catch {
+          // Ignore widget reset errors
+        }
+      }
+
+      if (sentBanner) {
+        sentBanner.hidden = false;
+        setPipSlot('contact-pip', 'celebrate');
+        if (sentDetail && data.message) {
+          sentDetail.textContent = data.message;
+        }
+        sentBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else if (statusEl) {
+        statusEl.textContent = data.message || 'Message received! We will get back to you shortly.';
+        statusEl.classList.add('is-success');
+      }
+    } catch (err) {
+      if (statusEl) {
+        statusEl.textContent =
+          err instanceof Error ? err.message : 'Something went wrong. Please try again.';
+        statusEl.classList.add('is-error');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Message';
+      }
+    }
+  });
+}
+
 hydrateAllPipSlots();
 initResponsiveNavbar();
 initHeroDemo();
-initPipPlayground();
-initRoleSwitcher();
-initSavingsCalculator();
-initPipCornerWidget();
+initIntegrationFlow();
+initPipGuardAndMoments();
+initIphoneCompanion();
+initMiniHudSpotlight();
 initIntegrationsFilter();
 initPricingPage();
 initMobileEmailLinkDialog();
 initDownloadLinks();
+initCopyButtons();
+initContactForm();
+initWebAppFallbackLink();

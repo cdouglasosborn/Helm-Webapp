@@ -38,18 +38,19 @@ function rawGet(
 
 test('compresses styles.css with Brotli when client supports br', async () => {
   await withServer(async (baseUrl) => {
-    const res = await rawGet(`${baseUrl}/styles.css?v=20261202`, {
+    const res = await rawGet(`${baseUrl}/styles.css?v=20261203`, {
       'Accept-Encoding': 'gzip, deflate, br',
     });
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-encoding'], 'br');
     assert.match(String(res.headers['vary'] ?? ''), /accept-encoding/i);
-    // Compressed CSS should be dramatically smaller than raw ~100 KiB
-    assert.ok(res.body.length < 22_000, `Expected Brotli CSS < 22 KiB, got ${res.body.length} bytes`);
+    // Compressed CSS should be dramatically smaller than raw ~110 KiB
+    assert.ok(res.body.length < 25_000, `Expected Brotli CSS < 25 KiB, got ${res.body.length} bytes`);
     const decoded = zlib.brotliDecompressSync(res.body).toString('utf8');
-    assert.match(decoded, /Newsreader Fallback/);
-    assert.match(decoded, /--muted:\s*#5e5852/);
-    assert.match(decoded, /--emerald:\s*#047857/);
+    assert.match(decoded, /Plus Jakarta Sans Fallback/);
+    assert.match(decoded, /--canvas:\s*#FAF9FC/i);
+    assert.match(decoded, /--muted:\s*#575266/i);
+    assert.match(decoded, /--emerald:\s*#047857/i);
   });
 });
 
@@ -60,17 +61,17 @@ test('compresses homepage HTML and site.js with gzip when client supports gzip o
     assert.equal(htmlRes.headers['content-encoding'], 'gzip');
     assert.match(String(htmlRes.headers['vary'] ?? ''), /accept-encoding/i);
     const html = zlib.gunzipSync(htmlRes.body).toString('utf8');
-    // Non-render-blocking trimmed Google Fonts (no ital/opsz axis)
+    // Non-render-blocking trimmed 3A Google Fonts
     assert.match(html, /rel="preload"\s+as="style"/);
-    assert.match(html, /family=Newsreader:wght@600/);
-    assert.doesNotMatch(html, /Newsreader:ital,opsz/);
+    assert.match(html, /family=Inter:wght@400;500;600/);
+    assert.match(html, /family=Plus\+Jakarta\+Sans:wght@600;700;800/);
     // No low-contrast orange monogram accent remains on homepage, and below-the-fold sections use cv-auto
     assert.doesNotMatch(html, /--int-accent:#ea580c/);
     assert.match(html, /class="[^"]*\bcv-auto\b/);
     // Deferred script has low fetchpriority
-    assert.match(html, /src="\/site\.js\?v=20261202"\s+fetchpriority="low"/);
+    assert.match(html, /src="\/site\.js\?v=20261203"\s+fetchpriority="low"/);
 
-    const jsRes = await rawGet(`${baseUrl}/site.js?v=20261202`, { 'Accept-Encoding': 'gzip' });
+    const jsRes = await rawGet(`${baseUrl}/site.js?v=20261203`, { 'Accept-Encoding': 'gzip' });
     assert.equal(jsRes.status, 200);
     assert.equal(jsRes.headers['content-encoding'], 'gzip');
     assert.ok(jsRes.body.length < 24_000, `Expected gzipped site.js < 24 KiB, got ${jsRes.body.length} bytes`);
@@ -83,7 +84,7 @@ test('compresses homepage HTML and site.js with gzip when client supports gzip o
 
 test('serves uncompressed identity payload when client sends no Accept-Encoding', async () => {
   await withServer(async (baseUrl) => {
-    const res = await rawGet(`${baseUrl}/styles.css?v=20261202`, { 'Accept-Encoding': 'identity' });
+    const res = await rawGet(`${baseUrl}/styles.css?v=20261203`, { 'Accept-Encoding': 'identity' });
     assert.equal(res.status, 200);
     assert.equal(res.headers['content-encoding'], undefined);
     assert.match(String(res.headers['vary'] ?? ''), /accept-encoding/i);

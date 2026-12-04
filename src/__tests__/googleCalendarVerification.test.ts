@@ -326,7 +326,8 @@ describe('OAuth broker runtime enforcement & public verification endpoints (APO-
     assert.match(homeHtml, /\/assets\/helm-logo\.svg/);
     assert.match(homeHtml, /href="\/privacy\.html"/);
     assert.match(homeHtml, /href="\/terms\.html"/);
-    assert.match(homeHtml, /support@helmplanner\.com/);
+    assert.match(homeHtml, /href="\/contact"/);
+    assert.doesNotMatch(homeHtml, /support@helmplanner\.com/i);
     assert.equal(homeHtml.includes('helm.app'), false, 'Homepage must not reference stale helm.app domain');
 
     for (const privacyPath of ['/privacy', '/privacy.html']) {

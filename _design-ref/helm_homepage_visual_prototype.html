@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Helm — Get more done. Keep your evenings.</title>
+
+  <!-- Fonts: 3A Pairing (Plus Jakarta Sans + Inter + JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            canvas: '#FAF9FC',
+            surface: '#F3F1F7',
+            ink: '#15131E',
+            violetGlow: '#6338F5',
+            violetDeep: '#4421BA',
+            goldRich: '#8F5B1E',
+            goldWarm: '#C99342',
+            goldSoft: '#DFB36B',
+            stageDark: '#141022',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ============================================================
+       DESIGN TOKENS: 2B Astral Violet & Warm Gold + 3A Typography
+       Supports live switching between Mode 1A and Mode 1C
+       ============================================================ */
+    :root {
+      --canvas: #FAF9FC;
+      --surface: #F3F1F7;
+      --ink: #15131E;
+      --ink-muted: #575266;
+      --ink-subtle: #827C94;
+
+      /* Stage tokens (Default: 1A Luminous Paper) */
+      --stage-bg: #FFFFFF;
+      --stage-bg-elevated: #FAF9FC;
+      --stage-card: #FFFFFF;
+      --stage-card-hover: #F8F6FC;
+      --stage-border: rgba(21, 19, 30, 0.085);
+      --stage-border-strong: rgba(21, 19, 30, 0.13);
+      --stage-ink: #15131E;
+      --stage-muted: #5F5A6E;
+      --stage-subtle: #8B859D;
+      --stage-pill-bg: rgba(255, 255, 255, 0.92);
+      --stage-pill-border: rgba(21, 19, 30, 0.09);
+      --stage-shadow: 0 24px 60px -20px rgba(21, 19, 30, 0.10), 0 4px 16px -4px rgba(99, 56, 245, 0.06);
+      --stage-grid-line: rgba(21, 19, 30, 0.055);
+      --stage-path-stroke: rgba(21, 19, 30, 0.16);
+      --stage-evening-bg: linear-gradient(180deg, rgba(201, 147, 66, 0.07) 0%, rgba(201, 147, 66, 0.02) 100%);
+      --stage-glow-top: radial-gradient(70% 55% at 50% 0%, rgba(99, 56, 245, 0.085) 0%, rgba(201, 147, 66, 0.05) 45%, transparent 100%);
+      --stage-bottom-fade: linear-gradient(to top, rgba(250, 249, 252, 0.92) 0%, rgba(250, 249, 252, 0) 100%);
+      --stage-two-tone-a: #15131E;
+      --stage-two-tone-b: linear-gradient(90deg, #8F5B1E 0%, #C99342 75%, #DFB36B 100%);
+      --stage-keycap-bg: #F3F1F7;
+      --stage-keycap-border: rgba(21, 19, 30, 0.14);
+      --stage-browser-bar: #F5F3F9;
+      --stage-phone-frame: #1A1628;
+    }
+
+    /* Mode 1C: Luminous Page + Rich Dark-Plum Stages */
+    body[data-mode="1c"] {
+      --stage-bg: #141022;
+      --stage-bg-elevated: #1C1630;
+      --stage-card: rgba(255, 255, 255, 0.045);
+      --stage-card-hover: rgba(255, 255, 255, 0.08);
+      --stage-border: rgba(255, 255, 255, 0.11);
+      --stage-border-strong: rgba(255, 255, 255, 0.18);
+      --stage-ink: #F8F7FC;
+      --stage-muted: #BEB8D1;
+      --stage-subtle: #8C84A6;
+      --stage-pill-bg: rgba(24, 19, 41, 0.88);
+      --stage-pill-border: rgba(255, 255, 255, 0.15);
+      --stage-shadow: 0 32px 72px -18px rgba(14, 10, 28, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      --stage-grid-line: rgba(255, 255, 255, 0.07);
+      --stage-path-stroke: rgba(255, 255, 255, 0.22);
+      --stage-evening-bg: linear-gradient(180deg, rgba(245, 158, 11, 0.11) 0%, rgba(245, 158, 11, 0.02) 100%);
+      --stage-glow-top: radial-gradient(75% 58% at 50% 0%, rgba(99, 56, 245, 0.34) 0%, rgba(201, 147, 66, 0.15) 48%, transparent 100%);
+      --stage-bottom-fade: linear-gradient(to top, rgba(20, 16, 34, 0.92) 0%, rgba(20, 16, 34, 0) 100%);
+      --stage-two-tone-a: #FFFFFF;
+      --stage-two-tone-b: linear-gradient(90deg, #FDE68A 0%, #F59E0B 60%, #D97706 100%);
+      --stage-keycap-bg: rgba(255, 255, 255, 0.08);
+      --stage-keycap-border: rgba(255, 255, 255, 0.2);
+      --stage-browser-bar: #1E1833;
+      --stage-phone-frame: #0B0814;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--canvas);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Headings: Plus Jakarta Sans tight tracking */
+    .font-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.035em;
+    }
+
+    /* Resend-style Two-Tone Headline Fade (Light Canvas) */
+    .text-gold-fade {
+      background: linear-gradient(90deg, #8F5B1E 0%, #C99342 75%, #DFB36B 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Resend-style Two-Tone Headline Fade (Inside Adaptive Stages) */
+    .stage-gold-fade {
+      background: var(--stage-two-tone-b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Magical Purple Primary CTA */
+    .btn-magical {
+      background: linear-gradient(180deg, #6338F5 0%, #4421BA 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(68, 33, 186, 0.9);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 6px 18px -4px rgba(68, 33, 186, 0.36);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  filter 0.2s ease;
+    }
+
+    .btn-magical:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        0 12px 28px -6px rgba(99, 56, 245, 0.48);
+      filter: brightness(1.04);
+    }
+
+    .btn-magical:active {
+      transform: translateY(0px);
+    }
+
+    /* Secondary Subtle Glass CTA */
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.78);
+      color: #15131E;
+      border: 1px solid rgba(21, 19, 30, 0.11);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 2px 8px -2px rgba(21, 19, 30, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .btn-glass:hover {
+      background: #FFFFFF;
+      border-color: rgba(99, 56, 245, 0.28);
+      box-shadow: 0 8px 20px -6px rgba(21, 19, 30, 0.09);
+      transform: translateY(-1px);
+    }
+
+    /* Cal.com Floating Frosted Glass Navbar */
+    .nav-glass {
+      background: rgba(250, 249, 252, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(21, 19, 30, 0.08);
+      box-shadow: 0 8px 30px -10px rgba(21, 19, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    /* Adaptive Stage Container (transitions smoothly between 1A and 1C) */
+    .stage-shell {
+      background-color: var(--stage-bg);
+      border: 1px solid var(--stage-border);
+      box-shadow: var(--stage-shadow);
+      color: var(--stage-ink);
+      transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.42s ease,
+                  box-shadow 0.42s ease,
+                  color 0.35s ease;
+    }
+
+    .stage-glow-layer {
+      background: var(--stage-glow-top);
+      transition: background 0.45s ease;
+    }
+
+    .stage-elevated {
+      background-color: var(--stage-bg-elevated);
+      border: 1px solid var(--stage-border);
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .stage-card {
+      background-color: var(--stage-card);
+      border: 1px solid var(--stage-border);
+      transition: background-color 0.35s ease, border-color 0.35s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .stage-card:hover {
+      background-color: var(--stage-card-hover);
+      border-color: var(--stage-border-strong);
+    }
+
+    .stage-pill {
+      background-color: var(--stage-pill-bg);
+      border: 1px solid var(--stage-pill-border);
+      backdrop-filter: blur(12px);
+      color: var(--stage-ink);
+      transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+    }
+
+    .stage-ink { color: var(--stage-ink); transition: color 0.35s ease; }
+    .stage-muted { color: var(--stage-muted); transition: color 0.35s ease; }
+    .stage-subtle { color: var(--stage-subtle); transition: color 0.35s ease; }
+    .stage-border-t { border-top: 1px solid var(--stage-border); }
+    .stage-border-b { border-bottom: 1px solid var(--stage-border); }
+    .stage-border-r { border-right: 1px solid var(--stage-border); }
+
+    /* Linear-inspired subtle hero radial atmosphere */
+    .hero-aura {
+      background:
+        radial-gradient(48% 42% at 32% 18%, rgba(99, 56, 245, 0.10) 0%, transparent 72%),
+        radial-gradient(42% 38% at 68% 22%, rgba(201, 147, 66, 0.10) 0%, transparent 70%);
+    }
+
+    /* Linear-inspired fading divider */
+    .fade-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(21, 19, 30, 0.08) 25%, rgba(99, 56, 245, 0.16) 50%, rgba(21, 19, 30, 0.08) 75%, transparent 100%);
+    }
+
+    /* Stage bottom edge Linear fade mask */
+    .stage-bottom-mask {
+      background: var(--stage-bottom-fade);
+      pointer-events: none;
+      transition: background 0.4s ease;
+    }
+
+    /* Timeline item entrance animation */
+    @keyframes slideInBlock {
+      0% {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-block-in {
+      animation: slideInBlock 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Headline swap fade */
+    .headline-transition {
+      transition: opacity 0.2s ease, transform 0.22s ease;
+    }
+
+    /* Hub pulse ring */
+    @keyframes hubPulse {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.16); opacity: 0.14; }
+    }
+
+    .hub-pulse-ring {
+      animation: hubPulse 3.2s ease-in-out infinite;
+    }
+
+    /* Cal.com Giant Footer Watermark */
+    .footer-watermark {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 0.78;
+      font-size: clamp(7.5rem, 27vw, 24rem);
+      color: #15131E;
+      user-select: none;
+      pointer-events: none;
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.13) 0%, rgba(0, 0, 0, 0.055) 52%, rgba(0, 0, 0, 0) 96%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.13) 0%, rgba(0, 0, 0, 0.055) 52%, rgba(0, 0, 0, 0) 96%);
+    }
+
+    /* Keycap styling */
+    .keycap {
+      background: var(--stage-keycap-bg);
+      border: 1px solid var(--stage-keycap-border);
+      box-shadow: 0 2px 0 var(--stage-border-strong);
+      transition: background 0.35s ease, border-color 0.35s ease;
+    }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .hub-pulse-ring,
+      .animate-block-in {
+        animation: none !important;
+      }
+      * {
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body data-mode="1a" class="min-h-screen text-ink selection:bg-violetGlow/20 selection:text-violetDeep">
+
+  <!-- Soft Hero Atmosphere Layer -->
+  <div class="fixed inset-0 hero-aura pointer-events-none -z-10"></div>
+
+  <!-- ============================================================
+       1. CAL.COM-INSPIRED FLOATING FROSTED GLASS NAVBAR
+       ============================================================ -->
+  <header class="sticky top-4 z-40 px-4">
+    <nav class="nav-glass mx-auto max-w-[1040px] rounded-full px-4 sm:px-5 py-2.5 flex items-center justify-between">
+      <!-- Left: Minimalist Helm Wheel + Wordmark + DEV Badge -->
+      <a href="#top" class="flex items-center gap-2.5 group focus:outline-none">
+        <span class="w-8 h-8 rounded-full flex items-center justify-center bg-gradient-to-br from-[#6338F5]/12 to-[#C99342]/18 border border-ink/10 group-hover:scale-105 transition-transform">
+          <!-- Minimalist Helm Ship Wheel SVG -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="6.2" stroke="#15131E" stroke-width="1.8" />
+            <circle cx="12" cy="12" r="2.1" fill="#C99342" />
+            <path d="M12 2.5V5.8M12 18.2V21.5M2.5 12H5.8M18.2 12H21.5M5.3 5.3L7.6 7.6M16.4 16.4L18.7 18.7M18.7 5.3L16.4 7.6M7.6 16.4L5.3 18.7" stroke="#6338F5" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="font-heading font-extrabold text-[19px] tracking-tight text-ink">helm</span>
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 border border-emerald-500/20">DEV</span>
+      </a>
+
+      <!-- Center: Clean Nav Links -->
+      <div class="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#4A4559]">
+        <a href="#why-helm" class="hover:text-ink transition-colors">Why Helm</a>
+        <a href="#meet-pip" class="hover:text-ink transition-colors">Meet Pip</a>
+        <a href="#integrations" class="hover:text-ink transition-colors">Integrations</a>
+        <button type="button" onclick="showInfoToast('Pricing lives on its own dedicated /pricing page to keep the homepage calm and uncluttered.')" class="hover:text-ink transition-colors">Pricing</button>
+      </div>
+
+      <!-- Right: Login Ghost + Magical Purple Download Pill -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button type="button" onclick="showInfoToast('Opens /login for Web App and desktop account sync.')" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-[13.5px] font-medium text-[#4A4559] hover:text-ink hover:bg-ink/[0.04] transition-colors">
+          Login
+        </button>
+        <a href="#download" class="btn-magical px-4 py-1.5 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-1.5">
+          <span>Download</span>
+        </a>
+        <!-- Mobile menu toggle -->
+        <button id="mobileMenuBtn" type="button" aria-label="Open navigation menu" class="md:hidden p-2 rounded-full text-ink/75 hover:bg-ink/5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Mobile Dropdown -->
+    <div id="mobileMenu" class="hidden md:hidden mt-2 mx-auto max-w-[1040px] nav-glass rounded-3xl p-4 flex-col gap-2 text-sm font-medium text-ink">
+      <a href="#why-helm" class="px-3 py-2 rounded-xl hover:bg-ink/5">Why Helm</a>
+      <a href="#meet-pip" class="px-3 py-2 rounded-xl hover:bg-ink/5">Meet Pip</a>
+      <a href="#integrations" class="px-3 py-2 rounded-xl hover:bg-ink/5">Integrations</a>
+      <button type="button" onclick="showInfoToast('Pricing lives on /pricing.')" class="text-left px-3 py-2 rounded-xl hover:bg-ink/5">Pricing</button>
+      <button type="button" onclick="showInfoToast('Opens /login.')" class="text-left px-3 py-2 rounded-xl hover:bg-ink/5 text-ink/70">Login</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============================================================
+         2. ABOVE-THE-FOLD HERO + LIVE INTERACTIVE PREVIEW
+         Compact top spacing puts H1, CTA, and top half of live app
+         comfortably above the fold.
+         ============================================================ -->
+    <section class="relative pt-8 sm:pt-11 pb-14 sm:pb-20 px-4 sm:px-6">
+      <div class="mx-auto max-w-[1040px] text-center">
+
+        <!-- Resend Two-Tone Cyclable Headline -->
+        <h1 id="heroHeadline" class="headline-transition font-heading font-extrabold text-[40px] sm:text-[56px] md:text-[64px] leading-[1.05] text-ink max-w-4xl mx-auto">
+          <span id="headlinePart1" class="block sm:inline">Get more done.</span>
+          <span id="headlinePart2" class="text-gold-fade block sm:inline"> Keep your evenings.</span>
+        </h1>
+
+        <!-- 1-Line Notion-Short Subhead -->
+        <p class="mt-4 text-[16.5px] sm:text-[18.5px] text-[#575266] max-w-2xl mx-auto leading-relaxed font-normal">
+          One calm planner for your work day, your personal plans, and your focus.
+        </p>
+
+        <!-- Clean Action Row -->
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button type="button" onclick="showInfoToast('Starting macOS download (Apple Silicon & Intel). Windows & Linux also available.')" class="btn-magical px-6 py-3 rounded-full text-[15px] font-semibold inline-flex items-center gap-2.5">
+            <!-- Apple Icon -->
+            <svg class="w-4 h-4 fill-current -mt-0.5" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1 2.96 1.07.08 2.16-.53 2.82-1.34z"/>
+            </svg>
+            <span>Download for macOS</span>
+          </button>
+
+          <button type="button" onclick="showInfoToast('Launching Helm Web App directly in your browser.')" class="btn-glass px-5 py-3 rounded-full text-[15px] font-medium inline-flex items-center gap-1.5">
+            <span>Open Web App</span>
+            <span class="text-ink/50" aria-hidden="true">&rarr;</span>
+          </button>
+        </div>
+
+        <!-- Single Quiet Micro-Row -->
+        <p class="mt-3.5 text-[12.5px] text-[#7A748B] font-medium">
+          Desktop, Web &amp; Mobile &middot; Free forever with 30-day Pro trial
+        </p>
+
+        <!-- ========================================================
+             LIVE INTERACTIVE HERO PREVIEW STAGE (1A Light / 1C Dark)
+             ======================================================== -->
+        <div class="relative mt-8 sm:mt-10 mx-auto max-w-[980px] text-left">
+
+          <!-- Floating Live Preview Pill anchored on top edge -->
+          <div class="flex justify-center -mb-3.5 relative z-20">
+            <div class="stage-pill inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[12px] font-medium shadow-sm">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-violetGlow opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-violetGlow"></span>
+              </span>
+              <span>Live preview &middot; Click a task to timebox it onto Today</span>
+            </div>
+          </div>
+
+          <!-- Adaptive Showcase Stage -->
+          <div class="stage-shell relative rounded-[28px] overflow-hidden">
+            <!-- Top Radial Violet + Gold Atmospheric Glow -->
+            <div class="stage-glow-layer absolute inset-0 pointer-events-none"></div>
+
+            <!-- Window Chrome Bar -->
+            <div class="relative z-10 flex items-center justify-between px-5 py-3.5 stage-border-b">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F]/80"></span>
+                <span class="ml-3 font-mono text-[11.5px] stage-subtle hidden sm:inline">Friday, Dec 4 &middot; Local Dashboard</span>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <!-- Dynamic Focus ROI Badge -->
+                <div id="roiCounterBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-mono font-medium bg-[#6338F5]/12 text-[#7C5CFF] border border-[#6338F5]/25">
+                  <span class="w-1.5 h-1.5 rounded-full bg-[#C99342]"></span>
+                  <span id="roiCounterText">Focus ROI: +20m</span>
+                </div>
+                <button id="resetDemoBtn" type="button" onclick="resetHeroDemo()" class="hidden text-[11.5px] font-medium px-2.5 py-1 rounded-full stage-card stage-muted hover:stage-ink">
+                  Reset
+                </button>
+              </div>
+            </div>
+
+            <!-- Two-Pane Mini Helm App -->
+            <div class="relative z-10 grid grid-cols-1 md:grid-cols-12 min-h-[420px]">
+
+              <!-- LEFT PANE: Clickable Work & Life Tasks -->
+              <div class="md:col-span-5 p-4 sm:p-5 md:stage-border-r stage-border-b md:border-b-0 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between mb-3.5">
+                    <h2 class="font-heading font-bold text-[15px] stage-ink">Today's Queue</h2>
+                    <span id="queueCount" class="font-mono text-[11px] stage-subtle">4 to plan</span>
+                  </div>
+
+                  <div id="heroTaskList" class="space-y-2.5">
+                    <!-- Task items rendered by JS -->
+                  </div>
+                </div>
+
+                <!-- Mini Pip Status Footer inside App -->
+                <div class="mt-4 pt-3.5 stage-border-t flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <!-- Mini Captain Pip Avatar SVG -->
+                    <div class="w-7 h-7 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#C99342] p-0.5 flex items-center justify-center shrink-0">
+                      <svg viewBox="0 0 36 36" class="w-full h-full" aria-hidden="true">
+                        <circle cx="18" cy="18" r="16" fill="#F8D89C" />
+                        <ellipse cx="9" cy="18" rx="4" ry="7" fill="#C98A3A" />
+                        <ellipse cx="27" cy="18" rx="4" ry="7" fill="#C98A3A" />
+                        <circle cx="14" cy="16" r="1.7" fill="#1F192E" />
+                        <circle cx="22" cy="16" r="1.7" fill="#1F192E" />
+                        <ellipse cx="18" cy="20" rx="2.6" ry="1.9" fill="#2A2036" />
+                        <path d="M15.5 23.2Q18 25.4 20.5 23.2" stroke="#2A2036" stroke-width="1.5" stroke-linecap="round" fill="none" />
+                      </svg>
+                    </div>
+                    <p id="pipInlineHint" class="text-[12px] stage-muted leading-snug">
+                      Pick a work or personal task to claim your day.
+                    </p>
+                  </div>
+                  <span class="font-mono text-[10.5px] px-2 py-0.5 rounded-md keycap stage-subtle shrink-0">Ctrl+Space</span>
+                </div>
+              </div>
+
+              <!-- RIGHT PANE: Today Timeline (9am to 7pm, Work + Evening) -->
+              <div class="md:col-span-7 p-4 sm:p-5 relative">
+                <div class="flex items-center justify-between mb-3.5">
+                  <div class="flex items-center gap-2">
+                    <h2 class="font-heading font-bold text-[15px] stage-ink">Today's Timeline</h2>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/12 text-emerald-500">On track for 5pm</span>
+                  </div>
+                  <span class="font-mono text-[11px] stage-subtle">09:00 &ndash; 19:00</span>
+                </div>
+
+                <!-- Timeline Slots Container -->
+                <div id="heroTimeline" class="space-y-2 relative">
+                  <!-- Populated dynamically by JS -->
+                </div>
+
+                <!-- Floating Captain Pip +5m Saved Toast inside the Preview -->
+                <div id="pipRoiToast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute bottom-4 right-4 z-30 stage-pill rounded-2xl px-3.5 py-2.5 shadow-xl flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-full bg-gradient-to-br from-[#FDE68A] to-[#C99342] flex items-center justify-center shrink-0">
+                    <svg viewBox="0 0 36 36" class="w-7 h-7" aria-hidden="true">
+                      <circle cx="18" cy="18" r="15" fill="#FCE1A6" />
+                      <ellipse cx="9" cy="18" rx="3.8" ry="6.8" fill="#C48335" />
+                      <ellipse cx="27" cy="18" rx="3.8" ry="6.8" fill="#C48335" />
+                      <path d="M12.5 15.5Q14 13.8 15.5 15.5" stroke="#1F192E" stroke-width="1.7" stroke-linecap="round" fill="none" />
+                      <path d="M20.5 15.5Q22 13.8 23.5 15.5" stroke="#1F192E" stroke-width="1.7" stroke-linecap="round" fill="none" />
+                      <ellipse cx="18" cy="19.5" rx="2.5" ry="1.8" fill="#2A2036" />
+                      <path d="M15 22.8Q18 25.8 21 22.8" stroke="#2A2036" stroke-width="1.6" stroke-linecap="round" fill="none" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-heading font-bold text-[12.5px] stage-ink">Captain Pip</span>
+                      <span class="font-mono text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-[#6338F5]/15 text-[#7C5CFF]">+5m saved</span>
+                    </div>
+                    <p id="pipToastMsg" class="text-[11.5px] stage-muted">Timeboxed! Your evening stays clear.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subtle Linear-style bottom edge fade -->
+            <div class="stage-bottom-mask absolute bottom-0 inset-x-0 h-6"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-[960px] fade-divider"></div>
+
+    <!-- ============================================================
+         3. NOTION-STYLE INTEGRATIONS SECTION (Animated Flowing Circles)
+         ============================================================ -->
+    <section id="integrations" class="py-20 sm:py-28 px-4 sm:px-6">
+      <div class="mx-auto max-w-[1040px]">
+
+        <!-- Resend Two-Tone Header -->
+        <div class="max-w-2xl">
+          <h2 class="font-heading font-extrabold text-[34px] sm:text-[46px] leading-[1.08] text-ink">
+            All your tools. <span class="text-gold-fade">One calm plan.</span>
+          </h2>
+        </div>
+
+        <!-- 3 Ultra-Short Notion-Style Inline Highlights -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-8 text-[14.5px]">
+          <div class="flex items-start gap-2.5">
+            <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-violetGlow shrink-0"></span>
+            <p class="font-medium text-ink">Sync work &amp; life calendars <span class="block font-normal text-[#686278] text-[13.5px] mt-0.5">See meetings and evening plans side by side.</span></p>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-goldWarm shrink-0"></span>
+            <p class="font-medium text-ink">Pull tasks in one click <span class="block font-normal text-[#686278] text-[13.5px] mt-0.5">Turn issues, threads, and emails into real blocks.</span></p>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+            <p class="font-medium text-ink">Works offline, stays private <span class="block font-normal text-[#686278] text-[13.5px] mt-0.5">Fast local dashboard that never sells your data.</span></p>
+          </div>
+        </div>
+
+        <!-- Large Interactive Integration Showcase Card (Adapts to 1A / 1C) -->
+        <div id="integrationStage" class="stage-shell relative mt-10 rounded-[28px] p-5 sm:p-8 lg:p-10 overflow-hidden">
+          <div class="stage-glow-layer absolute inset-0 pointer-events-none"></div>
+
+          <!-- Grid: Left Tools | Center SVG Flow | Right Today's Plan -->
+          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-0 items-center">
+
+            <!-- LEFT COLUMN: 5 Sleek Integration Cards -->
+            <div class="lg:col-span-4 space-y-2.5">
+              <!-- 1. Google Calendar -->
+              <div class="stage-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-blue-500/12 border border-blue-500/20 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <rect x="3" y="4" width="18" height="17" rx="3" stroke="#3B82F6" stroke-width="1.9" />
+                      <path d="M3 9.5H21" stroke="#3B82F6" stroke-width="1.8" />
+                      <path d="M8 2.5V5.5M16 2.5V5.5" stroke="#3B82F6" stroke-width="1.9" stroke-linecap="round" />
+                      <text x="12" y="17" text-anchor="middle" fill="#3B82F6" font-size="7.5" font-weight="700" font-family="Inter, sans-serif">4</text>
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[13.5px] font-semibold stage-ink leading-tight">Google Calendar</p>
+                    <p class="text-[11.5px] stage-subtle">Work &amp; Personal</p>
+                  </div>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>
+                </span>
+              </div>
+
+              <!-- 2. Linear -->
+              <div class="stage-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-indigo-500/12 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="8.5" stroke="#6366F1" stroke-width="2" />
+                      <path d="M6.5 15.5L15.5 6.5M9 17.5L17.5 9" stroke="#6366F1" stroke-width="1.9" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[13.5px] font-semibold stage-ink leading-tight">Linear</p>
+                    <p class="text-[11.5px] stage-subtle">6 assigned issues</p>
+                  </div>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>
+                </span>
+              </div>
+
+              <!-- 3. Slack -->
+              <div class="stage-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-rose-500/12 border border-rose-500/20 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <rect x="6" y="10" width="5" height="2.4" rx="1.2" fill="#36C5F0"/>
+                      <rect x="10" y="6" width="2.4" height="5" rx="1.2" fill="#2EB67D"/>
+                      <rect x="13" y="11.6" width="5" height="2.4" rx="1.2" fill="#ECB22E"/>
+                      <rect x="11.6" y="13" width="2.4" height="5" rx="1.2" fill="#E01E5A"/>
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[13.5px] font-semibold stage-ink leading-tight">Slack</p>
+                    <p class="text-[11.5px] stage-subtle">4 saved reminders</p>
+                  </div>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>
+                </span>
+              </div>
+
+              <!-- 4. Notion -->
+              <div class="stage-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-slate-500/12 border border-slate-500/20 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <rect x="4.5" y="4.5" width="15" height="15" rx="3" stroke="currentColor" class="stage-ink" stroke-width="1.8" />
+                      <path d="M9 15.5V8.5L15 15.5V8.5" stroke="currentColor" class="stage-ink" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[13.5px] font-semibold stage-ink leading-tight">Notion</p>
+                    <p class="text-[11.5px] stage-subtle">3 project docs</p>
+                  </div>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>
+                </span>
+              </div>
+
+              <!-- 5. Gmail -->
+              <div class="stage-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-amber-500/12 border border-amber-500/20 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" stroke="#EF4444" stroke-width="1.8" />
+                      <path d="M4.5 7L12 12.8L19.5 7" stroke="#EF4444" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p class="text-[13.5px] font-semibold stage-ink leading-tight">Gmail</p>
+                    <p class="text-[11.5px] stage-subtle">5 flagged emails</p>
+                  </div>
+                </div>
+                <span class="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                  <svg class="w-3 h-3" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>
+                </span>
+              </div>
+
+              <!-- Tiny icon row + "and 32 more" -->
+              <div class="pt-1.5 pl-1 flex items-center gap-2.5">
+                <div class="flex -space-x-1.5">
+                  <span class="w-5 h-5 rounded-full bg-[#2563EB] border-2 border-[var(--stage-bg)] inline-flex items-center justify-center text-[8px] font-bold text-white">J</span>
+                  <span class="w-5 h-5 rounded-full bg-[#10B981] border-2 border-[var(--stage-bg)] inline-flex items-center justify-center text-[8px] font-bold text-white">G</span>
+                  <span class="w-5 h-5 rounded-full bg-[#F59E0B] border-2 border-[var(--stage-bg)] inline-flex items-center justify-center text-[8px] font-bold text-white">A</span>
+                  <span class="w-5 h-5 rounded-full bg-[#7C3AED] border-2 border-[var(--stage-bg)] inline-flex items-center justify-center text-[8px] font-bold text-white">O</span>
+                  <span class="w-5 h-5 rounded-full bg-[#EC4899] border-2 border-[var(--stage-bg)] inline-flex items-center justify-center text-[8px] font-bold text-white">T</span>
+                </div>
+                <span class="text-[12px] stage-subtle font-medium">and 32 more</span>
+              </div>
+            </div>
+
+            <!-- CENTER COLUMN: Animated SVG Dotted Paths & Central Helm Hub -->
+            <div class="lg:col-span-3 flex items-center justify-center relative py-2 lg:py-0">
+              <!-- Desktop Horizontal Flow SVG -->
+              <svg id="flowSvgDesktop" class="hidden lg:block w-full h-[350px] overflow-visible" viewBox="0 0 260 350" fill="none" aria-hidden="true">
+                <defs>
+                  <filter id="particleGlowPurple" x="-100%" y="-100%" width="300%" height="300%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <filter id="particleGlowGold" x="-100%" y="-100%" width="300%" height="300%">
+                    <feGaussianBlur stdDeviation="2.8" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <!-- 5 Incoming Dotted Paths into Central Hub (130, 175) -->
+                <path id="inPath0" d="M 0 32 C 62 32, 74 175, 130 175" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="inPath1" d="M 0 103 C 62 103, 76 175, 130 175" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="inPath2" d="M 0 175 L 130 175" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="inPath3" d="M 0 247 C 62 247, 76 175, 130 175" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="inPath4" d="M 0 318 C 62 318, 74 175, 130 175" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+
+                <!-- 4 Outgoing Dotted Paths into Today's Plan -->
+                <path id="outPath0" d="M 130 175 C 185 175, 198 68, 260 68" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="outPath1" d="M 130 175 C 185 175, 198 140, 260 140" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="outPath2" d="M 130 175 C 185 175, 198 228, 260 228" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+                <path id="outPath3" d="M 130 175 C 185 175, 198 292, 260 292" stroke="var(--stage-path-stroke)" stroke-width="1.5" stroke-dasharray="3 5" />
+
+                <!-- Animated Particle Layer (driven by requestAnimationFrame) -->
+                <g id="particleLayer"></g>
+
+                <!-- Central Helm Hub Node -->
+                <g transform="translate(130, 175)">
+                  <circle r="35" fill="#6338F5" opacity="0.12" class="hub-pulse-ring" />
+                  <circle r="27" fill="var(--stage-bg)" stroke="var(--stage-border-strong)" stroke-width="1.5" />
+                  <circle r="22" fill="url(#hubGrad)" opacity="0.14" />
+                  <!-- Wheel Mark -->
+                  <circle r="9.5" stroke="#6338F5" stroke-width="2" />
+                  <circle r="3" fill="#C99342" />
+                  <path d="M0 -13.5V-9.5M0 9.5V13.5M-13.5 0H-9.5M9.5 0H13.5M-9.5 -9.5L-6.8 -6.8M6.8 6.8L9.5 9.5M9.5 -9.5L6.8 -6.8M-6.8 6.8L-9.5 9.5" stroke="#6338F5" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+
+                <defs>
+                  <radialGradient id="hubGrad">
+                    <stop offset="0%" stop-color="#6338F5" />
+                    <stop offset="100%" stop-color="#C99342" />
+                  </radialGradient>
+                </defs>
+              </svg>
+
+              <!-- Mobile Compact Center Hub -->
+              <div class="lg:hidden flex items-center gap-3 py-1">
+                <div class="h-px w-12 border-t border-dashed border-[var(--stage-path-stroke)]"></div>
+                <div class="w-12 h-12 rounded-full stage-elevated flex items-center justify-center shadow-md">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="6.2" stroke="#6338F5" stroke-width="1.9" />
+                    <circle cx="12" cy="12" r="2.1" fill="#C99342" />
+                    <path d="M12 2.5V5.8M12 18.2V21.5M2.5 12H5.8M18.2 12H21.5" stroke="#6338F5" stroke-width="1.8" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <div class="h-px w-12 border-t border-dashed border-[var(--stage-path-stroke)]"></div>
+              </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Today's Plan Preview (Work Focus -> Personal Life) -->
+            <div class="lg:col-span-5">
+              <div class="stage-elevated rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 class="font-heading font-bold text-[18px] stage-ink">Today's Plan</h3>
+                    <p class="text-[12px] stage-subtle">Work blocks &amp; evening life in one timeline</p>
+                  </div>
+                  <span class="font-mono text-[11px] px-2.5 py-1 rounded-full bg-[#6338F5]/14 text-[#7C5CFF] font-semibold">4 synced</span>
+                </div>
+
+                <!-- Work Focus Blocks -->
+                <div class="space-y-2.5">
+                  <div class="rounded-xl p-3 border border-[#6338F5]/25 bg-[#6338F5]/[0.08] flex items-center justify-between">
+                    <div>
+                      <p class="font-mono text-[11px] text-[#7C5CFF] font-medium">09:30 &ndash; 11:00</p>
+                      <p class="text-[13.5px] font-semibold stage-ink mt-0.5">Deep Work: Q4 Launch Spec</p>
+                    </div>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#6338F5]/15 text-[#7C5CFF]">Linear</span>
+                  </div>
+
+                  <div class="rounded-xl p-3 stage-card flex items-center justify-between">
+                    <div>
+                      <p class="font-mono text-[11px] stage-subtle">11:30 &ndash; 12:00</p>
+                      <p class="text-[13.5px] font-semibold stage-ink mt-0.5">Product &amp; Design Standup</p>
+                    </div>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-blue-500/12 text-blue-500">Calendar</span>
+                  </div>
+                </div>
+
+                <!-- Seamless Work -> Personal Divider -->
+                <div class="my-4 flex items-center gap-2.5">
+                  <span class="font-mono text-[10.5px] font-semibold text-[#C99342] bg-[#C99342]/12 border border-[#C99342]/25 px-2.5 py-0.5 rounded-full">5:00 PM &middot; Off the clock</span>
+                  <div class="flex-1 h-px bg-gradient-to-r from-[#C99342]/40 to-transparent"></div>
+                </div>
+
+                <!-- Personal Life Blocks -->
+                <div class="space-y-2.5 rounded-xl p-2.5" style="background: var(--stage-evening-bg);">
+                  <div class="rounded-xl p-3 border border-[#C99342]/25 bg-[#C99342]/[0.08] flex items-center justify-between">
+                    <div>
+                      <p class="font-mono text-[11px] text-[#C99342] font-medium">17:15 &ndash; 18:00</p>
+                      <p class="text-[13.5px] font-semibold stage-ink mt-0.5">Evening Run &middot; Highbury Fields</p>
+                    </div>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#C99342]/15 text-[#C99342]">Personal</span>
+                  </div>
+
+                  <div class="rounded-xl p-3 stage-card flex items-center justify-between">
+                    <div>
+                      <p class="font-mono text-[11px] stage-subtle">19:00 &ndash; 21:00</p>
+                      <p class="text-[13.5px] font-semibold stage-ink mt-0.5">Dinner with friends</p>
+                    </div>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-500">Unplugged</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pause / Play Animation Control (Bottom Right, like Notion) -->
+          <button id="toggleFlowBtn" type="button" aria-label="Pause integration flow animation" class="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-full stage-pill absolute bottom-5 right-5 z-20 hover:scale-105 transition-transform" title="Pause / Play flow">
+            <svg id="flowPauseIcon" class="w-3.5 h-3.5 stage-ink" viewBox="0 0 16 16" fill="currentColor">
+              <rect x="3.5" y="2.5" width="3" height="11" rx="1" />
+              <rect x="9.5" y="2.5" width="3" height="11" rx="1" />
+            </svg>
+            <svg id="flowPlayIcon" class="w-3.5 h-3.5 stage-ink hidden" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M4.5 2.8L13 8L4.5 13.2V2.8Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-[960px] fade-divider"></div>
+
+    <!-- ============================================================
+         4. LOOM SCROLL BEAT — DISTRACTION GUARD (CAPTAIN PIP)
+         ============================================================ -->
+    <section id="meet-pip" class="py-20 sm:py-28 px-4 sm:px-6">
+      <div class="mx-auto max-w-[1040px]">
+
+        <!-- 1 Idea Header + 1-Sentence Copy -->
+        <div class="max-w-2xl">
+          <h2 class="font-heading font-extrabold text-[34px] sm:text-[46px] leading-[1.08] text-ink">
+            Distractions blocked. <span class="text-gold-fade">Everywhere you go.</span>
+          </h2>
+          <p class="mt-3.5 text-[16.5px] sm:text-[18px] text-[#575266] leading-relaxed">
+            Captain Pip guards your focus in Chrome and on Mobile, nudging you back with warmth, never guilt.
+          </p>
+        </div>
+
+        <!-- 2-Device Showcase Stage (Adapts to 1A / 1C) -->
+        <div class="stage-shell relative mt-10 rounded-[28px] p-5 sm:p-8 lg:p-10 overflow-hidden">
+          <div class="stage-glow-layer absolute inset-0 pointer-events-none"></div>
+
+          <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+
+            <!-- LEFT: Chrome Browser Window with Sad Pip Interception Overlay -->
+            <div class="lg:col-span-8">
+              <div class="rounded-2xl overflow-hidden border border-[var(--stage-border-strong)] shadow-xl">
+                <!-- Browser Top Bar -->
+                <div class="px-4 py-2.5 flex items-center gap-3 stage-border-b" style="background: var(--stage-browser-bar);">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F56]/80"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]/80"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#27C93F]/80"></span>
+                  </div>
+                  <div class="flex-1 max-w-sm mx-auto rounded-lg px-3 py-1 text-[11.5px] font-mono stage-subtle stage-card text-center truncate">
+                    youtube.com/watch?v=rabbit-hole
+                  </div>
+                  <span class="font-mono text-[10.5px] px-2 py-0.5 rounded-full bg-[#6338F5]/15 text-[#7C5CFF]">Helm Guard</span>
+                </div>
+
+                <!-- Browser Viewport with Blurred Background & Frosted Pip Card -->
+                <div class="relative min-h-[320px] sm:min-h-[340px] flex items-center justify-center p-5 sm:p-8 stage-elevated overflow-hidden">
+                  <!-- Blurred fake video grid in background -->
+                  <div class="absolute inset-0 p-6 grid grid-cols-3 gap-4 opacity-20 blur-[5px] pointer-events-none">
+                    <div class="col-span-2 h-36 rounded-xl bg-rose-500/40"></div>
+                    <div class="h-36 rounded-xl bg-slate-400/40"></div>
+                    <div class="h-24 rounded-xl bg-slate-400/40"></div>
+                    <div class="h-24 rounded-xl bg-amber-400/40"></div>
+                    <div class="h-24 rounded-xl bg-indigo-400/40"></div>
+                  </div>
+
+                  <!-- Frosted Captain Pip Interception Modal -->
+                  <div id="pipGuardCard" class="relative z-10 w-full max-w-md rounded-2xl stage-pill p-6 text-center shadow-2xl">
+                    <!-- Custom Cute Golden Labrador Captain Pip SVG (toggles Sad -> Happy on click!) -->
+                    <div class="mx-auto w-20 h-20 rounded-full bg-gradient-to-br from-[#FEF3C7] via-[#FDE68A] to-[#D99B43] p-1 shadow-lg flex items-center justify-center">
+                      <svg id="pipMoodSvg" viewBox="0 0 80 80" class="w-full h-full" aria-hidden="true">
+                        <circle cx="40" cy="40" r="36" fill="#FCE2A8" />
+                        <!-- Captain Cap Accent -->
+                        <path d="M22 21C25 13 55 13 58 21L54 25H26L22 21Z" fill="#2A2045" />
+                        <rect x="26" y="23" width="28" height="3.2" rx="1.6" fill="#C99342" />
+                        <circle cx="40" cy="18.5" r="2.2" fill="#FDE68A" />
+                        <!-- Floppy Golden Ears -->
+                        <ellipse cx="18" cy="42" rx="8" ry="15" transform="rotate(8 18 42)" fill="#C68737" />
+                        <ellipse cx="62" cy="42" rx="8" ry="15" transform="rotate(-8 62 42)" fill="#C68737" />
+                        <!-- Face & Muzzle -->
+                        <ellipse cx="40" cy="49" rx="14" ry="11" fill="#FFF3D6" />
+                        <!-- Sad Eyes (default) -->
+                        <g id="pipEyesSad">
+                          <circle cx="31" cy="39" r="3.4" fill="#1F192E" />
+                          <circle cx="49" cy="39" r="3.4" fill="#1F192E" />
+                          <circle cx="30" cy="37.8" r="1.2" fill="#FFFFFF" />
+                          <circle cx="48" cy="37.8" r="1.2" fill="#FFFFFF" />
+                          <!-- Gentle puppy eyebrows -->
+                          <path d="M26 33.5L34 31.5" stroke="#9A6324" stroke-width="2" stroke-linecap="round" />
+                          <path d="M54 33.5L46 31.5" stroke="#9A6324" stroke-width="2" stroke-linecap="round" />
+                          <path d="M35 54Q40 50.5 45 54" stroke="#2A2036" stroke-width="2" stroke-linecap="round" fill="none" />
+                        </g>
+                        <!-- Happy Eyes (shown after clicking back to focus) -->
+                        <g id="pipEyesHappy" class="hidden">
+                          <path d="M27.5 39.5Q31 35 34.5 39.5" stroke="#1F192E" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                          <path d="M45.5 39.5Q49 35 52.5 39.5" stroke="#1F192E" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                          <path d="M34 52Q40 58 46 52" stroke="#2A2036" stroke-width="2.2" stroke-linecap="round" fill="none" />
+                        </g>
+                        <!-- Nose -->
+                        <ellipse cx="40" cy="46.5" rx="4.5" ry="3.2" fill="#2A2036" />
+                      </svg>
+                    </div>
+
+                    <h3 id="pipGuardTitle" class="mt-4 font-heading font-bold text-[19px] stage-ink">
+                      Quick detour? You're in Q4 Spec.
+                    </h3>
+                    <p id="pipGuardDesc" class="mt-1.5 text-[13.5px] stage-muted">
+                      Finish this block on time and keep your 5pm free.
+                    </p>
+
+                    <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                      <button id="pipBackBtn" type="button" onclick="triggerPipGuardBack()" class="btn-magical w-full sm:w-auto px-4 py-2.5 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-2">
+                        <span>Back to Q4 Spec</span>
+                        <span class="font-mono text-[11px] bg-white/20 px-1.5 py-0.5 rounded-full">+2m Focus ROI</span>
+                      </button>
+                      <button type="button" onclick="resetPipGuard()" class="text-[12.5px] font-medium stage-subtle hover:stage-ink px-3 py-1.5">
+                        Snooze 5m
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT: Crisp iPhone Mockup showing Helm Mobile App -->
+            <div class="lg:col-span-4 flex justify-center">
+              <div class="w-[248px] rounded-[40px] p-2.5 shadow-2xl border border-white/15" style="background: var(--stage-phone-frame);">
+                <div class="rounded-[32px] bg-[#161226] text-white overflow-hidden relative pb-5">
+                  <!-- Dynamic Island -->
+                  <div class="pt-3 pb-2 flex justify-center">
+                    <div class="w-20 h-5 rounded-full bg-black"></div>
+                  </div>
+
+                  <!-- Mobile Screen Content -->
+                  <div class="px-4 pt-2 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                      <span class="font-heading font-bold text-[14px]">helm mobile</span>
+                      <span class="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/25">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        Guard On
+                      </span>
+                    </div>
+
+                    <!-- Active Focus Shield Card -->
+                    <div class="rounded-2xl p-3.5 bg-gradient-to-br from-[#6338F5]/35 via-[#4421BA]/25 to-[#1D1633] border border-white/12">
+                      <p class="text-[10.5px] font-mono text-[#C4B5FD]">DEEP FOCUS ACTIVE</p>
+                      <p class="font-heading font-bold text-[15px] mt-0.5">Q4 Launch Spec</p>
+                      <div class="mt-2.5 flex items-baseline justify-between">
+                        <span class="font-mono text-[24px] font-semibold tracking-tight">24:12</span>
+                        <span class="text-[11px] text-amber-200/90 font-mono">12 apps paused</span>
+                      </div>
+                      <div class="mt-2.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                        <div class="h-full w-2/3 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#FDE68A]"></div>
+                      </div>
+                    </div>
+
+                    <!-- Blocked Apps Row -->
+                    <div class="rounded-xl p-2.5 bg-white/[0.04] border border-white/10 flex items-center justify-between">
+                      <span class="text-[11.5px] text-white/75">Shielded right now</span>
+                      <div class="flex items-center gap-1 font-mono text-[10px] text-white/60">
+                        <span class="px-1.5 py-0.5 rounded bg-white/10">IG</span>
+                        <span class="px-1.5 py-0.5 rounded bg-white/10">X</span>
+                        <span class="px-1.5 py-0.5 rounded bg-white/10">YT</span>
+                      </div>
+                    </div>
+
+                    <!-- Up Next: Evening Plan -->
+                    <div class="pt-1">
+                      <p class="text-[10.5px] font-mono text-amber-300/80 mb-1.5">UP NEXT &middot; PERSONAL</p>
+                      <div class="rounded-xl p-3 bg-amber-500/10 border border-amber-400/25 flex items-center justify-between">
+                        <div>
+                          <p class="text-[12.5px] font-semibold text-white">5K Run at Highbury</p>
+                          <p class="font-mono text-[10.5px] text-amber-200/80">17:30 &middot; 45m</p>
+                        </div>
+                        <span class="text-[15px]" aria-hidden="true">&#127939;</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-[960px] fade-divider"></div>
+
+    <!-- ============================================================
+         5. LOOM SCROLL BEAT — TWO-MINUTE START & LOCAL-FIRST SPEED
+         ============================================================ -->
+    <section id="why-helm" class="py-20 sm:py-28 px-4 sm:px-6">
+      <div class="mx-auto max-w-[1040px]">
+
+        <div class="max-w-2xl">
+          <h2 class="font-heading font-extrabold text-[34px] sm:text-[46px] leading-[1.08] text-ink">
+            Hard to start? <span class="text-gold-fade">Try two minutes.</span>
+          </h2>
+          <p class="mt-3.5 text-[16.5px] sm:text-[18px] text-[#575266] leading-relaxed">
+            Drop into a floating 2-minute warm-up on a local dashboard that works offline and never sells your data.
+          </p>
+        </div>
+
+        <!-- Spotlight Showcase Stage (Adapts to 1A / 1C) -->
+        <div class="stage-shell relative mt-10 rounded-[28px] px-5 py-12 sm:p-14 overflow-hidden">
+          <div class="stage-glow-layer absolute inset-0 pointer-events-none"></div>
+
+          <!-- Subtle radial spotlight behind Mini HUD -->
+          <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+            <div class="w-[460px] h-[220px] rounded-full blur-3xl opacity-30 bg-gradient-to-r from-[#6338F5] via-[#8B5CF6] to-[#C99342]"></div>
+          </div>
+
+          <div class="relative z-10 max-w-xl mx-auto flex flex-col items-center">
+
+            <!-- Floating Helm Mini HUD Card -->
+            <div class="w-full stage-elevated rounded-[24px] p-5 sm:p-6 shadow-2xl border border-[var(--stage-border-strong)]">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-4 stage-border-b">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#6338F5]"></span>
+                  <span class="font-mono text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#6338F5]/14 text-[#7C5CFF]">2m Warm-up</span>
+                  <span class="font-mono text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#C99342]/16 text-[#C99342]">1.5x Flow Chain</span>
+                </div>
+                <span class="font-mono text-[11px] stage-subtle">Floating Mini HUD</span>
+              </div>
+
+              <!-- Main Timer Row -->
+              <div class="mt-5 flex flex-col sm:flex-row items-center justify-between gap-5">
+                <div class="text-center sm:text-left">
+                  <p class="text-[12.5px] stage-subtle font-medium">Current Task</p>
+                  <h3 class="font-heading font-bold text-[20px] stage-ink mt-0.5">Finalize Q4 launch spec</h3>
+                  <p class="text-[12.5px] stage-muted mt-1">Just two minutes to break inertia. Keep going if flow clicks.</p>
+                </div>
+
+                <!-- Interactive Countdown & Play/Pause -->
+                <div class="flex items-center gap-3 shrink-0">
+                  <div id="miniTimerDisplay" class="font-mono font-semibold text-[38px] sm:text-[42px] tracking-tight stage-gold-fade tabular-nums">
+                    01:48
+                  </div>
+                  <button id="miniTimerBtn" type="button" onclick="toggleMiniTimer()" class="btn-magical w-11 h-11 rounded-full flex items-center justify-center shrink-0" aria-label="Start or pause 2-minute warm-up">
+                    <svg id="miniPlayIcon" class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 16 16"><path d="M4 2.5L13.5 8L4 13.5V2.5Z"/></svg>
+                    <svg id="miniPauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 16 16"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="mt-5 h-1.5 w-full rounded-full overflow-hidden" style="background: var(--stage-grid-line);">
+                <div id="miniTimerBar" class="h-full rounded-full bg-gradient-to-r from-[#6338F5] to-[#C99342] transition-all duration-500" style="width: 10%;"></div>
+              </div>
+            </div>
+
+            <!-- Shortcut + Local-First Speed Strip underneath Mini HUD -->
+            <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <div class="stage-pill rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[12.5px]">
+                <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md keycap stage-ink">Ctrl</span>
+                <span class="stage-subtle">+</span>
+                <span class="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md keycap stage-ink">Space</span>
+                <span class="stage-muted ml-1">Summon from any app</span>
+              </div>
+
+              <div class="stage-pill rounded-full px-3.5 py-1.5 flex items-center gap-2 text-[12.5px]">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span class="stage-ink font-medium">Works offline &middot; Local-first</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         6. CLOSING CTA + CAL.COM-STYLE GIANT WATERMARK FOOTER
+         ============================================================ -->
+    <section id="download" class="relative pt-20 sm:pt-28 pb-6 px-4 sm:px-6 overflow-hidden">
+      <div class="mx-auto max-w-[920px] text-center relative z-10">
+        <h2 class="font-heading font-extrabold text-[36px] sm:text-[52px] leading-[1.06] text-ink">
+          Ready to get more done? <span class="text-gold-fade block sm:inline">Start free today.</span>
+        </h2>
+
+        <div class="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+          <button type="button" onclick="showInfoToast('Downloading Helm Desktop. Includes free forever tier + 30-day Pro trial.')" class="btn-magical px-7 py-3.5 rounded-full text-[15.5px] font-semibold inline-flex items-center gap-2">
+            <span>Download Helm</span>
+          </button>
+          <button type="button" onclick="showInfoToast('Opening Helm Web App.')" class="btn-glass px-6 py-3.5 rounded-full text-[15px] font-medium inline-flex items-center gap-1.5">
+            <span>Open Web App</span>
+            <span class="text-ink/50">&rarr;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Minimal Footer Links -->
+      <footer class="relative z-10 mx-auto max-w-[1040px] mt-20 pt-8 border-t border-ink/[0.07] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13.5px] text-[#686278]">
+        <div class="flex items-center gap-2">
+          <span class="font-heading font-bold text-ink">helm</span>
+          <span>&middot;</span>
+          <span>&copy; 2026</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-6 font-medium">
+          <a href="#why-helm" class="hover:text-ink transition-colors">Why Helm</a>
+          <a href="#meet-pip" class="hover:text-ink transition-colors">Meet Pip</a>
+          <a href="#integrations" class="hover:text-ink transition-colors">Integrations</a>
+          <button type="button" onclick="showInfoToast('Pricing page (/pricing)')" class="hover:text-ink transition-colors">Pricing</button>
+          <button type="button" onclick="showInfoToast('Local-first privacy policy: your schedule stays yours.')" class="hover:text-ink transition-colors">Privacy</button>
+          <a href="#download" class="hover:text-ink transition-colors">Download</a>
+        </div>
+      </footer>
+
+      <!-- Cal.com-Style Giant Masked Architectural Wordmark -->
+      <div class="relative mt-4 sm:mt-2 flex justify-center overflow-hidden select-none pointer-events-none" aria-hidden="true">
+        <div class="footer-watermark text-center w-full">helm</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       INTERACTIVE PROTOTYPE CONTROLS (Bottom-Right Floating Pill)
+       1) Live Mode Toggle: 1A Luminous Paper vs 1C Luminous + Dark Stage
+       2) Headline Cycler: 4 Resend Two-Tone Variations
+       ============================================================ -->
+  <div class="fixed bottom-4 right-4 z-50 flex flex-wrap items-center justify-end gap-2 max-w-[calc(100vw-2rem)]">
+
+    <!-- Headline Cycler Pill -->
+    <button id="cycleHeadlineBtn" type="button" onclick="cycleHeroHeadline()" class="rounded-full bg-[#15131E]/92 text-white backdrop-blur-xl border border-white/15 shadow-2xl px-3.5 py-2 text-[12px] font-medium inline-flex items-center gap-2 hover:bg-[#1E1A2E] transition-colors">
+      <span class="text-[#DFB36B] font-mono text-[11px]" id="headlineIndexLabel">H1 1/4</span>
+      <span>Next headline</span>
+      <svg class="w-3.5 h-3.5 text-white/70" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.5 8a5.5 5.5 0 0 1 9.5-3.7M13.5 8a5.5 5.5 0 0 1-9.5 3.7" />
+        <path d="M12 2.2v2.3H9.7M4 13.8v-2.3h2.3" />
+      </svg>
+    </button>
+
+    <!-- 1A / 1C Visual Direction Switcher -->
+    <div class="rounded-full bg-[#15131E]/92 p-1 backdrop-blur-xl border border-white/15 shadow-2xl inline-flex items-center text-[12px] font-medium">
+      <button id="mode1aBtn" type="button" onclick="setVisualMode('1a')" class="px-3 py-1.5 rounded-full transition-all bg-white text-[#15131E] font-semibold shadow-sm">
+        1A: Luminous Paper
+      </button>
+      <button id="mode1cBtn" type="button" onclick="setVisualMode('1c')" class="px-3 py-1.5 rounded-full transition-all text-white/75 hover:text-white">
+        1C: + Dark Stage
+      </button>
+    </div>
+  </div>
+
+  <!-- Subtle Global Toast (Replaces alert()) -->
+  <div id="globalToast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 -translate-y-2 pointer-events-none transition-all duration-250 rounded-full bg-[#15131E] text-white px-4 py-2 text-[13px] font-medium shadow-xl border border-white/15 max-w-[90vw] text-center">
+  </div>
+
+  <!-- ============================================================
+       APPLICATION LOGIC
+       ============================================================ -->
+  <script>
+    /* ------------------------------------------------------------
+       1. MOBILE NAV & GLOBAL TOAST
+       ------------------------------------------------------------ */
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    if (mobileMenuBtn && mobileMenu) {
+      mobileMenuBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        mobileMenu.classList.toggle('flex');
+      });
+    }
+
+    let toastTimeout = null;
+    function showInfoToast(message) {
+      const el = document.getElementById('globalToast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 3000);
+    }
+
+    /* ------------------------------------------------------------
+       2. VISUAL MODE SWITCHER (1A Luminous Paper vs 1C Dark Stage)
+       ------------------------------------------------------------ */
+    function setVisualMode(mode) {
+      document.body.setAttribute('data-mode', mode);
+      const btn1a = document.getElementById('mode1aBtn');
+      const btn1c = document.getElementById('mode1cBtn');
+
+      if (mode === '1a') {
+        btn1a.className = 'px-3 py-1.5 rounded-full transition-all bg-white text-[#15131E] font-semibold shadow-sm';
+        btn1c.className = 'px-3 py-1.5 rounded-full transition-all text-white/75 hover:text-white';
+      } else {
+        btn1c.className = 'px-3 py-1.5 rounded-full transition-all bg-gradient-to-r from-[#6338F5] to-[#4421BA] text-white font-semibold shadow-sm';
+        btn1a.className = 'px-3 py-1.5 rounded-full transition-all text-white/75 hover:text-white';
+      }
+    }
+
+    /* ------------------------------------------------------------
+       3. HERO HEADLINE CYCLER (4 Resend Two-Tone Options)
+       ------------------------------------------------------------ */
+    const heroHeadlines = [
+      { p1: 'Get more done.', p2: ' Keep your evenings.' },
+      { p1: 'Get more done at work.', p2: ' And actually live after.' },
+      { p1: 'Get more done,', p2: ' on and off the clock.' },
+      { p1: 'More done by 5.', p2: ' More life after.' }
+    ];
+    let currentHeadlineIdx = 0;
+
+    function cycleHeroHeadline() {
+      currentHeadlineIdx = (currentHeadlineIdx + 1) % heroHeadlines.length;
+      const container = document.getElementById('heroHeadline');
+      const p1El = document.getElementById('headlinePart1');
+      const p2El = document.getElementById('headlinePart2');
+      const idxEl = document.getElementById('headlineIndexLabel');
+
+      container.style.opacity = '0';
+      container.style.transform = 'translateY(4px)';
+
+      setTimeout(() => {
+        p1El.textContent = heroHeadlines[currentHeadlineIdx].p1;
+        p2El.textContent = heroHeadlines[currentHeadlineIdx].p2;
+        idxEl.textContent = `H1 ${currentHeadlineIdx + 1}/${heroHeadlines.length}`;
+        container.style.opacity = '1';
+        container.style.transform = 'translateY(0)';
+      }, 170);
+    }
+
+    /* ------------------------------------------------------------
+       4. HERO INTERACTIVE TIMEBOXING PREVIEW
+       ------------------------------------------------------------ */
+    const demoTasks = [
+      {
+        id: 't1',
+        title: 'Finalize Q4 launch spec',
+        duration: '45m',
+        source: 'Linear',
+        category: 'work',
+        slotTime: '10:00',
+        slotLabel: '10:00 – 10:45',
+        pipNote: 'Deep work locked in. Morning momentum protected.',
+        scheduled: false
+      },
+      {
+        id: 't2',
+        title: 'Reply to client proposal',
+        duration: '30m',
+        source: 'Gmail',
+        category: 'work',
+        slotTime: '13:30',
+        slotLabel: '13:30 – 14:00',
+        pipNote: 'Inbox zero without hijacking your whole afternoon.',
+        scheduled: false
+      },
+      {
+        id: 't3',
+        title: 'Book weekend trains',
+        duration: '15m',
+        source: 'Personal',
+        category: 'life',
+        slotTime: '16:15',
+        slotLabel: '16:15 – 16:30',
+        pipNote: 'Quick life admin tucked neatly before 5pm.',
+        scheduled: false
+      },
+      {
+        id: 't4',
+        title: '5K run at Highbury',
+        duration: '45m',
+        source: 'Personal',
+        category: 'life',
+        slotTime: '17:30',
+        slotLabel: '17:30 – 18:15',
+        pipNote: 'Laptop shut, trainers on. Evening claimed.',
+        scheduled: false
+      }
+    ];
+
+    const baseTimelineBlocks = [
+      { time: '09:00', label: '09:00 – 09:30', title: 'Morning Standup', tag: 'Calendar', type: 'fixed', section: 'work' },
+      { time: '10:00', slotFor: 't1', emptyHint: 'Open deep work slot · 10:00', section: 'work' },
+      { time: '13:30', slotFor: 't2', emptyHint: 'Open afternoon slot · 13:30', section: 'work' },
+      { time: '16:15', slotFor: 't3', emptyHint: 'Wind-down buffer · 16:15', section: 'work' },
+      { divider: true, label: '17:00 · Laptop closed' },
+      { time: '17:30', slotFor: 't4', emptyHint: 'Protected evening · 17:30', section: 'life' }
+    ];
+
+    let focusRoiMinutes = 20;
+    let pipToastTimer = null;
+
+    function getSourceBadgeClass(source) {
+      if (source === 'Linear') return 'bg-[#6338F5]/14 text-[#7C5CFF]';
+      if (source === 'Gmail') return 'bg-rose-500/12 text-rose-500';
+      return 'bg-[#C99342]/16 text-[#C99342]';
+    }
+
+    function renderHeroDemo(justScheduledId = null) {
+      const taskListEl = document.getElementById('heroTaskList');
+      const timelineEl = document.getElementById('heroTimeline');
+      const queueCountEl = document.getElementById('queueCount');
+      const resetBtn = document.getElementById('resetDemoBtn');
+      const roiText = document.getElementById('roiCounterText');
+
+      const remaining = demoTasks.filter(t => !t.scheduled).length;
+      queueCountEl.textContent = remaining === 0 ? 'All planned' : `${remaining} to plan`;
+      roiText.textContent = `Focus ROI: +${focusRoiMinutes}m`;
+
+      if (remaining < demoTasks.length) {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      // Render left-pane tasks
+      taskListEl.innerHTML = demoTasks.map(task => {
+        const badgeCls = getSourceBadgeClass(task.source);
+        if (task.scheduled) {
+          return `
+            <button type="button" onclick="toggleScheduleTask('${task.id}')" class="w-full text-left rounded-2xl px-3.5 py-2.5 stage-card opacity-60 flex items-center justify-between gap-2 group">
+              <div class="min-w-0">
+                <p class="text-[13px] font-medium stage-muted line-through truncate">${task.title}</p>
+                <div class="mt-1 flex items-center gap-2 text-[11px] font-mono stage-subtle">
+                  <span>${task.slotTime}</span>
+                  <span>&middot;</span>
+                  <span>${task.duration}</span>
+                </div>
+              </div>
+              <span class="shrink-0 text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">Planned</span>
+            </button>
+          `;
+        }
+        return `
+          <button type="button" onclick="toggleScheduleTask('${task.id}')" class="w-full text-left rounded-2xl px-3.5 py-2.5 stage-card hover:border-[#6338F5]/40 flex items-center justify-between gap-2 group cursor-pointer">
+            <div class="min-w-0">
+              <p class="text-[13.5px] font-semibold stage-ink truncate">${task.title}</p>
+              <div class="mt-1 flex items-center gap-2 text-[11px]">
+                <span class="font-mono stage-subtle">${task.duration}</span>
+                <span class="px-1.5 py-0.5 rounded-md font-medium ${badgeCls}">${task.source}</span>
+              </div>
+            </div>
+            <span class="shrink-0 text-[11.5px] font-semibold px-2.5 py-1 rounded-full bg-[#6338F5]/12 text-[#7C5CFF] group-hover:bg-[#6338F5] group-hover:text-white transition-colors">
+              + Schedule
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Render right-pane timeline
+      timelineEl.innerHTML = baseTimelineBlocks.map(slot => {
+        if (slot.divider) {
+          return `
+            <div class="py-1.5 flex items-center gap-2.5">
+              <span class="font-mono text-[10.5px] font-semibold px-2.5 py-0.5 rounded-full bg-[#C99342]/15 text-[#C99342] border border-[#C99342]/25">${slot.label}</span>
+              <div class="flex-1 h-px bg-gradient-to-r from-[#C99342]/45 to-transparent"></div>
+            </div>
+          `;
+        }
+
+        if (slot.type === 'fixed') {
+          return `
+            <div class="flex items-center gap-3">
+              <span class="w-11 font-mono text-[11px] stage-subtle shrink-0">${slot.time}</span>
+              <div class="flex-1 rounded-xl px-3.5 py-2.5 stage-card flex items-center justify-between">
+                <div>
+                  <p class="text-[13px] font-semibold stage-ink">${slot.title}</p>
+                  <p class="font-mono text-[10.5px] stage-subtle">${slot.label}</p>
+                </div>
+                <span class="text-[10.5px] font-medium px-2 py-0.5 rounded-md bg-blue-500/12 text-blue-500">${slot.tag}</span>
+              </div>
+            </div>
+          `;
+        }
+
+        const task = demoTasks.find(t => t.id === slot.slotFor);
+        if (task && task.scheduled) {
+          const isLife = task.category === 'life';
+          const blockStyle = isLife
+            ? 'border-[#C99342]/35 bg-[#C99342]/[0.11]'
+            : 'border-[#6338F5]/35 bg-[#6338F5]/[0.11]';
+          const timeColor = isLife ? 'text-[#C99342]' : 'text-[#7C5CFF]';
+          const animClass = justScheduledId === task.id ? 'animate-block-in' : '';
+          return `
+            <div class="flex items-center gap-3">
+              <span class="w-11 font-mono text-[11px] stage-subtle shrink-0">${slot.time}</span>
+              <div onclick="toggleScheduleTask('${task.id}')" title="Click to unschedule" class="cursor-pointer flex-1 rounded-xl px-3.5 py-2.5 border ${blockStyle} ${animClass} flex items-center justify-between">
+                <div>
+                  <p class="text-[13px] font-semibold stage-ink">${task.title}</p>
+                  <p class="font-mono text-[10.5px] ${timeColor}">${task.slotLabel} &middot; ${task.source}</p>
+                </div>
+                <span class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-white/10 ${timeColor}">+5m ROI</span>
+              </div>
+            </div>
+          `;
+        }
+
+        // Empty clickable drop slot
+        return `
+          <div class="flex items-center gap-3">
+            <span class="w-11 font-mono text-[11px] stage-subtle shrink-0">${slot.time}</span>
+            <button type="button" onclick="toggleScheduleTask('${slot.slotFor}')" class="flex-1 text-left rounded-xl px-3.5 py-2.5 border border-dashed border-[var(--stage-border-strong)] hover:border-[#6338F5]/45 transition-colors flex items-center justify-between group">
+              <span class="text-[12px] stage-subtle group-hover:stage-muted">${slot.emptyHint}</span>
+              <span class="font-mono text-[10.5px] stage-subtle opacity-0 group-hover:opacity-100 transition-opacity">+ Place here</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleScheduleTask(taskId) {
+      const task = demoTasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      task.scheduled = !task.scheduled;
+      if (task.scheduled) {
+        focusRoiMinutes += 5;
+        showPipRoiToast(task.pipNote);
+        document.getElementById('pipInlineHint').textContent = task.pipNote;
+        renderHeroDemo(taskId);
+      } else {
+        focusRoiMinutes = Math.max(20, focusRoiMinutes - 5);
+        renderHeroDemo(null);
+      }
+    }
+
+    function resetHeroDemo() {
+      demoTasks.forEach(t => { t.scheduled = false; });
+      focusRoiMinutes = 20;
+      document.getElementById('pipInlineHint').textContent = 'Pick a work or personal task to claim your day.';
+      renderHeroDemo();
+    }
+
+    function showPipRoiToast(msg) {
+      const toast = document.getElementById('pipRoiToast');
+      const msgEl = document.getElementById('pipToastMsg');
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(pipToastTimer);
+      pipToastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    /* ------------------------------------------------------------
+       5. NOTION-STYLE INTEGRATIONS PARTICLE FLOW ENGINE
+       Smooth glowing purple (#6338F5) & warm gold (#C99342) circles
+       flowing along SVG paths into Helm & out to Today's Plan.
+       ------------------------------------------------------------ */
+    let flowPaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const particles = [];
+
+    function initIntegrationParticles() {
+      const layer = document.getElementById('particleLayer');
+      if (!layer) return;
+
+      const specs = [
+        { pathId: 'inPath0', color: '#6338F5', filter: 'url(#particleGlowPurple)', speed: 0.24, offset: 0.05 },
+        { pathId: 'inPath1', color: '#8B5CF6', filter: 'url(#particleGlowPurple)', speed: 0.28, offset: 0.42 },
+        { pathId: 'inPath2', color: '#C99342', filter: 'url(#particleGlowGold)',   speed: 0.22, offset: 0.72 },
+        { pathId: 'inPath3', color: '#6338F5', filter: 'url(#particleGlowPurple)', speed: 0.26, offset: 0.25 },
+        { pathId: 'inPath4', color: '#DFB36B', filter: 'url(#particleGlowGold)',   speed: 0.23, offset: 0.60 },
+        { pathId: 'outPath0', color: '#6338F5', filter: 'url(#particleGlowPurple)', speed: 0.25, offset: 0.15 },
+        { pathId: 'outPath1', color: '#8B5CF6', filter: 'url(#particleGlowPurple)', speed: 0.22, offset: 0.58 },
+        { pathId: 'outPath2', color: '#C99342', filter: 'url(#particleGlowGold)',   speed: 0.24, offset: 0.34 },
+        { pathId: 'outPath3', color: '#DFB36B', filter: 'url(#particleGlowGold)',   speed: 0.21, offset: 0.80 }
+      ];
+
+      specs.forEach(spec => {
+        const pathEl = document.getElementById(spec.pathId);
+        if (!pathEl) return;
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('r', '3.8');
+        circle.setAttribute('fill', spec.color);
+        circle.setAttribute('filter', spec.filter);
+        layer.appendChild(circle);
+
+        particles.push({
+          el: circle,
+          path: pathEl,
+          len: pathEl.getTotalLength(),
+          progress: spec.offset,
+          speed: spec.speed
+        });
+      });
+
+      syncFlowToggleIcons();
+
+      let lastTime = performance.now();
+      function tick(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        particles.forEach(p => {
+          if (!flowPaused) {
+            p.progress = (p.progress + p.speed * dt) % 1;
+          }
+          const pt = p.path.getPointAtLength(p.progress * p.len);
+          p.el.setAttribute('cx', pt.x.toFixed(1));
+          p.el.setAttribute('cy', pt.y.toFixed(1));
+          // Soft fade-in and fade-out at path ends
+          const edgeAlpha = Math.sin(p.progress * Math.PI);
+          p.el.setAttribute('opacity', Math.max(0.15, edgeAlpha).toFixed(2));
+        });
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    function syncFlowToggleIcons() {
+      const pauseIcon = document.getElementById('flowPauseIcon');
+      const playIcon = document.getElementById('flowPlayIcon');
+      if (!pauseIcon || !playIcon) return;
+      if (flowPaused) {
+        pauseIcon.classList.add('hidden');
+        playIcon.classList.remove('hidden');
+      } else {
+        pauseIcon.classList.remove('hidden');
+        playIcon.classList.add('hidden');
+      }
+    }
+
+    const toggleFlowBtn = document.getElementById('toggleFlowBtn');
+    if (toggleFlowBtn) {
+      toggleFlowBtn.addEventListener('click', () => {
+        flowPaused = !flowPaused;
+        syncFlowToggleIcons();
+      });
+    }
+
+    /* ------------------------------------------------------------
+       6. CAPTAIN PIP DISTRACTION GUARD INTERACTION
+       ------------------------------------------------------------ */
+    function triggerPipGuardBack() {
+      document.getElementById('pipEyesSad').classList.add('hidden');
+      document.getElementById('pipEyesHappy').classList.remove('hidden');
+      document.getElementById('pipGuardTitle').textContent = 'Nice catch! Back in flow.';
+      document.getElementById('pipGuardDesc').textContent = 'Captain Pip added +2m to your Focus ROI for today.';
+      document.getElementById('pipBackBtn').innerHTML = '<span>Protected &middot; +2m Saved</span>';
+    }
+
+    function resetPipGuard() {
+      document.getElementById('pipEyesSad').classList.remove('hidden');
+      document.getElementById('pipEyesHappy').classList.add('hidden');
+      document.getElementById('pipGuardTitle').textContent = "Quick detour? You're in Q4 Spec.";
+      document.getElementById('pipGuardDesc').textContent = 'Finish this block on time and keep your 5pm free.';
+      document.getElementById('pipBackBtn').innerHTML = '<span>Back to Q4 Spec</span><span class="font-mono text-[11px] bg-white/20 px-1.5 py-0.5 rounded-full">+2m Focus ROI</span>';
+    }
+
+    /* ------------------------------------------------------------
+       7. TWO-MINUTE WARM-UP MINI HUD TIMER
+       ------------------------------------------------------------ */
+    let miniSeconds = 108; // 01:48
+    let miniRunning = false;
+    let miniInterval = null;
+
+    function updateMiniTimerUI() {
+      const mins = String(Math.floor(miniSeconds / 60)).padStart(2, '0');
+      const secs = String(miniSeconds % 60).padStart(2, '0');
+      document.getElementById('miniTimerDisplay').textContent = `${mins}:${secs}`;
+      const pct = Math.min(100, Math.round(((120 - miniSeconds) / 120) * 100));
+      document.getElementById('miniTimerBar').style.width = `${pct}%`;
+    }
+
+    function toggleMiniTimer() {
+      const playIcon = document.getElementById('miniPlayIcon');
+      const pauseIcon = document.getElementById('miniPauseIcon');
+
+      if (miniRunning) {
+        clearInterval(miniInterval);
+        miniRunning = false;
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+      } else {
+        if (miniSeconds <= 0) miniSeconds = 120;
+        miniRunning = true;
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        miniInterval = setInterval(() => {
+          miniSeconds--;
+          if (miniSeconds <= 0) {
+            miniSeconds = 0;
+            updateMiniTimerUI();
+            clearInterval(miniInterval);
+            miniRunning = false;
+            playIcon.classList.remove('hidden');
+            pauseIcon.classList.add('hidden');
+            showInfoToast('2-minute warm-up complete! Flow Chain upgraded to 1.75x.');
+          } else {
+            updateMiniTimerUI();
+          }
+        }, 1000);
+      }
+    }
+
+    /* ------------------------------------------------------------
+       INIT ON LOAD
+       ------------------------------------------------------------ */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHeroDemo();
+      initIntegrationParticles();
+      updateMiniTimerUI();
+    });
+  </script>
+</body>
+</html>

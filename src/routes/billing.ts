@@ -17,6 +17,7 @@ import {
 } from '../db/licenses.js';
 import { updateUserLicenseLink } from '../db/users.js';
 import { optionalAuth, requireAuth, type AuthenticatedRequest } from '../middleware/requireAuth.js';
+import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import {
   calculateDiscountPreview,
   formatPromoBenefitSummary,
@@ -574,6 +575,10 @@ export function createBillingApiRouter(
   const lookupLicenseByUserId = deps.getLicenseByUserId ?? getLicenseByUserId;
   const lookupLicenseByEmail = deps.getLicenseByEmail ?? getLicenseByEmail;
   const lookupLicenseByKey = deps.getLicenseByKey ?? getLicenseByKey;
+  const licenseEndpointLimiter = createIpRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 30,
+  });
 
   // Public Ed25519 key for desktop verification pinning
   router.get('/license/public-key', (_req: Request, res: Response) => {
@@ -976,8 +981,8 @@ export function createBillingApiRouter(
     }
   });
 
-  // Lookup Checkout Session -> License Key (used by /billing/success page)
-  router.get('/billing/session/:sessionId', async (req: Request, res: Response) => {
+  // Lookup Checkout Session status/summary (used by /billing/success page; never returns raw license key)
+  router.get('/billing/session/:sessionId', licenseEndpointLimiter, async (req: Request, res: Response) => {
     const rawSessionId = req.params['sessionId'];
     const sessionId = typeof rawSessionId === 'string' ? rawSessionId.trim() : '';
     if (!sessionId) {
@@ -1044,9 +1049,11 @@ export function createBillingApiRouter(
         return;
       }
 
+      const tail = license.licenseKey.trim().slice(-4);
+      const maskedLicenseKey = tail ? `HELM-••••-${tail}` : '••••';
       res.setHeader('Cache-Control', 'no-store');
       res.status(200).json({
-        licenseKey: license.licenseKey,
+        maskedLicenseKey,
         email: license.email,
         plan: license.plan,
         status: license.status,
@@ -1289,7 +1296,7 @@ export function createBillingApiRouter(
   );
 
   // Start server-tracked 30-day Pro trial (no credit card required, anti-abuse device + email bound)
-  router.post('/license/start-trial', async (req: Request, res: Response) => {
+  router.post('/license/start-trial', licenseEndpointLimiter, async (req: Request, res: Response) => {
     const parsed = startTrialSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -1320,7 +1327,7 @@ export function createBillingApiRouter(
   });
 
   // Activate a license key (or Stripe checkout sessionId) on a desktop device
-  router.post('/license/activate', optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/license/activate', licenseEndpointLimiter, optionalAuth, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = activateSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -1378,7 +1385,7 @@ export function createBillingApiRouter(
   });
 
   // Refresh a desktop device's short-lived Ed25519 entitlement lease
-  router.post('/license/refresh', async (req: Request, res: Response) => {
+  router.post('/license/refresh', licenseEndpointLimiter, async (req: Request, res: Response) => {
     const parsed = refreshSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({
@@ -1412,7 +1419,7 @@ export function createBillingApiRouter(
   });
 
   // Deactivate a device seat so the user can move Helm Pro to a new computer
-  router.post('/license/deactivate', async (req: Request, res: Response) => {
+  router.post('/license/deactivate', licenseEndpointLimiter, async (req: Request, res: Response) => {
     const parsed = refreshSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_request', message: 'Invalid deactivation request.' });

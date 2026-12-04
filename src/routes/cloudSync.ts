@@ -8,6 +8,7 @@ import {
   loadCloudBackup,
   saveCloudBackup,
   setUserCloudSyncPreference,
+  stripSnapshotSecrets,
 } from '../db/users.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/requireAuth.js';
 import { safeLogError } from '../services/safeLogger.js';
@@ -22,6 +23,7 @@ const uploadBackupSchema = z.object({
   deviceName: z.string().trim().max(80).optional().default('Helm Desktop'),
   expectedUpdatedAt: z.string().nullable().optional(),
   preserveOAuthConnections: z.boolean().optional().default(false),
+  preserveSecrets: z.boolean().optional().default(false),
   snapshot: z.record(z.string(), z.unknown()),
   counts: z
     .object({
@@ -182,6 +184,7 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
         deviceName: parsed.data.deviceName,
         expectedUpdatedAt: parsed.data.expectedUpdatedAt,
         preserveOAuthConnections: parsed.data.preserveOAuthConnections,
+        preserveSecrets: parsed.data.preserveSecrets,
         snapshot: parsed.data.snapshot,
         counts: parsed.data.counts,
       });
@@ -193,12 +196,14 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
       });
     } catch (err) {
       if (err instanceof CloudBackupConflictError) {
+        const shouldStrip =
+          parsed.data.preserveSecrets || parsed.data.preserveOAuthConnections;
         res.setHeader('Cache-Control', 'no-store');
         res.status(409).json({
           error: 'conflict',
           message: err.message,
           meta: err.meta,
-          snapshot: err.snapshot,
+          snapshot: shouldStrip ? stripSnapshotSecrets(err.snapshot) : err.snapshot,
         });
         return;
       }
@@ -228,8 +233,18 @@ export function createCloudSyncApiRouter(deps: CloudSyncApiDependencies = {}): R
         return;
       }
 
+      const stripSecrets =
+        req.query['stripSecrets'] === '1' || req.query['stripSecrets'] === 'true';
+
       res.setHeader('Cache-Control', 'no-store');
-      res.status(200).json(result);
+      res.status(200).json(
+        stripSecrets
+          ? {
+              meta: result.meta,
+              snapshot: stripSnapshotSecrets(result.snapshot),
+            }
+          : result,
+      );
     } catch (err) {
       safeLogError('cloud/backup GET', 'Failed to decrypt and restore cloud backup', err);
       res.status(500).json({

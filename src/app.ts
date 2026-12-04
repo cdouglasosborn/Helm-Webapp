@@ -16,7 +16,9 @@ import {
   type StripeWebhookDependencies,
 } from './routes/billing.js';
 import { createCloudSyncApiRouter } from './routes/cloudSync.js';
+import { createByokAiApiRouter } from './routes/byokAi.js';
 import { createCompareRouter } from './routes/compare.js';
+import { createContactApiRouter, type ContactRouterDependencies } from './routes/contact.js';
 import { createDownloadsRouter } from './routes/downloads.js';
 import { createIntegrationsRouter } from './routes/integrations.js';
 import { createOAuthRouter } from './routes/oauth.js';
@@ -78,6 +80,8 @@ const PUBLIC_ROBOTS_DISALLOW_RULES = [
   'Disallow: /admin',
   'Disallow: /admin/',
   'Disallow: /api/',
+  'Disallow: /app',
+  'Disallow: /app/',
   'Disallow: /oauth/',
   'Disallow: /login',
   'Disallow: /billing',
@@ -121,6 +125,8 @@ export function renderSitemapXml(): string {
     { path: '/pricing', priority: '0.9', changefreq: 'weekly' },
     { path: '/integrations', priority: '0.9', changefreq: 'weekly' },
     { path: '/compare', priority: '0.8', changefreq: 'weekly' },
+    { path: '/contact', priority: '0.6', changefreq: 'monthly' },
+    { path: '/support.html', priority: '0.5', changefreq: 'monthly' },
     { path: '/privacy.html', priority: '0.3', changefreq: 'monthly' },
     { path: '/terms.html', priority: '0.3', changefreq: 'monthly' },
   ];
@@ -153,6 +159,7 @@ export interface CreateAppOptions {
   entraAssociatedAppIds?: string[];
   skipFirestoreEntraLookup?: boolean;
   webhookDeps?: StripeWebhookDependencies;
+  contactDeps?: ContactRouterDependencies;
 }
 
 export function createApp(options: CreateAppOptions = {}): Express {
@@ -168,7 +175,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    if (config.isProd) {
+    res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), usb=()');
+    res.setHeader(
+      'Content-Security-Policy',
+      "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    );
+    if (isProd) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
     next();
@@ -271,6 +283,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // Encrypted Cloud Sync & Backup API (allow larger JSON payload for tasks, calendar blocks, goals, focus/detour stats, settings & integrations)
   app.use('/api/cloud', express.json({ limit: '10mb' }), createCloudSyncApiRouter());
 
+  // Pro-gated server-side BYOK AI proxy (never exposes raw API keys to browser clients)
+  app.use('/api/ai/byok', express.json({ limit: '128kb' }), createByokAiApiRouter());
+
   const defaultJsonParser = express.json({ limit: '64kb' });
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (isStripeWebhookPath(req.path)) {
@@ -285,6 +300,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   // Billing & Tamper-Resistant License API (accessible from both web and desktop app)
   app.use('/api', createBillingApiRouter());
+
+  // Public Contact Us form API with hCaptcha verification
+  app.use('/api', createContactApiRouter(options.contactDeps));
 
   // Desktop App Auto-Update Feed (/releases/*), Latest Manifest (/api/releases/latest) & OS Downloads (/downloads/latest/:platform)
   app.use(createDownloadsRouter());
@@ -308,11 +326,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
     });
   });
 
-  // Helper to serve static HTML with dynamic homepage social-proof rendering and non-prod env badge injection
+  // Helper to serve static HTML with dynamic homepage social-proof rendering, hCaptcha sitekey, and non-prod env badge injection
   const sendHtmlPage = (res: Response, filePath: string, statusCode = 200): void => {
-    const isHomepage = path.basename(filePath) === 'index.html';
+    const resolvedPath = path.resolve(filePath);
+    const isHomepage = resolvedPath === path.join(publicDir, 'index.html');
+    const isContactPage = resolvedPath === path.join(publicDir, 'contact.html');
     const badgeHtml = renderEnvBadgeHtml(config.appEnv);
-    if (!badgeHtml && !isHomepage) {
+    if (!badgeHtml && !isHomepage && !isContactPage) {
       res.status(statusCode).sendFile(filePath);
       return;
     }
@@ -320,6 +340,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
       let html = fs.readFileSync(filePath, 'utf8');
       if (isHomepage) {
         html = injectSocialProofHtml(html);
+      }
+      if (isContactPage) {
+        const siteKey = options.contactDeps?.hcaptchaSiteKey ?? config.hcaptchaSiteKey;
+        html = html.replaceAll('__HCAPTCHA_SITE_KEY__', escapeXml(siteKey));
       }
       if (badgeHtml) {
         html = html.replace(
@@ -353,6 +377,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     sendHtmlPage(res, path.join(publicDir, 'login.html'));
   });
+  landingRouter.get(['/app', '/app/'], (_req: Request, res: Response) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    sendHtmlPage(res, path.join(publicDir, 'app', 'index.html'));
+  });
   landingRouter.get('/billing', (_req: Request, res: Response) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     sendHtmlPage(res, path.join(publicDir, 'billing.html'));
@@ -363,6 +391,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   });
   landingRouter.get(['/privacy', '/privacy/extension'], (_req: Request, res: Response) => {
     sendHtmlPage(res, path.join(publicDir, 'privacy.html'));
+  });
+  landingRouter.get(['/contact', '/contact.html'], (_req: Request, res: Response) => {
+    sendHtmlPage(res, path.join(publicDir, 'contact.html'));
   });
   // Inject env badge on any other static HTML pages (pricing, privacy, terms, etc.) when non-prod
   landingRouter.use((req: Request, res: Response, next: NextFunction) => {
@@ -390,13 +421,17 @@ export function createApp(options: CreateAppOptions = {}): Express {
     express.static(publicDir, {
       extensions: ['html'],
       setHeaders: (res, filePath) => {
-        if (/(?:login|billing|billing-success)\.html$/i.test(filePath)) {
+        if (
+          /(?:login|billing|billing-success)\.html$/i.test(filePath) ||
+          path.resolve(filePath) === path.join(publicDir, 'app', 'index.html')
+        ) {
           res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         }
         if (/\.(css|js)$/i.test(filePath)) {
           const versionParam = res.req?.query?.v;
           const isVersioned = typeof versionParam === 'string' && versionParam.length > 0;
-          if (isProd && isVersioned) {
+          const isHashedAppAsset = path.resolve(filePath).startsWith(path.join(publicDir, 'app', 'assets') + path.sep);
+          if (isProd && (isVersioned || isHashedAppAsset)) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
           } else {
             res.setHeader('Cache-Control', 'no-cache');

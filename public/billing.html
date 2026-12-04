@@ -13,9 +13,9 @@
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/styles.css?v=20261202" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261203" />
   <style>
     .billing-main {
       min-block-size: calc(100dvh - var(--header-height) - 5.5rem);
@@ -580,9 +580,9 @@
 </head>
 <body>
   <header class="site-header" id="site-header">
-    <div class="container header-inner">
+    <div class="header-inner">
       <a href="/" class="brand-lockup" aria-label="helm home">
-        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
         <span class="brand-wordmark-text">helm</span>
       </a>
       <nav class="site-nav" aria-label="Primary navigation">
@@ -831,12 +831,17 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>&copy; 2026 Helm Productivity.</div>
+      <div>&copy; 2026 Helm Productivity &middot; Offline-ready &amp; local-first.</div>
       <nav class="footer-links" aria-label="Legal links">
         <a href="/">Home</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/contact?topic=billing">Contact Us</a>
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
+    </div>
+    <div class="footer-watermark-wrap" aria-hidden="true">
+      <div class="footer-watermark">helm</div>
     </div>
   </footer>
 
@@ -1014,6 +1019,23 @@
       promoStatusEl.textContent = message;
       promoStatusEl.classList.toggle('is-error', tone === 'error');
       promoStatusEl.classList.toggle('is-success', tone === 'success');
+    }
+
+    function isSafeStripeOrSameOriginUrl(raw) {
+      if (!raw || typeof raw !== 'string') return false;
+      try {
+        const parsed = new URL(raw, window.location.origin);
+        if (parsed.username || parsed.password) return false;
+        if (parsed.origin === window.location.origin) return true;
+        if (parsed.protocol !== 'https:') return false;
+        return (
+          parsed.hostname === 'checkout.stripe.com' ||
+          parsed.hostname === 'billing.stripe.com' ||
+          parsed.hostname.endsWith('.stripe.com')
+        );
+      } catch {
+        return false;
+      }
     }
 
     function isUpgradedPro(license) {
@@ -1356,6 +1378,9 @@
         if (!res.ok || !data.url) {
           throw new Error(data.message || 'Could not open Stripe billing portal.');
         }
+        if (!isSafeStripeOrSameOriginUrl(data.url)) {
+          throw new Error('Blocked unexpected billing portal URL.');
+        }
         window.location.href = data.url;
       } catch (err) {
         setStatus(err instanceof Error ? err.message : 'Could not open billing portal.', 'error');
@@ -1494,6 +1519,9 @@
 
         if (!data.url) {
           throw new Error('Could not start Stripe Checkout.');
+        }
+        if (!isSafeStripeOrSameOriginUrl(data.url)) {
+          throw new Error('Blocked unexpected checkout redirect URL.');
         }
         window.location.href = data.url;
       } catch (err) {

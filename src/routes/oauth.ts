@@ -29,6 +29,7 @@ import {
 } from '../services/googleScopes.js';
 import { redactSecrets, safeLogError } from '../services/safeLogger.js';
 import { signOAuthState, verifyOAuthState } from '../services/stateJwt.js';
+import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import type { OAuthProviderConfig } from '../types.js';
 
 export interface OAuthRouterDeps {
@@ -45,6 +46,32 @@ export interface OAuthRouterDeps {
   signOAuthState?: typeof signOAuthState;
   verifyOAuthState?: typeof verifyOAuthState;
   enableRestrictedGoogleScopes?: boolean;
+  isProd?: boolean;
+}
+
+const CANONICAL_OAUTH_HOSTS = new Set<string>([
+  'www.helmplanner.com',
+  'helmplanner.com',
+  'auth.helmplanner.com',
+]);
+
+class InvalidOAuthHostError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidOAuthHostError';
+  }
+}
+
+export function isSafeHttpDocsUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) return false;
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 const startQuerySchema = z.object({
@@ -66,6 +93,20 @@ const startQuerySchema = z.object({
     (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
     z.string().trim().min(1).max(256).optional(),
   ),
+  claim_challenge: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z
+      .string()
+      .trim()
+      .min(32)
+      .max(256)
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .optional(),
+  ),
+  claim_challenge_method: z.preprocess(
+    (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+    z.enum(['S256']).optional(),
+  ),
 });
 
 const callbackQuerySchema = z.object({
@@ -83,6 +124,13 @@ const apiKeySubmitSchema = z.object({
 
 const claimBodySchema = z.object({
   claim_id: z.string().trim().min(1),
+  claim_verifier: z
+    .string()
+    .trim()
+    .min(32)
+    .max(256)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
 });
 
 const refreshBodySchema = z.object({
@@ -188,17 +236,37 @@ function generatePkcePair(): { codeVerifier: string; codeChallenge: string } {
   return { codeVerifier, codeChallenge };
 }
 
+function resolveAllowedOAuthHost(rawHost: string | undefined, isProd: boolean): string {
+  const host = rawHost?.trim() ?? '';
+  if (!host || !/^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(host)) {
+    throw new InvalidOAuthHostError('Invalid or missing Host header.');
+  }
+  if (isProd) {
+    const allowedHosts = new Set<string>(CANONICAL_OAUTH_HOSTS);
+    try {
+      const configuredHost = new URL(config.appBaseUrl).host.toLowerCase();
+      if (configuredHost) {
+        allowedHosts.add(configuredHost);
+      }
+    } catch {
+      // Ignore malformed appBaseUrl
+    }
+    if (!allowedHosts.has(host.toLowerCase())) {
+      throw new InvalidOAuthHostError('Untrusted Host header for OAuth redirect URI.');
+    }
+  }
+  return host;
+}
+
 function buildRedirectUri(
   req: Request,
   provider: Pick<OAuthProviderConfig, 'id' | 'authorizeUrl'>,
+  isProd: boolean = config.isProd,
 ): string {
-  const host = req.get('host');
-  if (!host) {
-    throw new Error('Missing Host header.');
-  }
+  const host = resolveAllowedOAuthHost(req.get('host'), isProd);
 
   const isLocalHost = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
-  const protocol = !config.isProd && isLocalHost ? req.protocol : 'https';
+  const protocol = !isProd && isLocalHost ? req.protocol : 'https';
   return buildOAuthCallbackRedirectUri({
     protocol,
     host,
@@ -277,9 +345,10 @@ function renderApiKeyPage(options: {
   error?: string;
 }): string {
   const { provider, signedState, error } = options;
-  const docsLink = provider.apiKeyDocsUrl
-    ? `<p class="hint">Need a key? <a href="${escapeHtml(provider.apiKeyDocsUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(provider.name)} API token settings</a>.</p>`
-    : '';
+  const docsLink =
+    provider.apiKeyDocsUrl && isSafeHttpDocsUrl(provider.apiKeyDocsUrl)
+      ? `<p class="hint">Need a key? <a href="${escapeHtml(provider.apiKeyDocsUrl)}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(provider.name)} API token settings</a>.</p>`
+      : '';
   const headerNote = provider.apiKeyHeader
     ? `<p class="hint">Used by Helm via <code>${escapeHtml(provider.apiKeyHeader)}</code>.</p>`
     : '';
@@ -451,10 +520,15 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
   const verifyState = deps.verifyOAuthState ?? verifyOAuthState;
   const isRestrictedGoogleEnabled = (): boolean =>
     deps.enableRestrictedGoogleScopes ?? config.enableRestrictedGoogleScopes;
+  const isProdMode = (): boolean => deps.isProd ?? config.isProd;
+  const oauthRateLimiter = createIpRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 60,
+  });
 
   router.use(express.urlencoded({ extended: false }));
 
-  router.get('/start', async (req: Request, res: Response) => {
+  router.get('/start', oauthRateLimiter, async (req: Request, res: Response) => {
     const parsed = startQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       res.status(400).json({
@@ -465,7 +539,13 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       return;
     }
 
-    const { provider: providerId, port, state: clientState, login_hint: loginHint } = parsed.data;
+    const {
+      provider: providerId,
+      port,
+      state: clientState,
+      login_hint: loginHint,
+      claim_challenge: claimChallenge,
+    } = parsed.data;
     if (!isRestrictedGoogleEnabled() && isRestrictedGoogleProviderId(providerId)) {
       res.setHeader('Cache-Control', 'no-store');
       res.status(403).json({
@@ -524,7 +604,12 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       }
 
       if (provider.authType === 'api_key') {
-        const signedState = signState({ providerId, port: callbackPort, clientState });
+        const signedState = signState({
+          providerId,
+          port: callbackPort,
+          clientState,
+          ...(claimChallenge ? { claimChallenge } : {}),
+        });
         setNoStoreHeaders(res);
         res.status(200).type('html').send(renderApiKeyPage({ provider, signedState }));
         return;
@@ -551,8 +636,9 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         port: callbackPort,
         clientState,
         pkceId,
+        ...(claimChallenge ? { claimChallenge } : {}),
       });
-      const redirectUri = buildRedirectUri(req, provider);
+      const redirectUri = buildRedirectUri(req, provider, isProdMode());
 
       const effectiveScopes =
         provider.id === 'google_calendar'
@@ -591,6 +677,13 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       setNoStoreHeaders(res);
       res.redirect(302, authorizeUrl.toString());
     } catch (error) {
+      if (error instanceof InvalidOAuthHostError) {
+        res.status(400).json({
+          error: 'invalid_host',
+          message: error.message,
+        });
+        return;
+      }
       safeLogError('oauth/start', 'Failed to initiate OAuth flow', error);
       res.status(500).json({
         error: 'server_error',
@@ -599,7 +692,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
   });
 
-  router.post('/api-key', async (req: Request, res: Response) => {
+  router.post('/api-key', oauthRateLimiter, async (req: Request, res: Response) => {
     const parsed = apiKeySubmitSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -645,6 +738,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
           },
         },
         config.claimTtlSeconds,
+        stateClaims.claimChallenge ? { claimChallenge: stateClaims.claimChallenge } : undefined,
       );
 
       const desktopCallbackUrl = buildDesktopCallbackRedirect(callbackPort, {
@@ -663,7 +757,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
   });
 
-  router.get('/callback', async (req: Request, res: Response) => {
+  router.get('/callback', oauthRateLimiter, async (req: Request, res: Response) => {
     const parsed = callbackQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       res.status(400).json({
@@ -767,9 +861,14 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
         codeVerifier = verifier;
       }
 
-      const redirectUri = buildRedirectUri(req, provider);
+      const redirectUri = buildRedirectUri(req, provider, isProdMode());
       const tokens = await exchangeCode(provider, code, redirectUri, codeVerifier);
-      const { claimId } = await issueClaimCode(providerId, tokens, config.claimTtlSeconds);
+      const { claimId } = await issueClaimCode(
+        providerId,
+        tokens,
+        config.claimTtlSeconds,
+        stateClaims.claimChallenge ? { claimChallenge: stateClaims.claimChallenge } : undefined,
+      );
 
       const desktopCallbackUrl = buildDesktopCallbackRedirect(callbackPort, {
         claimId,
@@ -779,6 +878,13 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
       setNoStoreHeaders(res);
       res.redirect(302, desktopCallbackUrl);
     } catch (err) {
+      if (err instanceof InvalidOAuthHostError) {
+        res.status(400).json({
+          error: 'invalid_host',
+          message: err.message,
+        });
+        return;
+      }
       if (err instanceof OAuthUpstreamError) {
         safeLogError('oauth/callback', `Upstream token exchange failed for "${providerId}"`, err);
         setNoStoreHeaders(res);
@@ -797,7 +903,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
   });
 
-  router.post('/claim', async (req: Request, res: Response) => {
+  router.post('/claim', oauthRateLimiter, async (req: Request, res: Response) => {
     const parsed = claimBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -808,7 +914,10 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
 
     try {
-      const claimed = await takeClaimCode(parsed.data.claim_id);
+      const claimed = await takeClaimCode(
+        parsed.data.claim_id,
+        parsed.data.claim_verifier ? { claimVerifier: parsed.data.claim_verifier } : undefined,
+      );
       if (!claimed) {
         setNoStoreHeaders(res);
         res.status(404).json({
@@ -844,7 +953,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
   });
 
-  router.post('/refresh', async (req: Request, res: Response) => {
+  router.post('/refresh', oauthRateLimiter, async (req: Request, res: Response) => {
     const parsed = refreshBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -924,7 +1033,7 @@ export function createOAuthRouter(deps: OAuthRouterDeps = {}): Router {
     }
   });
 
-  router.post('/revoke', async (req: Request, res: Response) => {
+  router.post('/revoke', oauthRateLimiter, async (req: Request, res: Response) => {
     const parsed = revokeBodySchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({

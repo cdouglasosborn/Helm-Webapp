@@ -34,9 +34,9 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
 
   return `
   <header class="site-header" id="site-header">
-    <div class="container header-inner">
+    <div class="header-inner">
       <a href="/" class="brand-lockup" aria-label="helm home">
-        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
         <span class="brand-wordmark-text">helm</span>
         ${renderEnvBadgeHtml(config.appEnv)}
       </a>
@@ -49,7 +49,7 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
           popovertargetaction="toggle"
           aria-controls="site-menu"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <line x1="4" y1="7" x2="20" y2="7"></line>
             <line x1="4" y1="12" x2="20" y2="12"></line>
             <line x1="4" y1="17" x2="20" y2="17"></line>
@@ -58,8 +58,8 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
         </button>
 
         <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="/#why-helm">Why Helm</a></li>
           <li><a href="/#meet-pip"${activePath === 'home' ? ' aria-current="page"' : ''}>Meet Pip</a></li>
-          <li><a href="/#benefits">Why Helm</a></li>
           <li class="nav-dropdown">
             <button
               class="dropdown-trigger"
@@ -70,7 +70,7 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
               ${activePath === 'integrations' ? 'data-active="true"' : ''}
             >
               <span>Integrations</span>
-              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 12 15 18 9"></polyline>
               </svg>
             </button>
@@ -85,7 +85,8 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
             </ul>
           </li>
           <li><a href="/pricing"${activePath === 'pricing' ? ' aria-current="page"' : ''}>Pricing</a></li>
-          <li class="nav-cta-item"><a href="/pricing" class="btn btn-primary btn-sm">Start 30-Day Trial</a></li>
+          <li class="nav-login-item"><a href="/login" class="btn btn-secondary btn-sm">Login</a></li>
+          <li class="nav-cta-item"><a href="/#download" class="btn btn-primary btn-sm">Download</a></li>
         </ul>
       </nav>
     </div>
@@ -95,26 +96,26 @@ function renderSharedHeader(activePath: 'home' | 'integrations' | 'pricing'): st
 function renderSharedFooter(): string {
   return `
   <footer class="site-footer">
-    <div class="container footer-grid">
+    <div class="container footer-grid footer-grid-5">
       <div class="footer-brand">
         <a href="/" class="brand-lockup sm" aria-label="helm home">
-          <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
+          <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="24" height="24" />
           <span class="brand-wordmark-text">helm</span>
           ${renderEnvBadgeHtml(config.appEnv)}
         </a>
-        <p class="footer-tagline">Warm, local-first time-blocking and focus workspace for macOS, Windows, and Linux — with Captain Pip by your side.</p>
+        <p class="footer-tagline">Plan your workday and protect your personal time across desktop, web, and mobile.</p>
       </div>
       <div class="footer-col">
         <h3>Product</h3>
         <ul>
-          <li><a href="/#meet-pip">Meet Captain Pip</a></li>
-          <li><a href="/#benefits">Why Helm</a></li>
+          <li><a href="/#why-helm">Why Helm</a></li>
+          <li><a href="/#meet-pip">Meet Pip</a></li>
           <li><a href="/pricing">Pricing &amp; 30-Day Trial</a></li>
-          <li><a href="/#download">Download Desktop App</a></li>
+          <li><a href="/#download">Download</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h3>Top Integrations</h3>
+        <h3>Integrations</h3>
         <ul>
           <li><a href="/integrations/google-calendar">Google Calendar</a></li>
           <li><a href="/integrations/linear">Linear</a></li>
@@ -124,17 +125,30 @@ function renderSharedFooter(): string {
         </ul>
       </div>
       <div class="footer-col">
-        <h3>Legal &amp; Trust</h3>
+        <h3>Compare</h3>
         <ul>
+          <li><a href="/compare">All Comparisons</a></li>
+          <li><a href="/compare/sunsama">Helm vs. Sunsama</a></li>
+          <li><a href="/compare/akiflow">Helm vs. Akiflow</a></li>
+          <li><a href="/compare/motion">Helm vs. Motion</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Trust &amp; Legal</h3>
+        <ul>
+          <li><a href="/contact">Contact Us</a></li>
+          <li><a href="/support.html">Support Guide</a></li>
           <li><a href="/privacy.html">Privacy Policy</a></li>
           <li><a href="/terms.html">Terms of Service</a></li>
-          <li><a href="mailto:support@helmplanner.com">support@helmplanner.com</a></li>
         </ul>
       </div>
     </div>
     <div class="container footer-bottom">
-      <span>&copy; 2026 Helm Productivity. Private on your device &middot; Optional Cloud Sync.</span>
-      <span>Built for calm, finished workdays.</span>
+      <span>&copy; 2026 Helm Productivity &middot; Offline-ready &amp; local-first by default.</span>
+      <span>Get more done. Enjoy your evenings.</span>
+    </div>
+    <div class="footer-watermark-wrap" aria-hidden="true">
+      <div class="footer-watermark">helm</div>
     </div>
   </footer>`;
 }
@@ -196,9 +210,9 @@ function renderIntegrationsIndexPage(): string {
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/styles.css?v=20261202" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261203" />
 </head>
 <body>
   ${renderSharedHeader('integrations')}
@@ -210,9 +224,9 @@ function renderIntegrationsIndexPage(): string {
           <span class="eyebrow-dot" aria-hidden="true"></span>
           ${config.enableRestrictedGoogleScopes ? '11' : '10'} Live 2-Way Integrations &middot; Search &amp; Inbox &middot; Zapier
         </div>
-        <h1>Every tool you work in, one calm workspace.</h1>
+        <h1>All your tools. <span class="text-gold-fade">One clear plan.</span></h1>
         <p class="hero-sub">
-          Pull tasks, emails, files, and meetings straight into Helm’s Inbox and time-blocking calendar — private on your device or synced across computers.
+          Pull tasks, emails, files, and meetings straight into one fast, offline-ready timeline across desktop, web, and mobile.
         </p>
 
         <div class="int-controls">
@@ -252,7 +266,7 @@ function renderIntegrationsIndexPage(): string {
       <div class="container">
         <div class="cta-box centered">
           <h2>Bulletproof 2-way sync where it matters — Search &amp; Inbox across the rest</h2>
-          <p>Start with Helm Free forever (no card required &mdash; 1 primary calendar + .ics feeds + up to 2 read-only task imports), or try Helm Pro free for 30 days with all 37 integrations, 2-Way Sync on Tier 1 apps, inline + Create, Shield Mode, Cloud Sync V3, and Zapier automation.</p>
+          <p>Start with Helm Free forever (no card required &mdash; 1 primary calendar + up to 2 read-only task imports), or try Helm Pro free for 30 days with all 37 integrations, 2-Way Sync on Tier 1 apps, inline + Create, Shield Mode, Cloud Sync V3, and Zapier automation.</p>
           <div class="hero-actions">
             <a href="/pricing" class="btn btn-primary">Compare Free vs. Pro</a>
             <a href="/#download" class="btn btn-secondary">Download Helm</a>
@@ -263,7 +277,7 @@ function renderIntegrationsIndexPage(): string {
   </main>
 
   ${renderSharedFooter()}
-  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
+  <script type="module" src="/site.js?v=20261203" fetchpriority="low"></script>
 </body>
 </html>`;
 }
@@ -326,9 +340,9 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/styles.css?v=20261202" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261203" />
 </head>
 <body>
   ${renderSharedHeader('integrations')}
@@ -359,7 +373,7 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
               <span class="int-tag" title="${escapeHtml(item.capabilityTooltip)}">${escapeHtml(displayBadge)}</span>
             </div>
 
-            <h1>${escapeHtml(item.name)} for Helm</h1>
+            <h1>${escapeHtml(item.name)} <span class="text-gold-fade">for Helm.</span></h1>
             ${
               isCasaGatedDisabled
                 ? `<p class="hero-sub left"><strong>v1.1 (CASA-gated):</strong> ${escapeHtml(item.name)} launches in Helm v1.1 after Google CASA verification so v1.0 stays fast and verified.</p>`
@@ -454,7 +468,7 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
             </p>
           </div>
           <div class="security-meta">
-            <div class="sec-pill"><strong>Free plan:</strong> 1 primary calendar + .ics feeds + up to 2 read-only task imports</div>
+            <div class="sec-pill"><strong>Free plan:</strong> 1 primary calendar + up to 2 read-only task imports</div>
             <div class="sec-pill pro"><strong>Helm Pro:</strong> All 37 apps + 2-Way Sync on Tier 1 &amp; Inline Create</div>
           </div>
         </div>
@@ -492,7 +506,7 @@ function renderIntegrationDetailPage(item: IntegrationEntry): string {
   </main>
 
   ${renderSharedFooter()}
-  <script type="module" src="/site.js?v=20261202" fetchpriority="low"></script>
+  <script type="module" src="/site.js?v=20261203" fetchpriority="low"></script>
 </body>
 </html>`;
 }

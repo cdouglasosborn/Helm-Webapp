@@ -1,0 +1,1 @@
+import*as e from"/firebase-web-auth.js?v=20261131";const s=e.clearStoredWebSession,o=e.storeWebSession,t=e.initFirebaseWebAuth,r=e.getFreshWebIdToken;export{s as clearStoredWebSession,r as getFreshWebIdToken,t as initFirebaseWebAuth,o as storeWebSession};

@@ -335,7 +335,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       'Pair Jira tickets with #IDE target apps so Shield Mode keeps you in code',
     ],
     sampleItem: {
-      title: 'CORE-889 · Optimize SQLite WAL checkpointing',
+      title: 'CORE-889 · Optimize Local Database checkpointing',
       meta: 'Jira · Sprint 24 · 3 pts',
       duration: '60m',
       targetApp: '#VS Code',
@@ -512,7 +512,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     },
     highlights: [
       'Route filtered Airtable views straight into Helm Inbox via Zapier',
-      'Existing imported Helm tasks stay safely in local SQLite',
+      'Existing imported Helm tasks stay safely in your Local Database',
       'Zero schema-drift failures across custom Airtable tables',
     ],
     sampleItem: {
@@ -876,7 +876,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     },
     highlights: [
       'Attendee context integrated directly with Outlook Calendar',
-      'Imported follow-up tasks stay preserved in local SQLite',
+      'Imported follow-up tasks stay preserved in your Local Database',
       'Zero workspace disruption when retiring standalone Contacts sync',
     ],
     sampleItem: {
@@ -986,7 +986,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     },
     highlights: [
       'Push Coda table rows to Helm Inbox via Zapier webhook ingest',
-      'All existing Helm tasks remain intact in local SQLite',
+      'All existing Helm tasks remain intact in your Local Database',
       'Reliable event-driven automation without per-doc schema drift',
     ],
     sampleItem: {
@@ -1096,7 +1096,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     highlights: [
       'Instant /onedrive search integrated with Helm’s hover preview cards',
       'Drag OneDrive files straight into calendar timeblocks',
-      'Encrypted OS keychain token storage with offline SQLite cache',
+      'Encrypted OS keychain token storage with offline Local Database cache',
     ],
     sampleItem: {
       title: 'FY26 Operating Plan.xlsx',
@@ -1132,7 +1132,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     },
     highlights: [
       'Use OneDrive and Extension history search for fast notebook lookup',
-      'Existing Helm tasks remain untouched in local SQLite',
+      'Existing Helm tasks remain untouched in your Local Database',
       'Simpler, faster Microsoft Graph surface',
     ],
     sampleItem: {
@@ -1168,7 +1168,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: null,
     },
     highlights: [
-      'All imported tasks stay safely in local SQLite',
+      'All imported tasks stay safely in your Local Database',
       'Local file search continues to work offline',
       'Clean one-click disconnect in Settings → Integrations',
     ],
@@ -1194,7 +1194,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     slashCommand: '/quip',
     tagline: 'Retiring native Quip OAuth while keeping your local workspace intact.',
     description:
-      'Helm is retiring native Quip OAuth on Mar 31. Any tasks or blocks you created in Helm stay untouched in your local SQLite database.',
+      'Helm is retiring native Quip OAuth on Mar 31. Any tasks or blocks you created in Helm stay untouched in your Local Database.',
     capabilities: {
       search: true,
       import: true,
@@ -1205,7 +1205,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: 'Doc',
     },
     highlights: [
-      'Imported tasks stay untouched in local SQLite',
+      'Imported tasks stay untouched in your Local Database',
       'Use Slack + Zapier for team doc notifications',
       'Zero disruption to your existing calendar blocks',
     ],
@@ -1316,7 +1316,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
     },
     highlights: [
       'Send new Pipedrive activities directly into Helm Inbox via Zapier',
-      'Existing imported tasks stay intact in local SQLite',
+      'Existing imported tasks stay intact in your Local Database',
       'Trigger outgoing Zapier webhooks on focus completions',
     ],
     sampleItem: {
@@ -1389,7 +1389,7 @@ export const INTEGRATIONS: readonly IntegrationEntry[] = [
       createLabel: null,
     },
     highlights: [
-      'Existing Helm tasks remain untouched in local SQLite',
+      'Existing Helm tasks remain untouched in your Local Database',
       'Use browser search or Zapier for sales enablement follow-ups',
       'Simple one-click disconnect in Settings → Integrations',
     ],

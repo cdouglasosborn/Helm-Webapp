@@ -59,12 +59,12 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
       'Both Helm and Sunsama believe in calm, intentional workdays instead of endless to-do lists. Helm brings that ritual to a local-first desktop app with active distraction blocking, 37+ integrations, a Free Forever plan, and Pro for less than half the monthly cost.',
     verdictTitle: 'Calm daily rituals — plus active focus protection and local-first privacy',
     verdictBody:
-      'Sunsama pioneered guided daily planning and shutdowns, and it does them well. Where Helm pulls ahead is what happens between planning and shutdown: an always-on-top Mini Focus HUD with 2-Minute Warm-ups, macOS Shield Mode app-drift nudges, the cross-browser Sad Pip Procrastination Guard & Calm Mode feed blocker, unified search across local files & browser tabs, and 100% local SQLite storage — starting at $0 forever.',
+      'Sunsama pioneered guided daily planning and shutdowns, and it does them well. Where Helm pulls ahead is what happens between planning and shutdown: an always-on-top Mini Focus HUD with 2-Minute Warm-ups, macOS Shield Mode app-drift nudges, the cross-browser Sad Pip Procrastination Guard & Calm Mode feed blocker, unified search across local files & browser tabs, and 100% Local Database storage — starting at $0 forever.',
     keyDifferences: [
       {
         title: 'Local-First Speed & Privacy vs. Cloud-Only',
         helmPoint:
-          'Stores tasks, calendar blocks, and focus stats locally in SQLite on your device. Works completely offline with optional AES-256-GCM encrypted Cloud Sync.',
+          'Stores tasks, calendar blocks, and focus stats in a Local Database on your device. Works completely offline with optional AES-256-GCM encrypted Cloud Sync.',
         competitorPoint:
           'Cloud-hosted workspace requiring an internet connection and storing your daily plans on third-party servers.',
       },
@@ -85,7 +85,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
       {
         title: 'Transparent Pricing & Free Forever Tier',
         helmPoint:
-          'Helm Free is $0 forever (including 1 primary calendar, .ics feeds, 2 read-only task imports, single-task voice capture, live monetary Focus ROI, Daily Plan, Wrap Up, Mini HUD & Browser Guard). Helm Pro is $9/mo annual ($12/mo monthly, or $79/yr Founding Member) with a 30-day free trial.',
+          'Helm Free is $0 forever (including 1 primary calendar, 2 read-only task imports, single-task voice capture, live monetary Focus ROI, Daily Plan, Wrap Up, Mini HUD & Browser Guard). Helm Pro is $9/mo annual ($12/mo monthly, or $79/yr Founding Member) with a 30-day free trial.',
         competitorPoint:
           'Starts at $16/mo billed annually ($20/mo monthly) with a 14-day trial and no free tier.',
       },
@@ -93,7 +93,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
     chooseHelmIf: [
       'You want guided Daily Planning, Wrap Up Day, and Begin Again — plus active app-drift and browser distraction blocking.',
       'You prefer a local-first desktop app that works offline with optional Pro AES-256-GCM encrypted Cloud Sync V3 & Mobile companion.',
-      'You want to bring your own AI (Google Gemini, ChatGPT, or Claude) with zero AI credit caps — or use zero AI at all.',
+      'You want optional AI support (Google Gemini, ChatGPT, or Claude) with zero AI credit caps — or zero AI at all.',
       'You want a generous Free Forever plan or Pro at $9/mo annual instead of $16–$20/mo.',
     ],
     chooseCompetitorIf: [
@@ -133,7 +133,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
       'Love Akiflow’s keyboard speed and unified inbox, but tired of $19–$34/mo subscriptions and cloud-only lock-in? Helm combines command-bar speed, 37 integrations, one-click Auto Add, and built-in distraction blocking — local-first and starting at $0.',
     verdictTitle: 'Keyboard-first command speed — with Auto Add, distraction shields, and a $0 tier',
     verdictBody:
-      'Akiflow excels at quick capture and manual drag-and-drop time-blocking. Helm matches that keyboard-first velocity (global Ctrl+Space summon, ⌘K unified search, rapid-add tokens like ~45m @today !high #Figma ^launch, J/K/S/D/B triage) while adding one-click Auto Add with Undo, macOS Shield Mode, cross-browser Calm Mode, Captain Pip AI coaching, and local SQLite privacy.',
+      'Akiflow excels at quick capture and manual drag-and-drop time-blocking. Helm matches that keyboard-first velocity (global Ctrl+Space summon, ⌘K unified search, rapid-add tokens like ~45m @today !high #Figma ^launch, J/K/S/D/B triage) while adding one-click Auto Add with Undo, macOS Shield Mode, cross-browser Calm Mode, Captain Pip AI coaching, and Local Database privacy.',
     keyDifferences: [
       {
         title: 'One-Click Auto Add & Peak Focus Protection',
@@ -167,7 +167,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
     chooseHelmIf: [
       'You love keyboard-first rapid capture and shortcuts, but also want one-click Auto Add and an "I don’t know what to do" next-step picker.',
       'You want to protect your focus with macOS Shield Mode and cross-browser Calm Mode.',
-      'You want 37 native integrations and local-first SQLite storage without paying $19–$34/mo.',
+      'You want 37 native integrations and Local Database storage without paying $19–$34/mo.',
     ],
     chooseCompetitorIf: [
       'You rely heavily on built-in external meeting scheduling links (Calendly-style shareable availability slots) inside your planner.',
@@ -202,7 +202,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
     monogram: 'M',
     heroTitle: 'Helm vs. Motion',
     heroSubtitle:
-      'Motion takes control of your calendar with rigid AI reshuffling — and charges $19–$34/mo to do it. Helm keeps you in the captain’s seat with calm one-click Auto Add (with Undo), 37 real task integrations, active distraction blocking, and optional BYOK AI.',
+      'Motion takes control of your calendar with rigid AI reshuffling — and charges $19–$34/mo to do it. Helm keeps you in the captain’s seat with calm one-click Auto Add (with Undo), 37 real task integrations, active distraction blocking, and optional AI.',
     verdictTitle: 'You stay at the helm — calm human-first scheduling without AI chaos',
     verdictBody:
       'Motion’s auto-scheduler constantly moves blocks around whenever a meeting changes, which can leave your day feeling unpredictable — and it lacks deep 2-way task integrations and focus rituals. Helm gives you one-click Auto Add with choreographed placement and instant Undo, 37 native integrations so tasks stay where your team works, guided Daily Plan & Wrap Up rituals, and Captain Pip to help you actually start and finish work.',
@@ -229,9 +229,9 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
           'Focuses on calendar scheduling and project management rather than active distraction blocking or warm-up focus timers.',
       },
       {
-        title: 'Optional BYOK AI & Local-First Privacy',
+        title: 'Optional AI & Local-First Privacy',
         helmPoint:
-          'Use Google Gemini, ChatGPT, or Claude with your own encrypted key — or turn AI off completely. Local SQLite storage included from $0.',
+          'Use Google Gemini, ChatGPT, or Claude if you want AI — or turn AI off completely. Local Database storage included from $0.',
         competitorPoint:
           'Proprietary cloud AI only, starting at $19/mo annual ($34/mo monthly) with no free plan.',
       },
@@ -239,7 +239,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
     chooseHelmIf: [
       'You want to keep tasks in Linear, Notion, Jira, Asana, or Todoist instead of moving your whole team into a new PM tool.',
       'You want predictable daily time-blocking with optional 1-click Auto Add, Daily Rituals, and distraction blocking.',
-      'You want local-first privacy, optional BYOK AI, and a Free Forever tier.',
+      'You want local-first privacy, optional AI support, and a Free Forever tier.',
     ],
     chooseCompetitorIf: [
       'You want a cloud project-management suite for a team that automatically reshuffles deadlines across multiple team members and includes booking links.',
@@ -396,7 +396,7 @@ export const COMPETITORS: Record<CompetitorId, CompetitorProfile> = {
 export const COMPARISON_MATRIX: MatrixRow[] = [
   {
     feature: 'Free Forever plan',
-    detail: 'Local workspace + 1 primary calendar + .ics + 2 read-only task imports at $0',
+    detail: 'Local workspace + 1 primary calendar + 2 read-only task imports at $0',
     helm: { status: 'yes', note: 'Free forever' },
     competitors: {
       sunsama: { status: 'no' },
@@ -407,7 +407,7 @@ export const COMPARISON_MATRIX: MatrixRow[] = [
     },
   },
   {
-    feature: 'Local-first SQLite & offline mode',
+    feature: 'Local Database & offline mode',
     detail: 'Data stays on your device; optional AES-256-GCM Cloud Sync',
     helm: { status: 'yes' },
     competitors: {
@@ -515,7 +515,7 @@ export const COMPARISON_MATRIX: MatrixRow[] = [
     },
   },
   {
-    feature: 'Optional BYOK AI Co-Pilot (Gemini, ChatGPT, Claude)',
+    feature: 'Optional AI Co-Pilot (Gemini, ChatGPT, Claude)',
     detail: 'Captain Pip chat, "I don’t know what to do" picker & subtask splitting',
     helm: { status: 'yes' },
     competitors: {

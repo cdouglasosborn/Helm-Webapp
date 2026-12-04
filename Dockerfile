@@ -30,6 +30,7 @@ RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 # Copy compiled server and web static assets (desktop releases are served from GCS via RELEASES_BASE_URL)
 COPY --chown=node:node --from=builder /app/dist ./dist
 COPY --chown=node:node public/assets ./public/assets
+COPY --chown=node:node public/app ./public/app
 COPY --chown=node:node public/*.html public/*.js public/*.css ./public/
 
 EXPOSE 8080

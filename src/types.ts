@@ -57,6 +57,8 @@ export interface ClaimCodeDocument {
   encryptedTokens?: string;
   /** Legacy plaintext field (read-only fallback during zero-downtime rollout; never written) */
   tokens?: NormalizedTokens;
+  /** Optional S256 PKCE challenge binding this claim code to the Desktop/Mobile requester */
+  claimChallenge?: string;
   expiresAt: Timestamp;
 }
 
@@ -74,6 +76,7 @@ export interface OAuthStateClaims {
   port?: number;
   clientState?: string;
   pkceId?: string;
+  claimChallenge?: string;
   exp: number;
 }
 
@@ -187,6 +190,8 @@ export interface DesktopAuthClaimDocument {
   /** Legacy plaintext fields (read-only fallback during zero-downtime rollout; never written) */
   idToken?: string;
   refreshToken?: string;
+  /** Optional S256 PKCE challenge binding this handoff claim to the Desktop/Mobile requester */
+  codeChallenge?: string;
   expiresIn: number;
   expiresAt: Timestamp;
 }
@@ -211,6 +216,7 @@ export interface CloudBackupDocument {
   uid: string;
   encryptedSnapshot: string;
   chunkCount?: number;
+  chunkBatchId?: string;
   updatedAt: string;
   deviceName: string;
   settingsCount: number;

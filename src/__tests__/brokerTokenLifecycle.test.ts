@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import express from 'express';
 import { createAuthApiRouter } from '../routes/auth.js';
@@ -566,5 +568,33 @@ describe('DELETE /api/auth/account upstream revocation & full Firestore purge', 
     assert.deepEqual(canceledStripeSubs, ['sub_test_456']);
     assert.equal(purgedFirestoreUid, mockUser.uid);
     assert.equal(deletedFirebaseUid, mockUser.uid);
+  });
+});
+
+describe('Mobile & Desktop sign-in handoff invariants', () => {
+  it('hides .plan-pill[hidden] and deduplicates mobile handoff in public/login.html', () => {
+    const loginHtml = fs.readFileSync(path.resolve(process.cwd(), 'public/login.html'), 'utf8');
+    assert.match(loginHtml, /\.plan-pill\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+    assert.match(loginHtml, /\.sub-detail-row\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+    assert.match(loginHtml, /\.sub-actions-stack\[hidden\]\s*\{\s*display:\s*none;\s*\}/);
+    assert.match(loginHtml, /async function triggerAutoHandoff\(user\)/);
+    assert.match(loginHtml, /pendingHandoffCallback/);
+    assert.match(loginHtml, /parsed\.protocol === 'helm:' \|\| parsed\.protocol === 'exp:'/);
+  });
+
+  it('renders clean Helm Continue redirect view, button loader, secondary Open Helm Web rule, and outside Delete Account button', () => {
+    const loginHtml = fs.readFileSync(path.resolve(process.cwd(), 'public/login.html'), 'utf8');
+    assert.match(loginHtml, /headingEl\.textContent = 'Helm Continue'/);
+    assert.match(loginHtml, /<span id="continue-desktop-btn-label">Continue to Helm Desktop<\/span>/);
+    assert.match(loginHtml, /continueAccountSub\.textContent = `As \$\{accountLabel\}`/);
+    assert.match(loginHtml, /id="back-to-account-btn"[\s\S]*?Back to account/);
+    assert.match(loginHtml, /<progress id="continue-btn-spinner" aria-label="Loading" class="btn-spinner" hidden><\/progress>/);
+    assert.match(loginHtml, /function syncOpenWebButtonPriority\(\)/);
+    assert.match(loginHtml, /window\.location\.replace\(targetUrl\)/);
+
+    // Delete account button must live outside .auth-card
+    const authCardEndIdx = loginHtml.indexOf('<div id="delete-account-outside-wrap"');
+    const deleteBtnIdx = loginHtml.indexOf('id="delete-account-btn"');
+    assert.ok(authCardEndIdx > 0 && deleteBtnIdx > authCardEndIdx);
   });
 });

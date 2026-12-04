@@ -5,6 +5,7 @@ import { getFirestore } from './firestore.js';
 import { decryptBrokerJson, encryptBrokerJson } from '../services/brokerTokenCrypto.js';
 import { decryptCloudSnapshot, encryptCloudSnapshot } from '../services/cloudSnapshotCrypto.js';
 import { safeLogError } from '../services/safeLogger.js';
+import { verifyS256Challenge } from '../services/stateJwt.js';
 import type {
   AuthUserProfile,
   CloudBackupDocument,
@@ -16,6 +17,7 @@ import type {
 export const USERS_COLLECTION = 'users';
 export const DESKTOP_AUTH_CLAIMS_COLLECTION = 'desktop_auth_claims';
 export const CLOUD_BACKUPS_COLLECTION = 'cloud_backups';
+const USER_BYOK_AI_COLLECTION = 'user_byok_ai';
 
 export async function getUserById(uid: string): Promise<UserDocument | null> {
   const db = getFirestore();
@@ -103,6 +105,7 @@ export async function createDesktopAuthClaim(input: {
   idToken: string;
   refreshToken: string;
   expiresIn: number;
+  codeChallenge?: string;
 }): Promise<{ claimCode: string; expiresAt: Date }> {
   const db = getFirestore();
   const claimCode = randomUUID();
@@ -118,6 +121,7 @@ export async function createDesktopAuthClaim(input: {
   const doc: DesktopAuthClaimDocument = {
     uid: input.uid,
     encryptedTokens,
+    ...(input.codeChallenge ? { codeChallenge: input.codeChallenge } : {}),
     expiresIn: input.expiresIn,
     expiresAt: Timestamp.fromDate(expiresAtDate),
   };
@@ -125,7 +129,10 @@ export async function createDesktopAuthClaim(input: {
   return { claimCode, expiresAt: expiresAtDate };
 }
 
-export async function consumeDesktopAuthClaim(claimCode: string): Promise<{
+export async function consumeDesktopAuthClaim(
+  claimCode: string,
+  options?: { codeVerifier?: string },
+): Promise<{
   uid: string;
   idToken: string;
   refreshToken: string;
@@ -142,6 +149,10 @@ export async function consumeDesktopAuthClaim(claimCode: string): Promise<{
     tx.delete(ref);
 
     if (!data?.expiresAt || !data.uid) {
+      return null;
+    }
+
+    if (data.codeChallenge && !verifyS256Challenge(options?.codeVerifier, data.codeChallenge)) {
       return null;
     }
 
@@ -230,8 +241,16 @@ async function readAndDecryptBackupDoc(
     const chunkSnaps = await backupRef.collection(CLOUD_BACKUP_CHUNKS_SUBCOLLECTION).get();
     const parts = new Array<string>(doc.chunkCount);
     for (const chunkDoc of chunkSnaps.docs) {
-      const data = chunkDoc.data() as { index?: number; data?: string };
-      const idx = typeof data.index === 'number' ? data.index : Number.parseInt(chunkDoc.id, 10);
+      const data = chunkDoc.data() as { batchId?: string; index?: number; data?: string };
+      if (doc.chunkBatchId) {
+        if (data.batchId !== doc.chunkBatchId && !chunkDoc.id.startsWith(`${doc.chunkBatchId}_`)) {
+          continue;
+        }
+      } else if (data.batchId) {
+        continue;
+      }
+      const fallbackIdx = Number.parseInt(chunkDoc.id, 10);
+      const idx = typeof data.index === 'number' ? data.index : fallbackIdx;
       if (Number.isInteger(idx) && idx >= 0 && idx < doc.chunkCount && typeof data.data === 'string') {
         parts[idx] = data.data;
       }
@@ -280,6 +299,43 @@ function buildCloudBackupMeta(doc: CloudBackupDocument | null): CloudBackupMeta 
   };
 }
 
+async function deleteStagedChunkBatch(uid: string, batchId: string, count: number): Promise<void> {
+  if (count <= 0) return;
+  const db = getFirestore();
+  const chunksRef = db
+    .collection(CLOUD_BACKUPS_COLLECTION)
+    .doc(uid)
+    .collection(CLOUD_BACKUP_CHUNKS_SUBCOLLECTION);
+  const batch = db.batch();
+  for (let i = 0; i < count; i += 1) {
+    batch.delete(chunksRef.doc(`${batchId}_${i}`));
+  }
+  await batch.commit();
+}
+
+async function deleteObsoleteChunks(uid: string, activeBatchId?: string): Promise<void> {
+  const db = getFirestore();
+  const chunksRef = db
+    .collection(CLOUD_BACKUPS_COLLECTION)
+    .doc(uid)
+    .collection(CLOUD_BACKUP_CHUNKS_SUBCOLLECTION);
+  const existing = await chunksRef.get();
+  if (existing.empty) return;
+
+  const batch = db.batch();
+  let deletes = 0;
+  for (const chunkDoc of existing.docs) {
+    if (activeBatchId && chunkDoc.id.startsWith(`${activeBatchId}_`)) {
+      continue;
+    }
+    batch.delete(chunkDoc.ref);
+    deletes += 1;
+  }
+  if (deletes > 0) {
+    await batch.commit();
+  }
+}
+
 async function deleteExistingChunks(uid: string, startIndex = 0): Promise<void> {
   const db = getFirestore();
   const chunksRef = db
@@ -292,6 +348,11 @@ async function deleteExistingChunks(uid: string, startIndex = 0): Promise<void> 
   const batch = db.batch();
   let deletes = 0;
   for (const chunkDoc of existing.docs) {
+    if (startIndex === 0) {
+      batch.delete(chunkDoc.ref);
+      deletes += 1;
+      continue;
+    }
     const idx = Number.parseInt(chunkDoc.id, 10);
     if (!Number.isFinite(idx) || idx >= startIndex) {
       batch.delete(chunkDoc.ref);
@@ -312,11 +373,22 @@ export async function getCloudBackupMeta(uid: string): Promise<CloudBackupMeta> 
   return buildCloudBackupMeta(snap.data() as CloudBackupDocument);
 }
 
+export function stripSnapshotSecrets(
+  snapshot: Record<string, unknown>,
+): Record<string, unknown> {
+  return {
+    ...snapshot,
+    oauthConnections: [],
+    secrets: {},
+  };
+}
+
 export async function saveCloudBackup(input: {
   uid: string;
   deviceName: string;
   expectedUpdatedAt?: string | null;
   preserveOAuthConnections?: boolean;
+  preserveSecrets?: boolean;
   snapshot: Record<string, unknown>;
   counts: {
     settingsCount: number;
@@ -345,17 +417,32 @@ export async function saveCloudBackup(input: {
     }
   }
 
-  let effectiveSnapshot = input.snapshot;
+  let effectiveSnapshot = { ...input.snapshot };
   let effectiveIntegrationsCount = input.counts.integrationsCount;
+  let effectiveAiAgentsCount = input.counts.aiAgentsCount;
 
-  if (input.preserveOAuthConnections && existingDoc) {
+  if ((input.preserveOAuthConnections || input.preserveSecrets) && existingDoc) {
     const existingSnapshot = await readAndDecryptBackupDoc(input.uid, existingDoc);
-    if (Array.isArray(existingSnapshot['oauthConnections'])) {
+    if (input.preserveOAuthConnections && Array.isArray(existingSnapshot['oauthConnections'])) {
       effectiveSnapshot = {
-        ...input.snapshot,
+        ...effectiveSnapshot,
         oauthConnections: existingSnapshot['oauthConnections'],
       };
       effectiveIntegrationsCount = existingSnapshot['oauthConnections'].length;
+    }
+    if (
+      input.preserveSecrets &&
+      existingSnapshot['secrets'] &&
+      typeof existingSnapshot['secrets'] === 'object' &&
+      !Array.isArray(existingSnapshot['secrets'])
+    ) {
+      effectiveSnapshot = {
+        ...effectiveSnapshot,
+        secrets: existingSnapshot['secrets'],
+      };
+      if (effectiveAiAgentsCount === 0 && (existingDoc.aiAgentsCount ?? 0) > 0) {
+        effectiveAiAgentsCount = existingDoc.aiAgentsCount;
+      }
     }
   }
 
@@ -377,16 +464,18 @@ export async function saveCloudBackup(input: {
         ? (effectiveSnapshot['version'] as number)
         : 1;
 
+  const chunkBatchId = useChunks ? randomUUID() : undefined;
   const doc: CloudBackupDocument = {
     uid: input.uid,
     encryptedSnapshot: useChunks ? '' : encryptedBlob,
     chunkCount: useChunks ? chunks.length : 0,
+    ...(chunkBatchId ? { chunkBatchId } : {}),
     updatedAt: nowIso,
     deviceName: input.deviceName.slice(0, 80) || 'Helm Desktop',
     settingsCount: input.counts.settingsCount,
     integrationsCount: effectiveIntegrationsCount,
     icsFeedsCount: input.counts.icsFeedsCount,
-    aiAgentsCount: input.counts.aiAgentsCount,
+    aiAgentsCount: effectiveAiAgentsCount,
     tasksCount: input.counts.tasksCount ?? 0,
     calendarBlocksCount: input.counts.calendarBlocksCount ?? 0,
     goalsCount: input.counts.goalsCount ?? 0,
@@ -395,18 +484,16 @@ export async function saveCloudBackup(input: {
     snapshotVersion,
   };
 
-  if (useChunks) {
+  if (useChunks && chunkBatchId) {
     const chunksRef = backupRef.collection(CLOUD_BACKUP_CHUNKS_SUBCOLLECTION);
     for (let i = 0; i < chunks.length; i += 1) {
-      await chunksRef.doc(String(i)).set({
+      await chunksRef.doc(`${chunkBatchId}_${i}`).set({
+        batchId: chunkBatchId,
         index: i,
         data: chunks[i],
         updatedAt: nowIso,
       });
     }
-    await deleteExistingChunks(input.uid, chunks.length);
-  } else {
-    await deleteExistingChunks(input.uid, 0);
   }
 
   // Atomic CAS check inside Firestore transaction before committing backup metadata
@@ -433,9 +520,16 @@ export async function saveCloudBackup(input: {
   });
 
   if (txConflictDoc) {
+    if (chunkBatchId) {
+      await deleteStagedChunkBatch(input.uid, chunkBatchId, chunks.length).catch(() => {});
+    }
     const conflictSnapshot = await readAndDecryptBackupDoc(input.uid, txConflictDoc);
     throw new CloudBackupConflictError(buildCloudBackupMeta(txConflictDoc), conflictSnapshot);
   }
+
+  await deleteObsoleteChunks(input.uid, chunkBatchId).catch((err) => {
+    safeLogError('users', 'Failed to delete obsolete cloud backup chunks', err);
+  });
 
   return buildCloudBackupMeta(doc);
 }
@@ -484,6 +578,7 @@ export async function deleteUserAccountData(uid: string): Promise<{
   ]);
   const batch = db.batch();
   batch.delete(db.collection(CLOUD_BACKUPS_COLLECTION).doc(uid));
+  batch.delete(db.collection(USER_BYOK_AI_COLLECTION).doc(uid));
   batch.delete(db.collection(USERS_COLLECTION).doc(uid));
   await batch.commit();
   return { deletedDesktopAuthClaims };

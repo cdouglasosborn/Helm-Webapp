@@ -79,7 +79,7 @@ If the Entra portal UI throws a generic service error during Publisher Verificat
 1. **App Icon (512x512–2000x2000 PNG):** `https://www.helmplanner.com/assets/helm-icon-1024.png` (`public/assets/helm-icon-1024.png`, 1024x1024 RGBA PNG).
 2. **Privacy Policy URL:** `https://www.helmplanner.com/privacy.html`
 3. **Terms of Service URL:** `https://www.helmplanner.com/terms.html`
-4. **Support URL & Email:** `https://www.helmplanner.com/support.html` (`support@helmplanner.com`)
+4. **Support & Contact URLs:** `https://www.helmplanner.com/support.html` and `https://www.helmplanner.com/contact`
 5. **10+ Active Workspace Installations:** Anonymous distinct workspace count is tracked in Firestore `slack_workspaces` (SHA-256 hash of `team.id` only) and visible on `/admin` and `/admin/oauth-readiness`.
 6. **Least-Privilege User Scopes:** Only `search:read`, `stars:read`, `stars:write`, `reminders:write`, `users.profile:write`.
 

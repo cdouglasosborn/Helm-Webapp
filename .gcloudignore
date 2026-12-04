@@ -13,6 +13,7 @@ coverage/
 /data/
 /docs/
 /scripts/
+/client/
 /public/releases/
 README.md
 *.log

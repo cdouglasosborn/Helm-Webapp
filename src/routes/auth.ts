@@ -22,6 +22,7 @@ import {
   upsertUserProfile,
 } from '../db/users.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/requireAuth.js';
+import { createIpRateLimiter } from '../middleware/rateLimit.js';
 import {
   deleteFirebaseUser,
   isFirebaseAuthConfigured,
@@ -82,12 +83,26 @@ const desktopClaimSchema = z.object({
   idToken: z.string().min(20),
   refreshToken: z.string().min(10),
   expiresIn: z.number().int().min(60).max(86400).optional().default(3600),
+  codeChallenge: z
+    .string()
+    .trim()
+    .min(32)
+    .max(256)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
 });
 
 const desktopExchangeSchema = z.object({
   claimCode: z.string().uuid(),
   deviceId: z.string().trim().min(8).max(128),
   deviceName: z.string().trim().max(80).optional().default('Helm Desktop'),
+  codeVerifier: z
+    .string()
+    .trim()
+    .min(32)
+    .max(256)
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .optional(),
 });
 
 const refreshTokenSchema = z.object({
@@ -234,7 +249,12 @@ export function createAuthApiRouter(deps: AuthApiRouterDeps = {}): Router {
   });
 
   // Web login page exchanges a verified Firebase session for a 60s single-use desktop claim code
-  router.post('/desktop-claim', authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
+  const authEndpointLimiter = createIpRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 30,
+  });
+
+  router.post('/desktop-claim', authEndpointLimiter, authMiddleware, async (req: AuthenticatedRequest, res: Response) => {
     const parsed = desktopClaimSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_request', message: 'Invalid desktop claim payload.' });
@@ -253,6 +273,7 @@ export function createAuthApiRouter(deps: AuthApiRouterDeps = {}): Router {
         idToken: parsed.data.idToken,
         refreshToken: parsed.data.refreshToken,
         expiresIn: parsed.data.expiresIn,
+        ...(parsed.data.codeChallenge ? { codeChallenge: parsed.data.codeChallenge } : {}),
       });
 
       res.setHeader('Cache-Control', 'no-store');
@@ -262,13 +283,13 @@ export function createAuthApiRouter(deps: AuthApiRouterDeps = {}): Router {
         expiresAt: expiresAt.toISOString(),
       });
     } catch (err) {
-      safeLogError('auth/desktop-claim', 'Could not create desktop sign-in handoff', err);
-      res.status(500).json({ error: 'server_error', message: 'Could not create desktop sign-in handoff.' });
+      safeLogError('auth/desktop-claim', 'Could not create sign-in handoff', err);
+      res.status(500).json({ error: 'server_error', message: 'Could not create sign-in handoff.' });
     }
   });
 
   // Electron Main exchanges the single-use claim code for tokens, user profile, entitlement, and cloud backup meta
-  router.post('/desktop-exchange', async (req: Request, res: Response) => {
+  router.post('/desktop-exchange', authEndpointLimiter, async (req: Request, res: Response) => {
     const parsed = desktopExchangeSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_request', message: 'Invalid desktop exchange request.' });
@@ -276,7 +297,9 @@ export function createAuthApiRouter(deps: AuthApiRouterDeps = {}): Router {
     }
 
     try {
-      const claim = await takeDesktopClaim(parsed.data.claimCode);
+      const claim = await takeDesktopClaim(parsed.data.claimCode, {
+        codeVerifier: parsed.data.codeVerifier,
+      });
       if (!claim) {
         res.status(404).json({
           error: 'claim_expired',
@@ -319,7 +342,7 @@ export function createAuthApiRouter(deps: AuthApiRouterDeps = {}): Router {
   });
 
   // Refresh an expired Firebase ID token using the stored refresh token
-  router.post('/refresh', async (req: Request, res: Response) => {
+  router.post('/refresh', authEndpointLimiter, async (req: Request, res: Response) => {
     const parsed = refreshTokenSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: 'invalid_request', message: 'Missing refresh token.' });

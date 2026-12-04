@@ -5,7 +5,8 @@ export type BrokerSecretPurpose =
   | 'claim_code'
   | 'pkce_verifier'
   | 'desktop_auth_claim'
-  | 'oauth_provider_secret';
+  | 'oauth_provider_secret'
+  | 'user_byok_ai_key';
 
 const ENVELOPE_PREFIX = 'enc:v1';
 const HKDF_SALT = Buffer.from('helm-oauth-broker-at-rest-v1', 'utf8');
@@ -24,6 +25,10 @@ function parseMasterKeyMaterial(raw: string): Buffer {
   const base64Buf = Buffer.from(trimmed, 'base64');
   if (base64Buf.length === 32) {
     return base64Buf;
+  }
+  const base64UrlBuf = Buffer.from(trimmed, 'base64url');
+  if (base64UrlBuf.length === 32) {
+    return base64UrlBuf;
   }
   return crypto.createHash('sha256').update(trimmed, 'utf8').digest();
 }
@@ -76,7 +81,7 @@ export function encryptBrokerString(
 ): string {
   const key = derivePurposeKey(purpose, options);
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(`${purpose}:${aadContext}`, 'utf8'));
 
   const ciphertext = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
@@ -114,8 +119,11 @@ export function decryptBrokerString(
   const iv = Buffer.from(ivB64, 'base64url');
   const authTag = Buffer.from(tagB64, 'base64url');
   const ciphertext = Buffer.from(ctB64, 'base64url');
+  if (iv.byteLength !== 12 || authTag.byteLength !== 16) {
+    throw new Error('Invalid AES-256-GCM IV or authentication tag length.');
+  }
 
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   decipher.setAAD(Buffer.from(`${purpose}:${aadContext}`, 'utf8'));
   decipher.setAuthTag(authTag);
 

@@ -80,6 +80,11 @@ const optionalEnvKeys = [
   'OAUTH_TOKEN_ENCRYPTION_KEY',
   'FIRESTORE_DATABASE_ID',
   'RELEASES_BASE_URL',
+  'RESEND_API_KEY',
+  'EMAIL_FROM',
+  'CONTACT_TO_EMAIL',
+  'HCAPTCHA_SITE_KEY',
+  'HCAPTCHA_SECRET_KEY',
 ];
 
 const optionalEntries = optionalEnvKeys
@@ -158,6 +163,8 @@ if (isDryRun) {
     'LICENSE_SIGNING_PRIVATE_KEY',
     'CLOUD_SYNC_ENCRYPTION_KEY',
     'OAUTH_TOKEN_ENCRYPTION_KEY',
+    'RESEND_API_KEY',
+    'HCAPTCHA_SECRET_KEY',
   ]);
   const redactedEntries = envEntries.map(([k, v]) =>
     secretKeys.has(k) ? `${k}=***` : `${k}=${v}`,

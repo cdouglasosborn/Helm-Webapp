@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { FieldValue, Firestore, Timestamp } from '@google-cloud/firestore';
 import { config } from '../config.js';
+import { verifyS256Challenge } from '../services/stateJwt.js';
 import {
   decryptBrokerJson,
   decryptBrokerString,
@@ -308,6 +309,7 @@ export async function createClaimCode(
   providerId: string,
   tokens: NormalizedTokens,
   ttlSeconds: number = config.claimTtlSeconds,
+  options?: { claimChallenge?: string },
 ): Promise<{ claimId: string; expiresAt: Date }> {
   const db = getFirestore();
   const claimId = randomUUID();
@@ -316,6 +318,7 @@ export async function createClaimCode(
   const doc: ClaimCodeDocument = {
     providerId,
     encryptedTokens,
+    ...(options?.claimChallenge ? { claimChallenge: options.claimChallenge } : {}),
     expiresAt: Timestamp.fromDate(expiresAtDate),
   };
 
@@ -325,6 +328,7 @@ export async function createClaimCode(
 
 export async function consumeClaimCode(
   claimId: string,
+  options?: { claimVerifier?: string },
 ): Promise<{ providerId: string; tokens: NormalizedTokens } | null> {
   const db = getFirestore();
   const ref = db.collection(CLAIM_CODES_COLLECTION).doc(claimId);
@@ -340,6 +344,10 @@ export async function consumeClaimCode(
     tx.delete(ref);
 
     if (!data?.expiresAt || !data.providerId || (!data.encryptedTokens && !data.tokens)) {
+      return null;
+    }
+
+    if (data.claimChallenge && !verifyS256Challenge(options?.claimVerifier, data.claimChallenge)) {
       return null;
     }
 

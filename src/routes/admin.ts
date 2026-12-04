@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { Router, type Request, type Response } from 'express';
@@ -118,6 +119,58 @@ function maskSecret(secret: string): string {
   return `${secret.slice(0, 3)}••••••${secret.slice(-3)}`;
 }
 
+const ADMIN_CSRF_TTL_SECONDS = 12 * 60 * 60;
+
+function getAdminCsrfSecret(): string {
+  return (
+    config.stateSigningSecret ||
+    `admin-csrf:${config.adminUser}:${config.adminPassword}`
+  );
+}
+
+export function createAdminCsrfToken(nowSec: number = Math.floor(Date.now() / 1000)): string {
+  const payload = String(nowSec);
+  const sig = crypto
+    .createHmac('sha256', getAdminCsrfSecret())
+    .update(`helm-admin-csrf:${payload}`)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyAdminCsrfToken(
+  token: unknown,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): boolean {
+  if (typeof token !== 'string') return false;
+  const parts = token.trim().split('.');
+  if (parts.length !== 2) return false;
+  const [issuedRaw, sig] = parts;
+  if (!issuedRaw || !sig || !/^\d+$/.test(issuedRaw)) return false;
+  const issuedSec = Number.parseInt(issuedRaw, 10);
+  if (!Number.isFinite(issuedSec) || issuedSec > nowSec + 60 || nowSec - issuedSec > ADMIN_CSRF_TTL_SECONDS) {
+    return false;
+  }
+  const expectedSig = crypto
+    .createHmac('sha256', getAdminCsrfSecret())
+    .update(`helm-admin-csrf:${issuedRaw}`)
+    .digest('base64url');
+  const a = crypto.createHash('sha256').update(sig).digest();
+  const b = crypto.createHash('sha256').update(expectedSig).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isSafeHttpUrlOrEmpty(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) return false;
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function isValidUrlOrPlaceholder(value: string): boolean {
   try {
     const normalized = value.replace(/\{[a-zA-Z0-9_-]+\}/g, 'placeholder');
@@ -149,10 +202,12 @@ function renderAdminPage(options: {
   editingPromo: PromoCodeDocument | null;
   metrics: ConnectionMetricsSummary;
   host: string;
+  csrfToken: string;
   notice?: string;
   error?: string;
 }): string {
-  const { providers, editing, promos, editingPromo, metrics, host, notice, error } = options;
+  const { providers, editing, promos, editingPromo, metrics, host, csrfToken, notice, error } = options;
+  const csrfInputHtml = `<input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}" />`;
 
   const clientProviders = providers.map((p) => ({
     id: p.id,
@@ -229,10 +284,12 @@ function renderAdminPage(options: {
               <td class="actions">
                 <a class="btn btn-secondary edit-provider-btn" href="/admin?edit=${encodeURIComponent(p.id)}" data-provider-id="${escapeHtml(p.id)}">Edit</a>
                 <form method="post" action="/admin/providers/${encodeURIComponent(p.id)}/toggle" class="inline-form">
+                  ${csrfInputHtml}
                   <input type="hidden" name="enabled" value="${p.enabled ? 'false' : 'true'}" />
                   <button type="submit" class="btn btn-secondary">${toggleLabel}</button>
                 </form>
                 <form method="post" action="/admin/providers/${encodeURIComponent(p.id)}/delete" class="inline-form delete-provider-form" data-provider-id="${escapeHtml(p.id)}">
+                  ${csrfInputHtml}
                   <button type="submit" class="btn btn-danger">Delete</button>
                 </form>
               </td>
@@ -339,10 +396,12 @@ function renderAdminPage(options: {
               <td class="actions">
                 <a class="btn btn-secondary edit-promo-btn" href="/admin?editPromo=${encodeURIComponent(promo.code)}" data-promo-code="${escapeHtml(promo.code)}">Edit</a>
                 <form method="post" action="/admin/promo-codes/${encodeURIComponent(promo.code)}/toggle" class="inline-form">
+                  ${csrfInputHtml}
                   <input type="hidden" name="enabled" value="${promo.enabled ? 'false' : 'true'}" />
                   <button type="submit" class="btn btn-secondary">${toggleLabel}</button>
                 </form>
                 <form method="post" action="/admin/promo-codes/${encodeURIComponent(promo.code)}/delete" class="inline-form delete-promo-form" data-promo-code="${escapeHtml(promo.code)}">
+                  ${csrfInputHtml}
                   <button type="submit" class="btn btn-danger">Delete</button>
                 </form>
               </td>
@@ -836,6 +895,7 @@ function renderAdminPage(options: {
         Upload or paste a CSV to create or update providers on mass. Blank <code>clientId</code> / <code>clientSecret</code> cells automatically preserve any existing credentials in Firestore.
       </p>
       <form id="csv-import-form" method="post" action="/admin/providers/import" aria-labelledby="csv-import-heading">
+        ${csrfInputHtml}
         <div class="form-grid">
           <div class="field field-full">
             <label for="csvFile">Choose CSV File (optional — loads into the box below)</label>
@@ -873,6 +933,7 @@ function renderAdminPage(options: {
       </div>
       <div class="dialog-body">
         <form id="provider-form" method="post" action="/admin/providers" aria-labelledby="provider-form-heading">
+          ${csrfInputHtml}
           <div class="form-grid">
             <div class="field">
               <label for="providerId">Provider ID (Firestore Document ID) <span aria-hidden="true">*</span></label>
@@ -1002,6 +1063,7 @@ function renderAdminPage(options: {
       </div>
       <div class="dialog-body">
         <form id="promo-form" method="post" action="/admin/promo-codes" aria-labelledby="promo-form-heading">
+          ${csrfInputHtml}
           <div class="form-grid">
             <div class="field">
               <label for="promoCode">Promo Code <span aria-hidden="true">*</span></label>
@@ -1569,6 +1631,58 @@ export function createAdminRouter(): Router {
   router.use(basicAuthMiddleware);
   router.use(express.urlencoded({ extended: false, limit: '2mb' }));
   router.use(express.text({ type: ['text/csv', 'text/plain'], limit: '2mb' }));
+  router.use((req: Request, res: Response, next) => {
+    if (
+      req.method !== 'POST' &&
+      req.method !== 'PUT' &&
+      req.method !== 'DELETE' &&
+      req.method !== 'PATCH'
+    ) {
+      next();
+      return;
+    }
+
+    const secFetchSite = (req.get('sec-fetch-site') ?? '').trim().toLowerCase();
+    if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+      res.status(403).send('Forbidden cross-site admin request.');
+      return;
+    }
+
+    const origin = (req.get('origin') ?? '').trim();
+    if (origin) {
+      let originHost = '';
+      try {
+        originHost = new URL(origin).host.toLowerCase();
+      } catch {
+        res.status(403).send('Invalid Origin header.');
+        return;
+      }
+      const expectedHost = (req.get('host') ?? '').trim().toLowerCase();
+      if (!expectedHost || originHost !== expectedHost) {
+        res.status(403).send('Forbidden cross-origin admin request.');
+        return;
+      }
+    }
+
+    const isRawCsv = typeof req.body === 'string';
+    const isBrowserInitiated = Boolean(secFetchSite || origin);
+    if (isRawCsv && !isBrowserInitiated && req.path === '/providers/import') {
+      next();
+      return;
+    }
+
+    const headerToken = req.get('x-csrf-token');
+    const bodyToken =
+      typeof req.body === 'object' && req.body !== null
+        ? (req.body as Record<string, unknown>)._csrf
+        : undefined;
+    if (!verifyAdminCsrfToken(headerToken ?? bodyToken)) {
+      res.status(403).send('Invalid or expired CSRF token. Reload /admin and retry.');
+      return;
+    }
+
+    next();
+  });
 
   router.get('/', async (req: Request, res: Response) => {
     const editId = typeof req.query.edit === 'string' ? req.query.edit.trim() : '';
@@ -1610,6 +1724,7 @@ export function createAdminRouter(): Router {
           editingPromo,
           metrics,
           host,
+          csrfToken: createAdminCsrfToken(),
           notice,
           error,
         }),
@@ -1624,6 +1739,7 @@ export function createAdminRouter(): Router {
           editingPromo: null,
           metrics: emptyMetrics,
           host: req.get('host') ?? 'auth.example.com',
+          csrfToken: createAdminCsrfToken(),
           error: 'Could not load providers from Firestore. Check GCP credentials and Firestore setup.',
         }),
       );
@@ -1758,6 +1874,15 @@ export function createAdminRouter(): Router {
           }
         }
 
+        if (!isSafeHttpUrlOrEmpty(row.data.apiKeyDocsUrl)) {
+          parsed.errors.push({
+            rowNumber: row.rowNumber,
+            providerId: row.providerId,
+            message: 'API Key Docs URL must be an https:// or http:// URL without embedded credentials.',
+          });
+          continue;
+        }
+
         await upsertProvider(row.providerId, {
           ...row.data,
           clientId: mergedClientId,
@@ -1817,6 +1942,16 @@ export function createAdminRouter(): Router {
     }
 
     const input = parsed.data;
+
+    if (!isSafeHttpUrlOrEmpty(input.apiKeyDocsUrl)) {
+      res.redirect(
+        303,
+        `/admin?edit=${encodeURIComponent(input.providerId)}&error=${encodeURIComponent(
+          'API Key Docs URL must be an https:// or http:// URL without embedded credentials.',
+        )}`,
+      );
+      return;
+    }
 
     if (input.authType === 'oauth2') {
       if (!input.authorizeUrl || !isValidUrlOrPlaceholder(input.authorizeUrl)) {

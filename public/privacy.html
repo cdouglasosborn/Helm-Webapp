@@ -11,21 +11,23 @@
   <link rel="icon" type="image/svg+xml" href="/assets/helm-logo.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" /></noscript>
-  <link rel="stylesheet" href="/styles.css?v=20261202" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="/styles.css?v=20261203" />
 </head>
 <body>
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="header-inner">
       <a href="/" class="brand-lockup" aria-label="helm home">
-        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="32" height="32" />
+        <img src="/assets/helm-logo.svg" alt="" class="brand-wheel" width="28" height="28" />
         <span class="brand-wordmark-text">helm</span>
       </a>
       <nav class="site-nav" aria-label="Primary navigation">
         <a href="/" class="btn btn-ghost btn-sm">Home</a>
-        <a href="/privacy.html" class="btn btn-ghost btn-sm">Privacy</a>
+        <a href="/pricing" class="btn btn-ghost btn-sm">Pricing</a>
+        <a href="/contact" class="btn btn-ghost btn-sm">Contact Us</a>
         <a href="/terms.html" class="btn btn-ghost btn-sm">Terms</a>
+        <a href="/login" class="btn btn-primary btn-sm">Login</a>
       </nav>
     </div>
   </header>
@@ -44,8 +46,8 @@
       <h2>1. Local-First Data Storage &amp; Optional Encrypted Cloud Sync</h2>
       <p>
         By default, your tasks, time blocks, focus sessions, Focus ROI telemetry, browser
-        distraction settings, and preferences are stored exclusively on your device in a local
-        SQLite database (and OAuth tokens are stored in your operating system&rsquo;s secure
+        distraction settings, and preferences are stored exclusively on your device in a
+        Local Database (and OAuth tokens are stored in your operating system&rsquo;s secure
         keychain). You can use Helm completely offline without creating an account, and no
         workspace data is sent to our servers.
       </p>
@@ -136,8 +138,8 @@
         <li>
           <strong>Strict Localhost Transmission (<code>127.0.0.1:13793</code>):</strong> 90-day
           browsing history, open tab metadata, and Browser Guard detour telemetry are transmitted
-          strictly over localhost (<code>http://127.0.0.1:13793</code>) to your local Helm Desktop
-          SQLite workspace. The Extension itself makes zero network requests to external servers,
+          strictly over localhost (<code>http://127.0.0.1:13793</code>) to your Helm Desktop
+          Local Database. The Extension itself makes zero network requests to external servers,
           analytics providers, or advertising networks.
         </li>
         <li>
@@ -180,7 +182,8 @@
         You may disconnect any integration at any time from within Helm or directly from the
         connected provider's account security settings, and you may uninstall the Helm Chrome
         Extension or revoke its optional <code>history</code> permission at any time in your
-        browser settings. For privacy inquiries or deletion requests, contact
+        browser settings. For privacy inquiries or deletion requests, reach out via our
+        <a href="/contact?topic=privacy" style="text-decoration: underline">Contact Us</a> form or email
         <a href="mailto:privacy@helmplanner.com" style="text-decoration: underline">privacy@helmplanner.com</a>.
       </p>
     </article>
@@ -188,12 +191,17 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>&copy; 2026 Helm Productivity.</div>
+      <div>&copy; 2026 Helm Productivity &middot; Offline-ready &amp; local-first.</div>
       <nav class="footer-links" aria-label="Legal links">
         <a href="/">Home</a>
+        <a href="/pricing">Pricing</a>
+        <a href="/contact">Contact Us</a>
         <a href="/privacy.html">Privacy Policy</a>
         <a href="/terms.html">Terms of Service</a>
       </nav>
+    </div>
+    <div class="footer-watermark-wrap" aria-hidden="true">
+      <div class="footer-watermark">helm</div>
     </div>
   </footer>
 </body>
